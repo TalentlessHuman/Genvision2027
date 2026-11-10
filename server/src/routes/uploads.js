@@ -1,0 +1,11 @@
+import { Router } from 'express';
+import multer from 'multer';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import requireAdmin from '../middleware/auth.js';
+const router = Router();
+const dir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../uploads');
+const storage = multer.diskStorage({destination:dir,filename:(_req,file,cb)=>cb(null,`${Date.now()}-${file.originalname.replace(/[^a-zA-Z0-9._-]/g,'_')}`)});
+const upload = multer({storage,limits:{fileSize:10*1024*1024},fileFilter:(_req,file,cb)=>cb(null,/^image\/(jpeg|png|webp|gif)$/.test(file.mimetype))});
+router.post('/',requireAdmin,upload.single('image'),(req,res)=>{if(!req.file)return res.status(400).json({message:'Choose a supported image under 10 MB.'});res.status(201).json({url:`/uploads/${req.file.filename}`});});
+export default router;
