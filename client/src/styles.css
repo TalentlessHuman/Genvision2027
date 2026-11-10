@@ -366,3 +366,39 @@ input,select,textarea{background:var(--bg);color:var(--tx);border-color:var(--bd
   .heart-art{width:min(100%,440px)!important;margin-inline:auto}
   .cursor-crawler.jelly-crawler{width:62px!important;height:80px!important}
 }
+
+
+/* Header brand: larger, clean transparent logo and stronger wordmark */
+.header .nav{min-height:88px}
+.header .brand{gap:14px}
+.header .brand img{width:52px;height:52px;object-fit:contain;display:block;background:transparent!important;border:0!important;border-radius:0!important;padding:0!important;box-shadow:none!important}
+.header .brand span{font-size:30px!important;line-height:1.1;letter-spacing:-.045em}
+@media(max-width:1180px){
+  .header .brand img{width:48px;height:48px}
+  .header .brand span{font-size:27px!important}
+}
+@media(max-width:700px){
+  .header .nav{min-height:76px;gap:12px}
+  .header .brand{gap:10px}
+  .header .brand img{width:44px;height:44px}
+  .header .brand span{font-size:23px!important}
+}
+@media(max-width:420px){
+  .header .nav{padding:7px 12px}
+  .header .brand img{width:40px;height:40px}
+  .header .brand span{font-size:20px!important}
+}
+
+/* Justify paragraph text throughout the website */
+p,
+.about-copy {
+  text-align: justify;
+  text-justify: inter-word;
+}
+
+/* Keep short labels and captions natural */
+.hero-facts small,
+.hero-float small,
+.gallery figcaption {
+  text-align: left;
+}
