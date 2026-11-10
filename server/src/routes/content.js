@@ -15,7 +15,7 @@ const defaults = {
  contact:{title:'Contact',sub:'Reach the Genvision team',email:'your-email@example.com',phone:'+91 00000 00000',address:'Department of Biosciences and Bioengineering, IIT Bombay, Powai, Mumbai 400076',link1Label:'Instagram',link1:'',link2Label:'Website',link2:''},
  register:{title:'Register for Genvision 2027',intro:'Fill in your details, complete the payment and submit.',tickets:[{name:'Student',price:'0',desc:''},{name:'Professional / Faculty',price:'0',desc:''}],upi:'yourupi@bank',payee:'Payee name',qr:'',payLink:'',terms:'I confirm that the details above are correct.',successText:'Thank you for registering! We will confirm your registration by email after verifying the payment.'}, footer:{text:'© Genvision 2027, BSBE, IIT Bombay'}
 };
-router.get('/', async (_req,res) => { let doc = await SiteContent.findOne({key:'main'}); if (!doc) doc = await SiteContent.create({key:'main',content:defaults}); res.json(doc.content); });
+router.get('/', async (_req,res) => { res.set('Cache-Control','no-store, no-cache, must-revalidate, proxy-revalidate'); res.set('Pragma','no-cache'); res.set('Expires','0'); let doc = await SiteContent.findOne({key:'main'}); if (!doc) doc = await SiteContent.create({key:'main',content:defaults}); res.json(doc.content); });
 router.put('/', requireAdmin, async (req,res) => { const doc = await SiteContent.findOneAndUpdate({key:'main'}, {content:req.body}, {upsert:true,new:true,setDefaultsOnInsert:true}); res.json({message:'Website content saved.',content:doc.content}); });
 export { defaults };
 export default router;
