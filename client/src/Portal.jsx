@@ -310,11 +310,14 @@ function Portal({ onClose, onMessage }) {
                       <b>Registered</b>
                     ) : (
                       <button
-                        disabled={user.paymentStatus !== 'paid'}
+                        disabled={event.requirePayment !== false && user.paymentStatus !== 'paid'}
                         onClick={() => eventRegister(event.name)}
                       >
                         Register
                       </button>
+                      {event.requirePayment === false && user.paymentStatus !== 'paid' && (
+                        <small className="gv-portal-muted">Free registration</small>
+                      )}
                     )}
                   </label>
                 ))}
