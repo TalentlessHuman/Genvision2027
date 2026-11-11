@@ -173,6 +173,50 @@ router.post('/events/register',requireParticipant,async(req,res)=>{const {eventN
 router.get('/admin/config',requireAdmin,async(_req,res)=>res.json(await config()));
 router.put('/admin/config',requireAdmin,async(req,res)=>{const body=req.body||{};if(body.fee!==undefined&&Number(body.fee)!==409)return res.status(400).json({message:'Registration fee is fixed at ₹409.'});const c=await config();for(const k of ['overallAccommodationCap','otherCap','colleges','formFields','events'])if(body[k]!==undefined)c[k]=body[k];c.fee=409;await c.save();await CapacityCounter.updateOne({key:'overall'},{$set:{cap:c.overallAccommodationCap}},{upsert:true});await CapacityCounter.updateOne({key:'other'},{$set:{cap:c.otherCap}},{upsert:true});for(const x of c.colleges)await CapacityCounter.updateOne({key:`college:${x.key}`},{$set:{cap:x.cap}},{upsert:true});res.json(c);});
 router.get('/admin/participants',requireAdmin,async(_req,res)=>{const rows=await Registration.find().select('-passwordHash -razorpaySignature -collegeIdDoc -governmentIdDoc').sort({createdAt:-1}).lean();res.json(rows)});
+router.delete('/admin/participants/:id', requireAdmin, async (req, res) => {
+  try {
+    const r = await Registration.findById(req.params.id);
+    if (!r) return res.status(404).json({ message: 'Participant not found.' });
+
+    // Preserve financial records and avoid deleting an account with an open Razorpay order.
+    if (r.paymentStatus === 'paid' || r.razorpayPaymentId) {
+      return res.status(409).json({
+        message: 'This participant has a recorded payment. The account cannot be deleted from the admin panel.'
+      });
+    }
+    if (r.paymentStatus === 'created' || r.razorpayOrderId) {
+      return res.status(409).json({
+        message: 'This participant has a payment order in progress. Resolve or verify that payment before deleting the account.'
+      });
+    }
+
+    // Release any accommodation capacity reserved for this participant.
+    if (r.accommodationCapacityReserved) {
+      const key = r.accommodationCollegeKey === 'other'
+        ? 'other'
+        : `college:${r.accommodationCollegeKey}`;
+
+      await Promise.all([
+        CapacityCounter.updateOne(
+          { key: 'overall', reserved: { $gt: 0 } },
+          { $inc: { reserved: -1 } }
+        ),
+        CapacityCounter.updateOne(
+          { key, reserved: { $gt: 0 } },
+          { $inc: { reserved: -1 } }
+        )
+      ]);
+    }
+
+    await Registration.deleteOne({ _id: r._id });
+    return res.json({
+      message: `Participant ${r.registrationId} was deleted. They can register again using the same email.`
+    });
+  } catch (error) {
+    console.error('Participant deletion failed:', error);
+    return res.status(500).json({ message: 'Could not delete participant.' });
+  }
+});
 router.patch('/admin/participants/:id/accommodation',requireAdmin,async(req,res)=>{const {status,location}=req.body||{};if(!['pending','allotted','cancelled'].includes(status))return res.status(400).json({message:'Invalid accommodation status.'});const r=await Registration.findById(req.params.id);if(!r)return res.status(404).json({message:'Participant not found.'});if(!r.accommodationRequested)return res.status(400).json({message:'Participant did not request accommodation.'});if(status==='allotted'&&!String(location||'').trim())return res.status(400).json({message:'Enter hostel name and room number.'});const wasActive=['pending','allotted'].includes(r.accommodationStatus);const willActive=['pending','allotted'].includes(status);if(wasActive&&!willActive&&r.accommodationCapacityReserved){const key=r.accommodationCollegeKey==='other'?'other':`college:${r.accommodationCollegeKey}`;await Promise.all([CapacityCounter.updateOne({key:'overall',reserved:{$gt:0}},{$inc:{reserved:-1}}),CapacityCounter.updateOne({key,reserved:{$gt:0}},{$inc:{reserved:-1}})]);r.accommodationCapacityReserved=false;}if(status==='allotted'&&!r.accommodationCapacityReserved){const key=r.accommodationCollegeKey==='other'?'other':`college:${r.accommodationCollegeKey}`;const [overall,local]=await Promise.all([CapacityCounter.findOneAndUpdate({key:'overall',$expr:{$lt:['$reserved','$cap']}},{$inc:{reserved:1}},{new:true}),CapacityCounter.findOneAndUpdate({key,$expr:{$lt:['$reserved','$cap']}},{$inc:{reserved:1}},{new:true})]);if(!overall||!local){if(overall)await CapacityCounter.updateOne({key:'overall'},{$inc:{reserved:-1}});if(local)await CapacityCounter.updateOne({key},{$inc:{reserved:-1}});return res.status(409).json({message:'No accommodation capacity is currently available for this category.'});}r.accommodationCapacityReserved=true;}r.accommodationStatus=status;r.accommodationLocation=status==='allotted'?String(location).trim():'';await r.save();res.json({message:'Accommodation updated.'});});
 router.post('/admin/participants/:id/resend-welcome',requireAdmin,async(req,res)=>{const r=await Registration.findById(req.params.id).select('+passwordHash');if(!r)return res.status(404).json({message:'Participant not found.'});return res.status(400).json({message:'For security, passwords cannot be retrieved or resent. Use the password reset workflow.'});});
 router.post('/admin/broadcast',requireAdmin,async(req,res)=>{const {subject,html}=req.body||{};if(!subject||!html)return res.status(400).json({message:'Subject and message are required.'});const rows=await Registration.find({},'email name').lean();let sent=0,failed=0;for(let i=0;i<rows.length;i+=20){const batch=rows.slice(i,i+20);const outcomes=await Promise.allSettled(batch.map(p=>sendMail({to:p.email,subject,html:`<p>Dear ${p.name},</p>${html}<p>Genvision 2027 Team</p>`})));sent+=outcomes.filter(x=>x.status==='fulfilled').length;failed+=outcomes.filter(x=>x.status==='rejected').length;}res.json({total:rows.length,sent,failed});});
