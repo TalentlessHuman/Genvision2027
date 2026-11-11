@@ -21,40 +21,148 @@ const participantToken=r=>jwt.sign({role:'participant',sub:String(r._id)},proces
 const publicUser=r=>({registrationId:r.registrationId,name:r.name,email:r.email,phone:r.phone,whatsapp:r.whatsapp,gender:r.gender,institute:r.institute,collegeCategory:r.collegeCategory,degree:r.degree,branch:r.branch,paymentStatus:r.paymentStatus,amount:r.amount,paidAt:r.paidAt,receiptNumber:r.receiptNumber,accommodationRequested:r.accommodationRequested,accommodationStatus:r.accommodationStatus,accommodationLocation:r.accommodationLocation,events:r.events||[],createdAt:r.createdAt});
 router.get('/config',async(_req,res)=>{const c=await config();const counters=await CapacityCounter.find({}).lean();const count=k=>counters.find(x=>x.key===k);res.json({fee:c.fee,overallAccommodationCap:c.overallAccommodationCap,overallRemaining:Math.max(0,(count('overall')?.cap??c.overallAccommodationCap)-(count('overall')?.reserved||0)),colleges:c.colleges.filter(x=>x.active).map(x=>({name:x.name,key:x.key,cap:x.cap,remaining:Math.max(0,(count(`college:${x.key}`)?.cap??x.cap)-(count(`college:${x.key}`)?.reserved||0))})),otherCap:c.otherCap,otherRemaining:Math.max(0,(count('other')?.cap??c.otherCap)-(count('other')?.reserved||0)),formFields:c.formFields,events:c.events.filter(x=>x.active)});});
 router.post('/documents/:kind',upload.single('file'),async(req,res)=>{if(!['collegeId','governmentId'].includes(req.params.kind))return res.status(400).json({message:'Invalid document type.'});if(!req.file)return res.status(400).json({message:'Upload a PDF or image up to 1 MB.'});try{const doc=await uploadPrivateDocument(req.file);res.status(201).json({document:doc});}catch(e){res.status(503).json({message:e.message})}});
-router.post('/register',async(req,res)=>{try{const c=await config(),b=req.body||{};const required=['name','email','phone','whatsapp','gender','studyingInMumbai','institute','instituteAddress','district','degree','branch'];
-// for(const f of c.formFields.filter(x=>x.required)){if(['collegeId','governmentId'].includes(f.key)){if(!b[f.key+'Doc']?.publicId)return res.status(400).json({message:`${f.label} is required.`});}else if(!String(b[f.key]??'').trim())return res.status(400).json({message:`${f.label} is required.`});}
+router.post('/register', async (req, res) => {
+  try {
+    const c = await config();
+    const b = req.body || {};
+    const customAnswers = { ...(b.customAnswers || {}) };
 
-for (const f of c.formFields.filter(x => x.required)) {
-  if (f.type === 'file') {
-    if (
-      !['collegeId', 'governmentId'].includes(f.key) ||
-      !b[f.key + 'Doc']?.publicId
-    ) {
+    // Validate every required field according to its configured type.
+    for (const f of (c.formFields || []).filter(x => x.required)) {
+      if (f.type === 'file') {
+        if (!['collegeId', 'governmentId'].includes(f.key) || !b[`${f.key}Doc`]?.publicId) {
+          return res.status(400).json({ message: `${f.label} is required.` });
+        }
+      } else {
+        const value = b[f.key] ?? customAnswers[f.key];
+        if (value === undefined || value === null || !String(value).trim()) {
+          return res.status(400).json({ message: `${f.label} is required.` });
+        }
+      }
+    }
+
+    if (!/^\S+@\S+\.\S+$/.test(b.email || '')) {
+      return res.status(400).json({ message: 'Enter a valid email address.' });
+    }
+
+    const email = String(b.email).trim().toLowerCase();
+    if (await Registration.exists({ email })) {
+      return res.status(409).json({ message: 'This email is already registered. Please log in.' });
+    }
+
+    const collegeKey = b.collegeCategory === 'other' ? 'other' : String(b.collegeKey || '');
+    let institute = String(b.institute || '').trim();
+
+    if (collegeKey !== 'other') {
+      const found = c.colleges.find(x => x.key === collegeKey && x.active);
+      if (!found) return res.status(400).json({ message: 'Select a valid college.' });
+      institute = found.name;
+    } else if (!institute) {
+      return res.status(400).json({ message: 'Enter your college name.' });
+    }
+
+    // The login ID is the first three letters of the name + last four
+    // numeric digits of the government ID. Do not retain the full ID.
+    const namePrefix = String(b.name || '')
+      .replace(/[^a-z]/gi, '')
+      .slice(0, 3)
+      .toUpperCase()
+      .padEnd(3, 'X');
+
+    const governmentIdValue = b.governmentId ?? customAnswers.governmentId ?? '';
+    const lastFour = String(governmentIdValue).replace(/\D/g, '').slice(-4);
+
+    if (lastFour.length !== 4) {
       return res.status(400).json({
-        message: `${f.label} is required.`
+        message: 'Enter a Government ID containing at least four digits in the Government ID text field.'
       });
     }
-  } else {
-    const value = b[f.key] ?? b.customAnswers?.[f.key];
 
-    if (
-      value === undefined ||
-      value === null ||
-      !String(value).trim()
-    ) {
-      return res.status(400).json({
-        message: `${f.label} is required.`
+    const registrationId = `${namePrefix}${lastFour}`;
+    if (await Registration.exists({ registrationId })) {
+      return res.status(409).json({
+        message: 'This generated login ID already exists. Please contact the event team.'
       });
+    }
+
+    // Keep only the last four digits of the government ID in the database.
+    delete customAnswers.governmentId;
+    customAnswers.governmentIdLast4 = lastFour;
+
+    const tempPassword = crypto.randomBytes(9).toString('base64url');
+    const docs = {
+      collegeIdDoc: b.collegeIdDoc,
+      governmentIdDoc: b.governmentIdDoc
+    };
+
+    const rec = await Registration.create({
+      registrationId,
+      name: String(b.name).trim(),
+      email,
+      phone: b.phone,
+      whatsapp: b.whatsapp,
+      gender: b.gender,
+      studyingInMumbai: b.studyingInMumbai,
+      institute,
+      collegeCategory: collegeKey === 'other' ? 'other' : 'listed',
+      ...docs,
+      instituteAddress: b.instituteAddress,
+      district: b.district,
+      degree: b.degree,
+      branch: b.branch,
+      teamName: b.teamName,
+      accommodationCollegeKey: collegeKey,
+      customAnswers,
+      passwordHash: await bcrypt.hash(tempPassword, 12),
+      amount: c.fee,
+      paymentStatus: 'unpaid',
+      emailDeliveryStatus: 'sending'
+    });
+
+    // Return credentials immediately; SMTP must not hold up registration.
+    res.status(201).json({
+      message: 'Registration created. Save your login credentials.',
+      registrationId: rec.registrationId,
+      temporaryPassword: tempPassword,
+      emailStatus: 'sending'
+    });
+
+    // Send the welcome email asynchronously after the HTTP response.
+    setImmediate(async () => {
+      try {
+        const safeName = String(rec.name).replace(/[<>]/g, '');
+        await sendMail({
+          to: rec.email,
+          subject: 'Welcome to Genvision 2027',
+          html: `<p>Dear ${safeName},</p>
+            <p>Thank you for registering for Genvision 2027 at IIT Bombay.</p>
+            <p><b>Login ID:</b> ${rec.registrationId}<br/>
+            <b>Temporary password:</b> ${tempPassword}</p>
+            <p>Please log in and complete your ₹${c.fee} registration payment.
+            Change your password after signing in.</p>
+            <p>Regards,<br/>Genvision 2027 Team</p>`
+        });
+
+        await Registration.updateOne(
+          { _id: rec._id },
+          { $set: { welcomeEmailSent: true, emailDeliveryStatus: 'sent' } }
+        );
+        console.log('Welcome email sent:', rec.email);
+      } catch (mailError) {
+        await Registration.updateOne(
+          { _id: rec._id },
+          { $set: { emailDeliveryStatus: 'failed' } }
+        );
+        console.error('Welcome email failed:', mailError.message);
+      }
+    });
+  } catch (e) {
+    console.error('Participant registration failed:', e);
+    if (!res.headersSent) {
+      res.status(500).json({ message: 'Registration could not be completed.' });
     }
   }
-}
-
- if(!/^\S+@\S+\.\S+$/.test(b.email||''))return res.status(400).json({message:'Enter a valid email address.'});if(await Registration.exists({email:b.email.toLowerCase()}))return res.status(409).json({message:'This email is already registered. Please log in.'});
- const collegeKey=b.collegeCategory==='other'?'other':String(b.collegeKey||'');let institute=String(b.institute).trim();if(collegeKey!=='other'){const found=c.colleges.find(x=>x.key===collegeKey&&x.active);if(!found)return res.status(400).json({message:'Select a valid college.'});institute=found.name;}else if(!institute)return res.status(400).json({message:'Enter your college name.'});
- const tempPassword=crypto.randomBytes(9).toString('base64url');const registrationId=`GV27-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;const docs={collegeIdDoc:b.collegeIdDoc,governmentIdDoc:b.governmentIdDoc};const rec=await Registration.create({registrationId,name:b.name,email:b.email,phone:b.phone,whatsapp:b.whatsapp,gender:b.gender,studyingInMumbai:b.studyingInMumbai,institute,collegeCategory:collegeKey==='other'?'other':'listed',...docs,instituteAddress:b.instituteAddress,district:b.district,degree:b.degree,branch:b.branch,teamName:b.teamName,accommodationCollegeKey:collegeKey,customAnswers:b.customAnswers||{},passwordHash:await bcrypt.hash(tempPassword,12),amount:c.fee,paymentStatus:'unpaid'});
- let emailSent=false;try{await sendMail({to:rec.email,subject:'Welcome to Genvision 2027',html:`<p>Dear ${rec.name.replace(/[<>]/g,'')},</p><p>Thank you for registering for Genvision 2027 at IIT Bombay.</p><p><b>Login ID:</b> ${rec.registrationId}<br/><b>Temporary password:</b> ${tempPassword}</p><p>Please log in and complete your ₹${c.fee} registration payment. Change your password after signing in.</p><p>Regards,<br/>Genvision 2027 Team</p>`});emailSent=true;rec.welcomeEmailSent=true;rec.emailDeliveryStatus='sent';await rec.save();}catch(e){rec.emailDeliveryStatus='failed';await rec.save();console.error('Welcome email failed:',e.message)}
- res.status(201).json({message:emailSent?'Registration created. Login credentials have been emailed.':'Registration created, but email delivery is not configured or failed. Contact the event team.',registrationId:rec.registrationId,emailSent});
- }catch(e){console.error(e);res.status(500).json({message:'Registration could not be completed.'})}});
+});
 router.post('/login',async(req,res)=>{const id=String(req.body?.loginId||'').trim().toUpperCase(),password=String(req.body?.password||'');const r=await Registration.findOne({registrationId:id}).select('+passwordHash');if(!r||!await bcrypt.compare(password,r.passwordHash))return res.status(401).json({message:'Invalid login ID or password.'});res.json({token:participantToken(r),user:publicUser(r)});});
 router.get('/me',requireParticipant,async(req,res)=>{const r=await Registration.findById(req.participantId);if(!r)return res.status(404).json({message:'Account not found.'});res.json({user:publicUser(r)});});
 router.post('/password',requireParticipant,async(req,res)=>{const {currentPassword,newPassword}=req.body||{};if(!newPassword||newPassword.length<10)return res.status(400).json({message:'New password must contain at least 10 characters.'});const r=await Registration.findById(req.participantId).select('+passwordHash');if(!await bcrypt.compare(currentPassword||'',r.passwordHash))return res.status(401).json({message:'Current password is incorrect.'});r.passwordHash=await bcrypt.hash(newPassword,12);await r.save();res.json({message:'Password updated.'});});
