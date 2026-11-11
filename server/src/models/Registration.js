@@ -1,8 +1,12 @@
 import mongoose from 'mongoose';
 const schema = new mongoose.Schema({
-  registrationId: { type: String, unique: true, required: true }, name: { type: String, required: true, trim: true },
-  email: { type: String, required: true, lowercase: true, trim: true }, phone: { type: String, required: true },
-  institute: { type: String, required: true }, status: String, city: String, ticket: String, amount: Number,
-  events: [String], transactionId: String
-}, { timestamps: true });
-export default mongoose.model('Registration', schema);
+  registrationId:{type:String,unique:true,required:true}, name:{type:String,required:true,trim:true}, email:{type:String,required:true,lowercase:true,trim:true,index:true},
+  phone:{type:String,required:true}, whatsapp:String, gender:String, studyingInMumbai:String, collegeIdDoc:{publicId:String,cloud:String,format:String}, governmentIdDoc:{publicId:String,cloud:String,format:String},
+  institute:{type:String,required:true,trim:true}, collegeCategory:{type:String,default:'other'}, instituteAddress:String,district:String,degree:String,branch:String,teamName:String,
+  passwordHash:{type:String,required:true,select:false}, status:{type:String,default:'registered'}, paymentStatus:{type:String,enum:['unpaid','created','paid','failed'],default:'unpaid'},
+  amount:{type:Number,default:409}, razorpayOrderId:String,razorpayPaymentId:String,razorpaySignature:String,receiptNumber:String, paidAt:Date,
+  accommodationRequested:{type:Boolean,default:false}, accommodationStatus:{type:String,enum:['not_requested','pending','allotted','cancelled'],default:'not_requested'}, accommodationCollegeKey:String, accommodationLocation:String, accommodationCapacityReserved:{type:Boolean,default:false},
+  events:[String], customAnswers:{type:mongoose.Schema.Types.Mixed,default:{}}, welcomeEmailSent:{type:Boolean,default:false}, emailDeliveryStatus:String
+},{timestamps:true});
+schema.index({razorpayOrderId:1}); schema.index({razorpayPaymentId:1});
+export default mongoose.model('Registration',schema);

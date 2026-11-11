@@ -1,0 +1,2 @@
+import jwt from 'jsonwebtoken';
+export default function requireParticipant(req,res,next){const token=req.headers.authorization?.replace(/^Bearer\s+/i,'');if(!token)return res.status(401).json({message:'Please log in.'});try{const p=jwt.verify(token,process.env.JWT_SECRET);if(p.role!=='participant')throw new Error('role');req.participantId=p.sub;next()}catch{return res.status(401).json({message:'Session expired. Please log in again.'})}}
