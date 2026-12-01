@@ -13,6 +13,7 @@ import registrationRoutes from './routes/registrations.js';
 import scoreRoutes from './routes/scores.js';
 import uploadRoutes from './routes/uploads.js';
 import portalRoutes from './routes/portal.js';
+import announcementsRoutes from './routes/announcements.js';
 const app=express(); const __dirname=path.dirname(fileURLToPath(import.meta.url));
 // Always load the server-local .env, regardless of the directory used to start npm.
 dotenv.config({path:path.resolve(__dirname,'../.env')});
@@ -20,7 +21,13 @@ const allowedOrigins=(process.env.CLIENT_ORIGIN||'http://localhost:5173').split(
 app.use(cors({origin:allowedOrigins.length?allowedOrigins:true})); app.use(express.json({limit:'2mb'}));
 app.use('/uploads',express.static(path.resolve(__dirname,'../uploads')));
 app.get('/api/health',(_req,res)=>res.json({status:'ok'}));
-app.use('/api/auth',authRoutes); app.use('/api/content',contentRoutes); app.use('/api/registrations',registrationRoutes); app.use('/api/scores',scoreRoutes); app.use('/api/uploads',uploadRoutes); app.use('/api/portal',portalRoutes);
+app.use('/api/auth', authRoutes);
+app.use('/api/content', contentRoutes);
+app.use('/api/announcements', announcementsRoutes);
+app.use('/api/registrations', registrationRoutes);
+app.use('/api/scores', scoreRoutes);
+app.use('/api/uploads', uploadRoutes);
+app.use('/api/portal', portalRoutes);
 const clientDist=path.resolve(__dirname,'../../client/dist');
 app.use(express.static(clientDist));
 app.get('*',(req,res,next)=>{if(req.path.startsWith('/api/'))return next();res.sendFile(path.join(clientDist,'index.html'),err=>{if(err)next()})});

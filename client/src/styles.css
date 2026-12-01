@@ -766,3 +766,2476 @@ p,
   .gv-schedule-board{grid-template-columns:minmax(0,1fr) !important;gap:28px !important}
   .gv-schedule-event{grid-template-columns:90px minmax(0,1fr);gap:12px}
 }
+
+/* GENVISION HEADER BACKGROUND */
+
+.header {
+    background:
+        linear-gradient(rgba(0, 12, 18, 0.15), rgba(0, 12, 18, 0.15)),
+        url('/header-bg.png') center 80% / cover no-repeat !important;
+
+    border-bottom: 1px solid rgba(0, 220, 255, 0.35);
+    backdrop-filter: none !important;
+}
+
+.header .brand,
+.header .desktop-nav button {
+    color: #fff !important;
+}
+
+.header .desktop-nav button:hover,
+.header .desktop-nav button.active {
+    color: #D4FF24 !important;
+}
+/* =====================================
+   GENVISION FOOTER
+===================================== */
+
+.gv-footer-image {
+    position: relative;
+    width: 100%;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: #001418;
+    isolation: isolate;
+}
+
+/* Background image */
+.footer-background {
+    display: block;
+    width: 100%;
+    height: auto;
+    object-fit: fill;
+}
+
+/* Overlay */
+.footer-overlay {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+/* Main layout */
+.footer-content {
+    position: absolute;
+    top: 7%;
+    left: 39%;
+    width: 59%;
+    height: 86%;
+
+    display: grid;
+    grid-template-columns: 18% 82%;
+    align-items: center;
+}
+
+/* =====================================
+   SOCIAL ICONS
+===================================== */
+
+.footer-social {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+}
+
+.footer-social a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #00dbea;
+    text-decoration: none;
+    transition: 0.25s ease;
+}
+
+.footer-social a:hover {
+    color: white;
+    transform: scale(1.1);
+}
+
+.footer-social svg {
+    width: 35px;
+    height: 35px;
+    stroke-width: 2.3;
+}
+
+/* =====================================
+   ADDRESS + MAP
+===================================== */
+
+.footer-right {
+    width: 100%;
+    height: 100%;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 22px;
+
+    padding: 10px 20px;
+}
+
+/* Address */
+.footer-address {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+
+    color: white;
+    text-align: center;
+}
+
+.footer-address > div {
+    max-width: 420px;
+}
+
+.footer-location-icon {
+    width: 32px;
+    height: 32px;
+    color: #00dbea;
+    flex-shrink: 0;
+}
+
+.footer-address h3 {
+    color: white;
+    font-size: 19px;
+    font-weight: 600;
+    line-height: 1.4;
+    margin: 0 0 10px;
+    text-align: center;
+}
+
+.footer-address p {
+    color: white;
+    font-size: 15px;
+    line-height: 1.6;
+    margin: 0;
+    text-align: center;
+}
+
+/* Google Map */
+.footer-map {
+    width: 65%;
+    max-width: 350px;
+    height: 145px;
+
+    overflow: hidden;
+    flex-shrink: 0;
+    margin: 0 auto;
+
+    border: 1px solid #00dbea;
+    border-radius: 9px;
+}
+
+.footer-map iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+}
+
+/* Remove all separator lines */
+.footer-vertical-line,
+.footer-divider {
+    display: none !important;
+}
+
+/* =====================================
+   TABLET
+===================================== */
+
+@media (max-width: 1000px) {
+
+    .footer-content {
+        left: 34%;
+        width: 64%;
+        grid-template-columns: 15% 85%;
+    }
+
+    .footer-social {
+        gap: 14px;
+    }
+
+    .footer-social svg {
+        width: 27px;
+        height: 27px;
+    }
+
+    .footer-right {
+        gap: 14px;
+        padding: 8px;
+    }
+
+    .footer-address h3 {
+        font-size: 14px;
+    }
+
+    .footer-address p {
+        font-size: 12px;
+    }
+
+    .footer-location-icon {
+        width: 25px;
+        height: 25px;
+    }
+
+    .footer-map {
+        width: 75%;
+        height: 105px;
+    }
+}
+
+/* =====================================
+   MOBILE
+===================================== */
+
+@media (max-width: 650px) {
+
+    .gv-footer-image {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .footer-background {
+        width: 100%;
+        height: auto;
+    }
+
+    .footer-overlay {
+        position: relative;
+        height: auto;
+    }
+
+    .footer-content {
+        position: relative;
+        inset: auto;
+        width: 100%;
+        height: auto;
+
+        display: flex;
+        flex-direction: column;
+        gap: 25px;
+
+        padding: 25px 15px;
+        background: #001418;
+    }
+
+    .footer-social {
+        flex-direction: row;
+        gap: 25px;
+    }
+
+    .footer-social svg {
+        width: 27px;
+        height: 27px;
+    }
+
+    .footer-right {
+        width: 100%;
+        height: auto;
+        padding: 0;
+        gap: 18px;
+    }
+
+    .footer-address {
+        width: 100%;
+        gap: 10px;
+    }
+
+    .footer-address h3 {
+        font-size: 15px;
+    }
+
+    .footer-address p {
+        font-size: 13px;
+    }
+
+    .footer-map {
+        width: 100%;
+        max-width: 380px;
+        height: 180px;
+    }
+}
+/* HEADER LOGO + BRAND LEFT ALIGNMENT */
+
+.header .nav {
+    padding-left: 10px !important;
+    padding-right: 25px !important;
+}
+
+.header .brand {
+    margin-left: 0 !important;
+    transform: translateX(-35px) !important;
+    gap: 15px !important;
+}
+
+.header .brand img {
+    margin-left: 0 !important;
+}
+
+/* Desktop */
+@media (min-width: 1200px) {
+    .header .brand {
+        transform: translateX(-45px) !important;
+    }
+}
+
+/* Tablet */
+@media (max-width: 1000px) {
+    .header .brand {
+        transform: translateX(-20px) !important;
+    }
+}
+
+/* Mobile */
+@media (max-width: 650px) {
+    .header .brand {
+        transform: translateX(-8px) !important;
+    }
+}
+
+
+/* Remove diagonal overlay */
+.hero::before,
+.hero::after,
+.hero-section::before,
+.hero-section::after,
+.hero-visual::before,
+.hero-visual::after {
+    display: none !important;
+    content: none !important;
+}
+
+/* Remove blue shaded panel */
+.hero-visual {
+    box-shadow: none !important;
+    filter: none !important;
+}
+/* REMOVE FLOATING CARD AND DECORATIVE ELEMENTS */
+
+.hero-card,
+.hero-floating-card,
+.hero-info-card,
+.floating-card,
+.cardiovascular-card {
+    display: none !important;
+}
+/* Remove Hero Heading */
+.hero h1,
+.hero-title,
+.hero-heading {
+    display: none !important;
+}
+/* REMOVE COMPLETE HERO CONTENT */
+
+.hero-content,
+.hero-text,
+.hero-info,
+.hero-details,
+.hero-actions,
+.hero-meta {
+    display: none !important;
+}
+/* REMOVE ALL REMAINING HERO TEXT AND DETAILS */
+
+.hero-content,
+.hero-text,
+.hero-info,
+.hero-details,
+.hero-actions,
+.hero-meta,
+.hero-eyebrow,
+.hero-description,
+.hero-title,
+.hero-heading,
+.hero-buttons,
+.hero-stats {
+    display: none !important;
+}
+
+/* Remove remaining hero section content */
+.hero-section .hero-content,
+.hero-section .hero-inner {
+    display: none !important;
+}
+/* Remove Dark / Light Mode Toggle on all devices */
+.theme-switch,
+.theme-toggle,
+button.theme-switch,
+button.theme-toggle,
+.nav-actions .theme-switch,
+.side-menu .theme-toggle,
+.mobile-menu .theme-switch,
+.mobile-menu .theme-toggle {
+    display: none !important;
+    visibility: hidden !important;
+}
+
+
+/* =====================================
+   GENVISION 2027 - BIOVINCI THEME
+===================================== */
+
+:root {
+    --bg: #001311;
+    --card: rgba(3, 35, 32, 0.90);
+    --tx: #f3fff8;
+    --mu: #b5c9c3;
+    --a: #00d5d5;
+    --b: #caff35;
+    --c: #063b35;
+    --d: #087c70;
+    --bd: rgba(0, 220, 210, 0.25);
+    --acid: #caff35;
+    --blue: #00c8d4;
+}
+
+/* Main background */
+
+html, body {
+    background-color: #001311;
+    color: white;
+}
+
+
+
+
+/* Header */
+
+.header {
+    background:
+        linear-gradient(rgba(0,15,14,.75), rgba(0,15,14,.85)),
+        url('/header-bg.png');
+
+    background-size: cover;
+    background-position: center;
+}
+
+/* Navbar */
+
+.brand span {
+    color: white;
+}
+
+.desktop-nav button {
+    color: white;
+}
+
+.desktop-nav button:after {
+    background: #caff35;
+}
+
+/* Buttons */
+
+.register-top,
+.hero-cta,
+.btn,
+.menu-register {
+    background: #caff35 !important;
+    color: #001311 !important;
+    border-radius: 30px !important;
+}
+
+/* Hero */
+
+.hero-editorial {
+    background: transparent;
+}
+
+.hero-copy h1 {
+    color: white;
+}
+
+.hero-copy h1 em {
+    color: #caff35 !important;
+}
+
+.hero-copy p {
+    color: #d0e3dc;
+}
+
+/* Headings */
+
+.home-intro h2,
+.page-heading h1 {
+    color: white;
+}
+
+.eyebrow {
+    color: #caff35 !important;
+}
+
+/* Cards */
+
+.card,
+.person-card,
+.faq {
+    background: rgba(3,35,32,.90) !important;
+    color: white !important;
+    border: 1px solid rgba(0,220,210,.3);
+    backdrop-filter: blur(12px);
+}
+
+.card h3,
+.person-card h3 {
+    color: white;
+}
+
+.card p,
+.person-card p {
+    color: #b5c9c3;
+}
+
+/* Footer */
+
+footer {
+    background:
+        linear-gradient(rgba(0,15,14,.65), rgba(0,15,14,.85)),
+        url('/footer-bg.png');
+
+    background-size: cover;
+    background-position: center;
+    color: white;
+}
+
+/* Mobile */
+
+@media(max-width:700px) {
+    .hero-editorial {
+        background: transparent !important;
+    }
+}
+body {
+  background-color: #061c1b;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: rgba(3, 20, 19, 0.65);
+  z-index: -1;
+  pointer-events: none;
+}
+/* Footer links colour only */
+.footer-social a {
+    color: #D4FF24 !important;
+}
+
+.footer-social a:hover {
+    color: #00DCC8 !important;
+}
+/* Footer address colour */
+
+
+.footer-location-icon {
+    color: #D4FF24 !important;
+}
+/* Temporarily hide heart image */
+.heart-art {
+    display: none !important;
+}
+
+/* Announcement Admin */
+
+.announcement-admin {
+    padding: 30px;
+    color: #e8eefc;
+}
+
+.announcement-admin h2 {
+    font-size: 28px;
+    margin-bottom: 25px;
+}
+
+.announcement-admin form {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    max-width: 1000px;
+    margin-bottom: 30px;
+}
+
+.announcement-admin label {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.announcement-admin input,
+.announcement-admin textarea,
+.announcement-admin select {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #29476b;
+    border-radius: 8px;
+    background: #101d30;
+    color: white;
+    font-size: 15px;
+    box-sizing: border-box;
+}
+
+.announcement-admin textarea {
+    min-height: 110px;
+    resize: vertical;
+}
+
+.announcement-admin label:has(input[type="checkbox"]) {
+    flex-direction: row;
+    align-items: center;
+}
+
+.announcement-admin input[type="checkbox"] {
+    width: auto;
+}
+
+.announcement-admin button {
+    padding: 11px 18px;
+    border: 1px solid #315d9c;
+    border-radius: 8px;
+    background: #1555b8;
+    color: white;
+    cursor: pointer;
+}
+
+.announcement-admin button:hover {
+    background: #2674e8;
+}
+
+.announcement-item {
+    padding: 20px;
+    margin: 15px 0;
+    border: 1px solid #29476b;
+    border-radius: 12px;
+    background: #101d30;
+}
+
+.announcement-item button {
+    margin: 10px 10px 0 0;
+}
+
+@media (max-width: 700px) {
+    .announcement-admin form {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Fix scrolling inside Announcements Admin */
+
+.admin-modal {
+    overflow: hidden !important;
+}
+
+.admin-modal .announcement-admin {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto !important;
+    overflow-x: hidden;
+    padding: 30px;
+    scrollbar-width: thin;
+    scrollbar-color: #36577f #0b1728;
+}
+
+.admin-modal .announcement-admin::-webkit-scrollbar {
+    width: 8px;
+}
+
+.admin-modal .announcement-admin::-webkit-scrollbar-thumb {
+    background: #36577f;
+    border-radius: 10px;
+}
+/* GENVISION 2027 - ANNOUNCEMENTS */
+
+.latest-announcements {
+    width: 100%;
+    padding: 30px 5%;
+    background: transparent;
+    box-sizing: border-box;
+}
+
+.latest-announcements .announcement-panel {
+    width: 420px;
+    max-width: 100%;
+    padding: 20px 24px;
+    background: linear-gradient(135deg, #00332F, #001A19);
+    border: 1px solid rgba(32, 205, 176, 0.4);
+    border-radius: 14px;
+    color: #E8FFF8;
+    box-sizing: border-box;
+}
+
+.announcement-panel h2 {
+    font-size: 20px;
+    text-align: left;
+    margin: 0 0 15px;
+    letter-spacing: 2px;
+}
+
+.announcement-divider {
+    height: 2px;
+    background: #20CDB0;
+    margin: 12px 0;
+}
+
+.announcement-row {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 12px 0;
+    border-bottom: 1px solid rgba(32,205,176,0.2);
+    cursor: pointer;
+    transition: 0.25s;
+}
+
+.announcement-row:hover {
+    padding-left: 8px;
+    background: rgba(32,205,176,0.06);
+}
+
+.announcement-number {
+    min-width: 36px;
+    height: 36px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #064B43;
+    color: #75F0D2;
+    border-radius: 9px;
+}
+
+.announcement-title {
+    flex: 1;
+    color: #E8FFF8;
+    font-size: 14px;
+}
+
+.announcement-arrow {
+    color: #65E8D0;
+    font-size: 24px;
+}
+
+@media (max-width: 600px) {
+    .latest-announcements {
+        padding: 20px 15px;
+    }
+
+    .latest-announcements .announcement-panel {
+        width: 100%;
+        padding: 16px;
+    }
+}
+/* =========================================
+   GENVISION 2027 — FINAL HERO
+========================================= */
+
+.hero-editorial {
+    position: relative;
+    width: 100vw;
+    max-width: none;
+
+    margin-left: calc(50% - 50vw);
+    margin-top: -70px !important; /* Move entire hero upward */
+
+    min-height: 620px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    box-sizing: border-box;
+    overflow: hidden;
+
+    background-image: url('/background.png');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+}
+
+/* HERO CONTENT */
+
+.gv-hero-content {
+    position: relative;
+    z-index: 5;
+    width: 100%;
+    max-width: 1200px;
+    margin: auto;
+    padding: 65px 20px;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+
+    transform: translateY(-60px);
+}
+
+/* PRESENTED BY */
+
+.gv-presented {
+    color: #eafff9;
+    font-size: 80px;
+    font-weight: 500;
+    margin-bottom: 55px;
+}
+
+/* TITLE WRAPPER */
+
+.gv-title-wrapper {
+    position: relative;
+    z-index: 20;
+    width: 100%;
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+}
+
+/* GENVISION — IMPORTANT VISIBILITY FIX */
+
+.gv-title-wrapper .gv-main-title {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+
+    position: relative !important;
+    top: -7px !important;
+    z-index: 30 !important;
+
+    color: #E8FFF8 !important;
+    -webkit-text-fill-color: #E8FFF8 !important;
+
+    font-size: clamp(47px, 6vw, 70px) !important;
+    font-weight: 800 !important;
+    line-height: 1 !important;
+    letter-spacing: 3px !important;
+    margin: 0 !important;
+
+    text-shadow:
+        0 0 10px #6DFFD8,
+        0 0 25px #39E6B5,
+        0 0 40px rgba(57,230,181,.7) !important;
+}
+/* 2027 */
+
+.gv-year {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+
+    color: #18E8E8 !important;
+    -webkit-text-fill-color: #18E8E8 !important;
+
+    font-size: clamp(45px, 7vw, 30px);
+    font-weight: 800;
+    letter-spacing: 8px;
+    line-height: 1;
+    margin: 2px 0 8px;
+
+    text-shadow:
+        0 0 8px #18E8E8,
+        0 0 22px rgba(24,232,232,.7);
+}
+
+
+.gv-leaf-decoration span {
+    width: 15px;
+    height: 25px;
+    display: block;
+    background: linear-gradient(135deg,#b8ff8a,#18bd83);
+    border-radius: 100% 0 100% 0;
+    box-shadow: 0 0 12px rgba(90,255,150,.5);
+}
+
+.gv-leaf-decoration span:nth-child(2) {
+    transform: rotate(35deg);
+    height: 32px;
+}
+
+/* BIOVINCI */
+
+.gv-theme-title {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+}
+
+.gv-theme-title h3 {
+    color: #eafff9;
+    font-size: clamp(21px, 3vw, 34px);
+    font-weight: 500;
+    letter-spacing: 9px;
+    margin: 0;
+}
+
+/* DNA IMAGES */
+
+.gv-dna-image {
+    width: 100px;
+    height: 45px;
+    object-fit: contain;
+    display: block;
+    filter: drop-shadow(0 0 5px #00e6d0);
+}
+
+.gv-theme-title .gv-dna-image:first-child {
+    transform: rotate(140deg);
+    margin-left: 10px;
+}
+
+.gv-theme-title .gv-dna-image:last-child {
+    transform: rotate(40deg);
+}
+
+/* INSTITUTE */
+
+.gv-institute {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    width: 100%;
+    margin: 0 auto 14px;
+}
+
+.gv-institute p {
+    color: #E8F5F2;
+    font-size: 17px;
+    letter-spacing: 3px;
+    white-space: nowrap;
+    margin: 0;
+}
+
+.gv-institute-line {
+    width: 95px;
+    height: 1px;
+    background: #168F80;
+    display: block;
+}
+
+/* TAGLINE */
+
+.gv-tagline {
+    color: #d7f5ec;
+    font-size: clamp(14px, 2vw, 20px);
+    font-style: italic;
+    letter-spacing: 1px;
+    text-align: center;
+    margin: 18px 0 0;
+}
+
+/* TABLET */
+
+@media (max-width: 768px) {
+    .hero-editorial {
+        min-height: 500px;
+    }
+
+    .gv-hero-content {
+        padding: 55px 18px;
+        transform: translateY(-30px);
+    }
+
+    .gv-presented {
+        font-size: 13px;
+        margin-bottom: 45px;
+    }
+
+    .gv-theme-title h3 {
+        letter-spacing: 5px;
+    }
+}
+
+/* MOBILE */
+
+@media (max-width: 480px) {
+    .hero-editorial {
+        min-height: 420px;
+        background-position: center;
+    }
+
+    .gv-hero-content {
+        padding: 45px 12px;
+        transform: translateY(-20px);
+    }
+
+    .gv-presented {
+        font-size: 11px;
+        letter-spacing: 3px;
+        margin-bottom: 35px;
+    }
+
+    .gv-title-wrapper .gv-main-title {
+        font-size: clamp(45px, 9vw, 90px) !important;
+        letter-spacing: 0 !important;
+    }
+
+    .gv-year {
+        font-size: 60px;
+        letter-spacing: 5px;
+    }
+
+    .gv-theme-title {
+        gap: 8px;
+    }
+
+    .gv-theme-title h3 {
+        font-size: 14.5px;
+        letter-spacing: 0;
+    }
+
+    .gv-dna-image {
+        width: 55px;
+        height: 30px;
+    }
+
+    .gv-institute {
+        gap: 7px;
+    }
+
+    .gv-institute p {
+        font-size: 11px;
+        letter-spacing: 1px;
+    }
+
+    .gv-institute-line {
+        width: 25px;
+    }
+
+    .gv-tagline {
+        font-size: 13px;
+    }
+}
+/* =================================
+   GENVISION COUNTDOWN CLOCK
+================================= */
+
+.gv-countdown {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    width: min(100%, 540px);
+    margin: 25px auto;
+    padding: 10px 12px;
+
+    background: rgba(0, 15, 18, 0.85);
+
+    border: 1px solid #00e6d0;
+    border-radius: 50px;
+
+    box-shadow:
+        0 0 12px rgba(0, 230, 208, 0.25),
+        inset 0 0 12px rgba(0, 230, 208, 0.08);
+}
+
+.gv-time-box {
+    flex: 1;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    text-align: center;
+    line-height: 1.2;
+}
+
+.gv-time-box strong {
+    color: #00f5e1;
+    font-size: 16px;
+    font-weight: 800;
+}
+
+.gv-time-box span {
+    color: #d5eeea;
+    font-size: 9px;
+}
+
+.gv-time-box:not(:last-child) {
+    border-right: 1px solid rgba(0, 230, 208, 0.2);
+}
+
+/* MOBILE */
+
+@media (max-width: 480px) {
+
+    .gv-countdown {
+        width: 95%;
+        padding: 9px 7px;
+    }
+
+    .gv-time-box strong {
+        font-size: 14px;
+    }
+
+    .gv-time-box span {
+        font-size: 8px;
+    }
+}
+/* =====================================
+   GENVISION HERO NAVIGATION BUTTONS
+===================================== */
+
+.gv-hero-buttons {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+
+    width: 100%;
+    max-width: 620px;
+    margin: 25px auto 0;
+}
+
+.gv-hero-buttons button {
+    flex: 1;
+    min-width: 0;
+    height: 42px;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 9px;
+
+    background: rgba(0, 20, 22, 0.85);
+    border: 1px solid #00dcca;
+    border-radius: 11px;
+
+    color: #eaffff;
+    font-size: 12px;
+    font-weight: 600;
+
+    cursor: pointer;
+    transition: all 0.3s ease;
+
+    box-shadow:
+        0 0 8px rgba(0, 230, 210, 0.2),
+        inset 0 0 8px rgba(0, 230, 210, 0.08);
+}
+
+.gv-hero-buttons button svg {
+    width: 19px;
+    height: 19px;
+    color: #00e6d0;
+    flex-shrink: 0;
+}
+
+.gv-hero-buttons button:hover {
+    background: rgba(0, 220, 200, 0.15);
+    box-shadow: 0 0 18px rgba(0, 230, 210, 0.45);
+    transform: translateY(-3px);
+    color: #00f5e1;
+}
+
+.gv-hero-buttons button:last-child {
+    color: #00f5e1;
+    border-color: #00f5e1;
+}
+
+/* MOBILE */
+
+@media (max-width: 600px) {
+
+    .gv-hero-buttons {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 9px;
+        max-width: 360px;
+        padding: 0 12px;
+    }
+
+    .gv-hero-buttons button {
+        height: 42px;
+        font-size: 11px;
+    }
+}
+/* =====================================
+   FIX: HERO BACKGROUND ON TABLET & MOBILE
+===================================== */
+
+/* TABLET */
+@media (min-width: 481px) and (max-width: 768px) {
+    .hero-editorial {
+        min-height: 420px;
+        background-image: url('/background.png') !important;
+        background-size: 100% auto !important;
+        background-position: center top !important;
+        background-repeat: no-repeat !important;
+    }
+}
+
+
+/* GEN­VISION ANNOUNCEMENT TICKER */
+.latest-announcements {
+    width: 100%;
+    padding: 12px 0 !important;
+    margin: 0 auto !important;
+}
+
+.latest-announcements .announcement-panel {
+    width: 100% !important;
+    max-width: 1100px !important;
+    margin: auto;
+    padding: 10px 20px !important;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    background: rgba(0, 35, 32, 0.88) !important;
+    border: 1px solid #20cdb0 !important;
+    border-radius: 14px !important;
+}
+
+.announcement-panel h2 {
+    white-space: nowrap;
+    font-size: 17px !important;
+    margin: 0 !important;
+    color: #20e6d0;
+}
+
+.announcement-divider {
+    display: none;
+}
+
+.announcement-row {
+    flex: 1;
+    min-width: 0;
+    border: 0 !important;
+    padding: 8px 12px !important;
+    background: transparent;
+}
+
+.announcement-number {
+    display: none;
+}
+
+.announcement-title {
+    color: white !important;
+    font-size: 14px;
+}
+
+.announcement-arrow {
+    color: #20e6d0;
+}
+
+@media(max-width:700px) {
+    .latest-announcements .announcement-panel {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .announcement-panel h2 {
+        width: 100%;
+    }
+
+    .announcement-row {
+        flex-basis: 100%;
+    }
+}
+.announcement-ticker {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.announcement-track {
+  display: flex;
+  width: max-content;
+  white-space: nowrap;
+  animation: announcement-scroll 25s linear infinite;
+}
+
+.announcement-track:hover {
+  animation-play-state: paused;
+}
+
+.announcement-item {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  padding: 0 30px;
+}
+
+@keyframes announcement-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+.announcement-panel {
+  border: 1px solid rgba(0, 220, 200, 0.8) !important;
+  box-shadow:
+    0 0 5px rgba(0, 220, 200, 0.4),
+    0 0 12px rgba(0, 220, 200, 0.3),
+    0 0 25px rgba(0, 220, 200, 0.15) !important;
+
+  transition: box-shadow 0.3s ease, border-color 0.3s ease;
+}
+
+.announcement-panel:hover {
+  border-color: #00ffe1 !important;
+  box-shadow:
+    0 0 8px rgba(0, 255, 225, 0.7),
+    0 0 20px rgba(0, 255, 225, 0.5),
+    0 0 35px rgba(0, 255, 225, 0.3) !important;
+}
+.announcement-panel {
+    display: flex;
+    align-items: center;
+    gap: 35px;
+}
+
+.announcement-panel h2 {
+    flex-shrink: 0;
+}
+
+.announcement-divider {
+    display: none;
+}
+
+.announcement-ticker {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.announcement-track {
+    display: flex;
+    width: max-content;
+    animation: announcement-scroll 25s linear infinite;
+}
+
+.announcement-track:hover {
+    animation-play-state: paused;
+}
+
+.announcement-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 25px;
+    flex-shrink: 0;
+    white-space: nowrap;
+    background: transparent;
+    border: none;
+    color: white;
+    font-size: 18px;
+    padding: 0 30px;
+    cursor: pointer;
+}
+
+.announcement-arrow {
+    color: #00e6d0;
+    font-size: 24px;
+}
+
+@keyframes announcement-scroll {
+    from {
+        transform: translateX(0);
+    }
+    to {
+        transform: translateX(-50%);
+    }
+}
+/* =====================================
+   BIOVINCI COMPACT BANNER
+===================================== */
+
+.biovinci-banner {
+    position: relative;
+    isolation: isolate;
+
+    width: 96%;
+    max-width: 1800px;
+    min-height: 440px;
+
+    margin: 30px auto;
+    padding: 30px;
+
+    display: grid;
+    grid-template-columns: minmax(0, 38%) minmax(0, 62%);
+    align-items: center;
+
+    box-sizing: border-box;
+    overflow: hidden;
+
+    /* BACKGROUND IMAGE + DARK OVERLAY */
+    background:
+        linear-gradient(
+            rgba(0, 12, 8, 0.30),
+            rgba(0, 12, 8, 0.30)
+        ),
+        url("/backgroundbiovinci.png");
+
+    background-size: 100% 100%;
+    background-position: center;
+    background-repeat: no-repeat;
+
+    border: 1.5px solid #00b894;
+    border-radius: 25px;
+
+    box-shadow: none;
+
+    transition:
+        box-shadow 0.4s ease,
+        border-color 0.4s ease;
+
+    color: white;
+}
+
+
+/* =====================================
+   HOVER GLOW
+===================================== */
+
+.biovinci-banner:hover {
+    border-color: #00ffc3;
+
+    box-shadow:
+        0 0 8px #00ffc3,
+        0 0 18px rgba(0, 255, 195, 0.65),
+        0 0 35px rgba(0, 255, 195, 0.35),
+        inset 0 0 15px rgba(0, 255, 195, 0.15);
+}
+
+
+/* =====================================
+   LEFT CONTENT
+===================================== */
+
+.biovinci-banner-left {
+    position: relative;
+    z-index: 2;
+
+    height: 100%;
+    min-width: 0;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+
+    padding: 15px 25px;
+
+    border-right: 2px solid #caff35;
+
+    box-shadow:
+        2px 0 10px rgba(202, 255, 53, 0.5);
+}
+
+
+.biovinci-banner-left h2 {
+    margin: 0;
+    text-align: center;
+
+    font-family: Georgia, serif;
+    font-size: clamp(40px, 4.5vw, 75px);
+    font-style: italic;
+
+    color: #caff35;
+
+    text-shadow:
+        0 0 15px #9eff32;
+}
+
+
+.biovinci-banner-left h2 span {
+    display: block;
+
+    color: white;
+    font-size: 0.65em;
+}
+
+
+.biovinci-theme {
+    margin-top: 20px;
+    padding: 8px 20px;
+
+    border: 1px solid #00ffc3;
+    border-radius: 30px;
+
+    font-size: clamp(13px, 1.3vw, 18px);
+    font-style: italic;
+    text-align: center;
+}
+
+
+.biovinci-theme strong {
+    color: #caff35;
+}
+
+
+/* =====================================
+   RIGHT CONTENT
+===================================== */
+
+.biovinci-banner-right {
+    position: relative;
+    z-index: 2;
+
+    min-width: 0;
+    padding-left: 30px;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+
+    gap: 22px;
+}
+
+
+.biovinci-point {
+    display: grid;
+
+    grid-template-columns: 55px minmax(0, 1fr);
+
+    align-items: center;
+    gap: 18px;
+
+    min-width: 0;
+}
+
+
+.biovinci-point-icon {
+    width: 48px;
+    height: 48px;
+
+    display: grid;
+    place-items: center;
+
+    border: 1.5px solid #caff35;
+    border-radius: 13px;
+
+    font-size: 24px;
+
+    box-shadow:
+        0 0 10px #caff35,
+        inset 0 0 10px rgba(202, 255, 53, 0.2);
+
+    transition: box-shadow 0.3s ease;
+}
+
+
+/* ICON HOVER GLOW */
+
+.biovinci-banner:hover .biovinci-point-icon {
+    box-shadow:
+        0 0 14px #caff35,
+        0 0 22px rgba(202, 255, 53, 0.5),
+        inset 0 0 10px rgba(202, 255, 53, 0.3);
+}
+
+
+.biovinci-point p {
+    min-width: 0;
+    margin: 0;
+
+    color: white;
+
+    font-size: clamp(12px, 1.15vw, 17px);
+
+    line-height: 1.5;
+    text-align: justify;
+
+    overflow-wrap: break-word;
+}
+
+
+.biovinci-point strong {
+    color: #d5ff20;
+}
+
+
+/* =====================================
+   TABLET RESPONSIVE
+===================================== */
+
+@media (max-width: 1024px) {
+
+    .biovinci-banner {
+        width: 97%;
+        min-height: 390px;
+
+        padding: 22px;
+
+        grid-template-columns: minmax(0, 36%) minmax(0, 64%);
+    }
+
+    .biovinci-banner-left {
+        padding: 15px;
+    }
+
+    .biovinci-banner-right {
+        padding-left: 20px;
+        gap: 16px;
+    }
+
+    .biovinci-point {
+        grid-template-columns: 42px minmax(0, 1fr);
+        gap: 12px;
+    }
+
+    .biovinci-point-icon {
+        width: 38px;
+        height: 38px;
+
+        font-size: 19px;
+    }
+
+    .biovinci-point p {
+        font-size: 12px;
+        line-height: 1.45;
+    }
+
+}
+
+
+/* =====================================
+   MOBILE RESPONSIVE
+===================================== */
+
+@media (max-width: 600px) {
+
+    .biovinci-banner {
+        width: 94%;
+        min-height: auto;
+
+        padding: 25px 16px;
+        margin: 25px auto;
+
+        grid-template-columns: 1fr;
+        gap: 25px;
+
+        background-size: cover;
+        background-position: left center;
+
+        border-radius: 18px;
+    }
+
+    .biovinci-banner-left {
+        min-height: 150px;
+
+        border-right: none;
+        border-bottom: 2px solid #caff35;
+
+        padding: 10px 5px 25px;
+    }
+
+    .biovinci-banner-left h2 {
+        font-size: 48px;
+    }
+
+    .biovinci-banner-right {
+        padding: 0;
+        gap: 22px;
+    }
+
+    .biovinci-point {
+        grid-template-columns: 42px minmax(0, 1fr);
+
+        gap: 12px;
+        align-items: start;
+    }
+
+    .biovinci-point-icon {
+        width: 38px;
+        height: 38px;
+
+        font-size: 19px;
+    }
+
+    .biovinci-point p {
+        font-size: 13px;
+        line-height: 1.55;
+    }
+
+}
+
+
+/* =====================================
+   SMALL MOBILE
+===================================== */
+
+@media (max-width: 380px) {
+
+    .biovinci-banner {
+        padding: 20px 12px;
+    }
+
+    .biovinci-banner-left h2 {
+        font-size: 42px;
+    }
+
+    .biovinci-point {
+        grid-template-columns: 36px minmax(0, 1fr);
+        gap: 10px;
+    }
+
+    .biovinci-point-icon {
+        width: 34px;
+        height: 34px;
+
+        font-size: 17px;
+    }
+
+    .biovinci-point p {
+        font-size: 12px;
+    }
+
+}
+/* =========================================
+   FEATURED EVENTS SECTION
+========================================= */
+
+.gv-featured-events {
+    width: 94%;
+    max-width: 1600px;
+
+    margin: 45px auto;
+    padding: 25px 10px 35px;
+
+    box-sizing: border-box;
+
+    border-bottom: 1px solid rgba(0, 255, 195, 0.4);
+}
+
+
+/* SECTION HEADING */
+
+.gv-section-heading {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    gap: 20px;
+    margin-bottom: 30px;
+}
+
+.gv-section-heading h2 {
+    color: white;
+
+    font-family: Georgia, serif;
+    font-size: clamp(25px, 3vw, 38px);
+    font-weight: 600;
+
+    text-align: center;
+    margin: 0;
+}
+
+.gv-section-heading span {
+    width: 75px;
+    height: 2px;
+
+    background: linear-gradient(
+        90deg,
+        transparent,
+        #00ffc3
+    );
+
+    box-shadow: 0 0 10px #00ffc3;
+}
+
+.gv-section-heading span:last-child {
+    transform: rotate(180deg);
+}
+
+
+/* =========================================
+   EVENT GRID
+========================================= */
+
+.gv-event-grid {
+    display: grid;
+
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+
+    gap: 22px;
+
+    width: 100%;
+}
+
+
+/* EVENT CARD */
+
+.gv-event-card {
+    position: relative;
+
+    min-width: 0;
+    overflow: hidden;
+
+    display: flex;
+    flex-direction: column;
+
+    background: linear-gradient(
+        145deg,
+        rgba(0, 48, 39, 0.92),
+        rgba(0, 17, 14, 0.98)
+    );
+
+    border: 1px solid #00c9a5;
+    border-radius: 18px;
+
+    transition:
+        transform 0.35s ease,
+        border-color 0.35s ease,
+        box-shadow 0.35s ease;
+}
+
+
+/* HOVER EFFECT */
+
+.gv-event-card:hover {
+    transform: translateY(-7px);
+
+    border-color: #caff35;
+
+    box-shadow:
+        0 0 12px rgba(0, 255, 195, 0.6),
+        0 0 25px rgba(0, 255, 195, 0.2);
+}
+
+
+/* =========================================
+   EVENT VISUAL
+========================================= */
+
+.gv-event-visual {
+    width: 100%;
+    height: 155px;
+
+    display: grid;
+    place-items: center;
+
+    position: relative;
+    overflow: hidden;
+
+    border-bottom: 1px solid rgba(0, 255, 195, 0.4);
+}
+
+.gv-event-visual span {
+    font-size: 65px;
+
+    filter: drop-shadow(
+        0 0 12px rgba(0, 255, 195, 0.6)
+    );
+
+    transition: transform 0.35s ease;
+}
+
+.gv-event-card:hover .gv-event-visual span {
+    transform: scale(1.15);
+}
+
+
+/* INDIVIDUAL EVENT BACKGROUNDS */
+
+.treasure-visual {
+    background:
+        radial-gradient(
+            circle at center,
+            rgba(160, 115, 30, 0.45),
+            #06231b 75%
+        );
+}
+
+.debate-visual {
+    background:
+        radial-gradient(
+            circle at center,
+            rgba(0, 180, 200, 0.35),
+            #061c20 75%
+        );
+}
+
+.quiz-visual {
+    background:
+        radial-gradient(
+            circle at center,
+            rgba(190, 220, 30, 0.25),
+            #10251a 75%
+        );
+}
+
+.eventx-visual {
+    background:
+        radial-gradient(
+            circle at center,
+            rgba(180, 130, 20, 0.4),
+            #1a1c0b 75%
+        );
+}
+
+.poster-visual {
+    background:
+        radial-gradient(
+            circle at center,
+            rgba(0, 180, 220, 0.35),
+            #061c20 75%
+        );
+}
+
+.lab-visual {
+    background:
+        radial-gradient(
+            circle at center,
+            rgba(0, 220, 180, 0.35),
+            #06231b 75%
+        );
+}
+
+
+/* =========================================
+   EVENT INFORMATION
+========================================= */
+
+.gv-event-info {
+    padding: 15px;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    text-align: center;
+
+    flex-grow: 1;
+}
+
+.gv-event-category {
+    display: inline-block;
+
+    padding: 5px 13px;
+
+    background: #d5ff20;
+    color: #00150f;
+
+    border-radius: 25px;
+
+    font-size: 11px;
+    font-weight: 800;
+
+    letter-spacing: 0.3px;
+}
+
+.gv-event-info h3 {
+    color: white;
+
+    font-family: Georgia, serif;
+    font-size: clamp(17px, 1.6vw, 22px);
+
+    line-height: 1.3;
+
+    margin: 14px 0 5px;
+}
+
+
+/* =========================================
+   EVENT SCHEDULE
+========================================= */
+
+.gv-home-schedule {
+    width: 94%;
+    max-width: 1250px;
+
+    margin: 55px auto 70px;
+    padding: 30px 20px;
+
+    box-sizing: border-box;
+
+    text-align: center;
+}
+
+.gv-schedule-subtitle {
+    color: white;
+
+    font-family: Georgia, serif;
+    font-size: 21px;
+    font-style: italic;
+
+    margin: -12px 0 35px;
+}
+
+.gv-schedule-subtitle strong {
+    color: #d5ff20;
+}
+
+
+/* SCHEDULE BOARD */
+
+.gv-home-schedule-board {
+    display: grid;
+
+    grid-template-columns: minmax(0, 1fr) 2px minmax(0, 1fr);
+
+    align-items: center;
+
+    padding: 35px 25px;
+
+    border: 1.5px solid #00ffc3;
+    border-radius: 25px;
+
+    background: linear-gradient(
+        120deg,
+        rgba(0, 45, 36, 0.85),
+        rgba(0, 15, 12, 0.95)
+    );
+
+    box-shadow:
+        inset 0 0 15px rgba(0, 255, 195, 0.08);
+
+    transition: 0.35s ease;
+}
+
+.gv-home-schedule-board:hover {
+    border-color: #caff35;
+
+    box-shadow:
+        0 0 15px rgba(0, 255, 195, 0.4),
+        inset 0 0 15px rgba(0, 255, 195, 0.08);
+}
+
+
+/* DAY DETAILS */
+
+.gv-home-schedule-day {
+    display: flex;
+
+    justify-content: center;
+    align-items: center;
+
+    gap: 20px;
+
+    text-align: left;
+}
+
+.gv-schedule-date-icon {
+    font-size: 38px;
+
+    filter: drop-shadow(
+        0 0 8px rgba(202, 255, 53, 0.7)
+    );
+}
+
+.gv-schedule-details h3 {
+    color: #d5ff20;
+
+    font-family: Georgia, serif;
+    font-size: 28px;
+
+    margin: 0 0 8px;
+}
+
+.gv-schedule-details h4 {
+    color: white;
+
+    font-size: 17px;
+
+    margin: 0 0 8px;
+}
+
+.gv-schedule-details p {
+    color: #c7d8d2;
+
+    font-size: 14px;
+
+    margin: 0;
+}
+
+
+/* DIVIDER */
+
+.gv-schedule-divider {
+    width: 2px;
+    height: 90px;
+
+    background: #caff35;
+
+    box-shadow: 0 0 10px #caff35;
+}
+
+/* =====================================
+   GEN VISION EVENT SCHEDULE
+===================================== */
+
+.gv-home-schedule {
+    width: 94%;
+    max-width: 1250px;
+
+    margin: 55px auto 70px;
+    padding: 30px 15px;
+
+    box-sizing: border-box;
+    text-align: center;
+}
+
+
+/* SUBTITLE */
+
+.gv-schedule-subtitle {
+    color: #a9c9be;
+
+    font-size: 12px;
+    font-weight: 600;
+
+    letter-spacing: 3px;
+
+    margin: -12px 0 35px;
+}
+
+
+/* MAIN CONTAINER */
+
+.gv-schedule-container {
+    position: relative;
+
+    display: grid;
+    grid-template-columns: 1fr 55px 1fr;
+
+    align-items: center;
+
+    gap: 15px;
+
+    padding: 30px;
+
+    background:
+        linear-gradient(
+            135deg,
+            rgba(0, 49, 38, 0.75),
+            rgba(0, 17, 14, 0.96)
+        );
+
+    border: 1.5px solid #00d9a5;
+    border-radius: 24px;
+
+    box-shadow:
+        inset 0 0 25px rgba(0, 255, 195, 0.05);
+
+    transition: 0.35s ease;
+}
+
+.gv-schedule-container:hover {
+    border-color: #caff35;
+
+    box-shadow:
+        0 0 15px rgba(0, 255, 195, 0.25),
+        inset 0 0 25px rgba(0, 255, 195, 0.08);
+}
+
+
+/* DAY CARDS */
+
+.gv-schedule-card {
+    min-width: 0;
+
+    padding: 22px 25px;
+
+    background: rgba(0, 15, 12, 0.65);
+
+    border: 1px solid rgba(0, 255, 195, 0.25);
+    border-radius: 17px;
+
+    text-align: left;
+
+    transition: 0.3s ease;
+}
+
+.gv-schedule-card:hover {
+    border-color: #caff35;
+
+    transform: translateY(-4px);
+}
+
+
+/* TOP LABEL */
+
+.gv-schedule-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    gap: 10px;
+
+    padding-bottom: 15px;
+
+    border-bottom: 1px solid rgba(0, 255, 195, 0.2);
+}
+
+.gv-day-label {
+    color: #d5ff20;
+
+    font-size: 13px;
+    font-weight: 800;
+
+    letter-spacing: 2px;
+}
+
+.gv-schedule-status {
+    color: #65dcca;
+
+    font-size: 10px;
+    letter-spacing: 1px;
+}
+
+
+/* DATE */
+
+.gv-schedule-main {
+    display: flex;
+    align-items: center;
+
+    gap: 18px;
+
+    padding: 20px 0;
+}
+
+.gv-date-number {
+    color: #caff35;
+
+    font-family: Georgia, serif;
+    font-size: clamp(65px, 7vw, 90px);
+
+    font-weight: bold;
+    line-height: 1;
+
+    text-shadow:
+        0 0 15px rgba(202, 255, 53, 0.35);
+}
+
+.gv-date-details h3 {
+    color: white;
+
+    font-family: Georgia, serif;
+    font-size: clamp(22px, 2.5vw, 30px);
+
+    margin: 0;
+}
+
+.gv-date-details p {
+    color: #00d9c0;
+
+    font-size: 17px;
+    font-weight: 600;
+
+    margin: 5px 0 0;
+}
+
+
+/* BOTTOM */
+
+.gv-schedule-bottom {
+    display: flex;
+    align-items: center;
+
+    gap: 10px;
+
+    padding-top: 15px;
+
+    border-top: 1px solid rgba(0, 255, 195, 0.2);
+
+    color: #d5e7df;
+
+    font-size: 14px;
+}
+
+.gv-calendar-icon {
+    color: #caff35;
+    font-size: 23px;
+}
+
+
+/* CENTER TIMELINE */
+
+.gv-schedule-timeline {
+    height: 145px;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.gv-timeline-line {
+    flex: 1;
+    width: 2px;
+
+    background: #caff35;
+
+    box-shadow:
+        0 0 8px #caff35,
+        0 0 15px rgba(202, 255, 53, 0.5);
+}
+
+.gv-timeline-dot {
+    width: 13px;
+    height: 13px;
+
+    border-radius: 50%;
+
+    background: #caff35;
+
+    border: 3px solid #003b30;
+
+    box-shadow:
+        0 0 10px #caff35,
+        0 0 18px rgba(202, 255, 53, 0.6);
+}
+
+
+/* VIEW SCHEDULE BUTTON */
+
+.gv-full-schedule-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    gap: 12px;
+
+    margin-top: 30px;
+    padding: 13px 32px;
+
+    border: 1.5px solid #d5ff20;
+    border-radius: 35px;
+
+    color: white;
+    background: transparent;
+
+    text-decoration: none;
+
+    font-size: 15px;
+    font-weight: 700;
+
+    transition: 0.3s ease;
+}
+
+.gv-full-schedule-btn:hover {
+    color: #00150f;
+    background: #d5ff20;
+
+    box-shadow:
+        0 0 12px #d5ff20,
+        0 0 25px rgba(213, 255, 32, 0.4);
+}
+
+.gv-full-schedule-btn span {
+    font-size: 20px;
+}
+
+
+/* =====================================
+   TABLET
+===================================== */
+
+@media (max-width: 900px) {
+
+    .gv-schedule-container {
+        padding: 20px;
+        gap: 10px;
+    }
+
+    .gv-schedule-card {
+        padding: 18px 15px;
+    }
+
+    .gv-date-number {
+        font-size: 65px;
+    }
+
+    .gv-date-details h3 {
+        font-size: 23px;
+    }
+
+    .gv-schedule-status {
+        font-size: 8px;
+    }
+
+}
+
+
+/* =====================================
+   MOBILE
+===================================== */
+
+@media (max-width: 600px) {
+
+    .gv-home-schedule {
+        padding: 20px 5px;
+    }
+
+    .gv-schedule-subtitle {
+        font-size: 10px;
+        letter-spacing: 1.5px;
+    }
+
+    .gv-schedule-container {
+        grid-template-columns: 1fr;
+
+        gap: 18px;
+
+        padding: 18px;
+        border-radius: 18px;
+    }
+
+    .gv-schedule-card {
+        padding: 18px;
+    }
+
+    .gv-schedule-main {
+        gap: 15px;
+    }
+
+    .gv-date-number {
+        font-size: 70px;
+    }
+
+    .gv-date-details h3 {
+        font-size: 25px;
+    }
+
+    .gv-schedule-timeline {
+        height: 20px;
+
+        flex-direction: row;
+        justify-content: center;
+
+        gap: 10px;
+    }
+
+    .gv-timeline-line {
+        width: 65px;
+        height: 2px;
+        flex: none;
+    }
+
+    .gv-timeline-dot {
+        width: 10px;
+        height: 10px;
+    }
+
+    .gv-full-schedule-btn {
+        padding: 12px 25px;
+        font-size: 13px;
+    }
+
+}
+body {
+    background:
+        linear-gradient(
+            rgba(0, 15, 14, 0.25),
+            rgba(0, 15, 14, 0.35)
+        ),
+        url('/biovinci.png');
+
+    background-size: cover;
+    background-position: center top;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+}
