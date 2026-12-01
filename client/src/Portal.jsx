@@ -251,7 +251,7 @@ function Portal({ onClose, onMessage }) {
             <div className="gv-portal-grid">
               <article>
                 <small>PAYMENT STATUS</small>
-                <b>{user.paymentStatus?.toUpperCase()}</b>
+                <b>{user.paymentStatus?.toUpperCase()}{user.paymentMethod === 'cash' ? ' (CASH CONFIRMED)' : ''}</b>
                 <p>Registration fee: ₹{user.amount || config.fee}</p>
                 {user.paymentStatus === 'paid' ? (
                   <button className="gv-portal-primary" onClick={downloadReceipt}>
