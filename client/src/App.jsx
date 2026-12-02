@@ -39,6 +39,10 @@ import {
 import api from './api';
 import Portal from './Portal';
 import PortalAdmin from './PortalAdmin';
+
+const REGISTRATION_URL =
+    import.meta.env.VITE_REGISTRATION_URL ||
+    'https://genvision-registration.onrender.com/';
 import AnnouncementAdmin from './AnnouncementAdmin';
 import Countdown from "./Countdown";
 
@@ -913,7 +917,7 @@ setAnnouncements(res.data);
                             className="menu-register"
                             onClick={() => {
                                 setMenu(false);
-                                setPortalOpen(true);
+                                window.location.assign(REGISTRATION_URL);
                             }}
                         >
                             Register now

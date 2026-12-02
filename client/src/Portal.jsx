@@ -3,14 +3,13 @@ import api from './api';
 import './portal.css';
 
 const token = () => localStorage.getItem('gv_participant_token');
+const REGISTRATION_URL = import.meta.env.VITE_REGISTRATION_URL || 'https://genvision-registration.onrender.com/';
 
 function Portal({ onClose, onMessage }) {
-  const [mode, setMode] = useState('login');
   const [config, setConfig] = useState(null);
   const [user, setUser] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [credentials, setCredentials] = useState(null);
   const [accommodation, setAccommodation] = useState(false);
   const [consent, setConsent] = useState(false);
 
@@ -28,84 +27,6 @@ function Portal({ onClose, onMessage }) {
     }
   }, []);
 
-  const upload = async (file, kind) => {
-    const fd = new FormData();
-    fd.append('file', file);
-    const r = await api.post(`/portal/documents/${kind}`, fd, {
-      headers: { 'Content-Type': 'multipart/form-data' }
-    });
-    return r.data.document;
-  };
-
-  const register = async e => {
-    e.preventDefault();
-    setBusy(true);
-    setError('');
-    setCredentials(null);
-
-    try {
-      const fd = new FormData(e.currentTarget);
-      const body = {};
-      const fileKeys = new Set(
-        (config.formFields || [])
-          .filter(field => field.type === 'file')
-          .map(field => field.key)
-      );
-
-      // Copy normal text/select/radio values. Files are uploaded separately.
-      for (const [key, value] of fd.entries()) {
-        if (!(value instanceof File)) body[key] = value;
-      }
-
-      // Upload only fields that the admin has configured as File fields.
-      for (const kind of ['collegeId', 'governmentId']) {
-        if (fileKeys.has(kind)) {
-          const file = fd.get(kind);
-          if (file instanceof File && file.size > 0) {
-            body[`${kind}Doc`] = await upload(file, kind);
-          }
-        }
-      }
-
-      const coreKeys = new Set([
-        'name', 'email', 'phone', 'whatsapp', 'gender',
-        'studyingInMumbai', 'institute', 'collegeCategory',
-        'collegeKey', 'instituteAddress', 'district',
-        'degree', 'branch', 'teamName'
-      ]);
-
-      // A text-configured College ID / Government ID is a custom answer.
-      // A file-configured one is represented by its uploaded document.
-      for (const kind of ['collegeId', 'governmentId']) {
-        if (fileKeys.has(kind)) coreKeys.add(kind);
-      }
-
-      body.customAnswers = {};
-      for (const field of (config.formFields || [])) {
-        if (!coreKeys.has(field.key) && fd.has(field.key)) {
-          const values = fd.getAll(field.key)
-            .filter(value => !(value instanceof File));
-          if (values.length) {
-            body.customAnswers[field.key] = values.length > 1 ? values : values[0];
-          }
-        }
-      }
-
-      const response = await api.post('/portal/register', body);
-
-      setCredentials({
-        loginId: response.data.registrationId,
-        password: response.data.temporaryPassword
-      });
-      setError(response.data.message || 'Registration successful. Save your credentials.');
-      setMode('login');
-    } catch (err) {
-      setError(err.response?.data?.message || 'Registration failed.');
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const login = async e => {
     e.preventDefault();
     setBusy(true);
@@ -118,7 +39,6 @@ function Portal({ onClose, onMessage }) {
       });
       localStorage.setItem('gv_participant_token', r.data.token);
       setUser(r.data.user);
-      setCredentials(null);
     } catch (err) {
       setError(err.response?.data?.message || 'Login failed.');
     } finally {
@@ -193,7 +113,6 @@ function Portal({ onClose, onMessage }) {
   const logout = () => {
     localStorage.removeItem('gv_participant_token');
     setUser(null);
-    setMode('login');
   };
 
   const downloadReceipt = async () => {
@@ -225,15 +144,6 @@ function Portal({ onClose, onMessage }) {
         </header>
 
         {error && <div className="gv-portal-message">{error}</div>}
-
-        {credentials && (
-          <div className="gv-portal-message" role="status">
-            <strong>Save your login credentials now.</strong>
-            <p>Login ID: <strong>{credentials.loginId}</strong></p>
-            <p>Temporary password: <strong>{credentials.password}</strong></p>
-            <p>Your welcome email is being sent separately. Keep these credentials private.</p>
-          </div>
-        )}
 
         {!config ? (
           <p>Loading registration settings…</p>
@@ -322,99 +232,6 @@ function Portal({ onClose, onMessage }) {
               </article>
             </div>
           </>
-        ) : mode === 'register' ? (
-          <>
-            <p className="gv-portal-intro">
-              Complete the registration form. Your login credentials will be displayed after registration and emailed to you.
-            </p>
-            <form className="gv-portal-form" onSubmit={register}>
-              {config.formFields.map(field => (
-                <label key={field.key}>
-                  {field.label}
-                  {field.type === 'college' ? (
-                    <>
-                      <select
-                        name="collegeCategory"
-                        required={field.required}
-                        defaultValue=""
-                        onChange={e => {
-                          const selected = e.target.selectedOptions[0];
-                          const keyInput = e.target.parentElement.querySelector('input[name=collegeKey]');
-                          const nameInput = e.target.parentElement.querySelector('input[name=institute]');
-                          if (keyInput) keyInput.value = selected?.dataset.key || '';
-                          if (nameInput) {
-                            if (e.target.value === 'other') {
-                              nameInput.value = '';
-                              nameInput.readOnly = false;
-                              nameInput.placeholder = 'Enter your college name';
-                            } else {
-                              nameInput.value = selected?.textContent || '';
-                              nameInput.readOnly = true;
-                              nameInput.placeholder = 'College selected above';
-                            }
-                          }
-                        }}
-                      >
-                        <option value="" disabled>Select college</option>
-                        {config.colleges.map(college => (
-                          <option value="listed" key={college.key} data-key={college.key}>
-                            {college.name}
-                          </option>
-                        ))}
-                        <option value="other">Other</option>
-                      </select>
-                      <input name="collegeKey" type="hidden" />
-                      <input name="institute" placeholder="Enter college name if Other" required />
-                    </>
-                  ) : field.type === 'radio' ? (
-                    <div className="gv-portal-options">
-                      {(field.options || []).map(option => (
-                        <label key={option}>
-                          <input type="radio" name={field.key} value={option} required={field.required} />
-                          {option}
-                        </label>
-                      ))}
-                    </div>
-                  ) : field.type === 'select' ? (
-                    <select name={field.key} required={field.required}>
-                      <option value="">Select</option>
-                      {(field.options || []).map(option => <option key={option}>{option}</option>)}
-                    </select>
-                  ) : field.type === 'checkbox' ? (
-                    <input type="checkbox" name={field.key} value="Yes" required={field.required} />
-                  ) : field.type === 'file' ? (
-                    <input
-                      type="file"
-                      name={field.key}
-                      accept={field.accept || 'image/*,.pdf'}
-                      required={field.required}
-                    />
-                  ) : field.type === 'textarea' ? (
-                    <textarea name={field.key} required={field.required} />
-                  ) : (
-                    <input
-                      name={field.key}
-                      type={field.type === 'tel' ? 'tel' : field.type === 'email' ? 'email' : 'text'}
-                      required={field.required}
-                    />
-                  )}
-                </label>
-              ))}
-
-              {config.formFields.some(field => field.type === 'file') && (
-                <p className="gv-portal-muted">
-                  Files must be PDF or image and no larger than 1 MB each. Please do not upload unnecessary identity documents.
-                </p>
-              )}
-
-              <button className="gv-portal-primary" disabled={busy}>
-                {busy ? 'Submitting…' : 'Create participant account'}
-              </button>
-            </form>
-            <p className="gv-portal-switch">
-              Already registered? <button onClick={() => setMode('login')}>Log in</button>
-            </p>
-          </>
         ) : (
           <>
             <form className="gv-portal-form" onSubmit={login}>
@@ -431,7 +248,7 @@ function Portal({ onClose, onMessage }) {
               </button>
             </form>
             <p className="gv-portal-switch">
-              New to Genvision 2027? <button onClick={() => { setCredentials(null); setMode('register'); }}>Register now</button>
+              New to Genvision 2027? <a className="gv-portal-register-link" href={REGISTRATION_URL}>Register now</a>
             </p>
           </>
         )}

@@ -17,7 +17,7 @@ import announcementsRoutes from './routes/announcements.js';
 const app=express(); const __dirname=path.dirname(fileURLToPath(import.meta.url));
 // Always load the server-local .env, regardless of the directory used to start npm.
 dotenv.config({path:path.resolve(__dirname,'../.env')});
-const allowedOrigins=(process.env.CLIENT_ORIGIN||'http://localhost:5173').split(',').map(value=>value.trim().replace(/^\[([^\]]+)\]\(.+\)$/,'$1').replace(/\/$/, '')).filter(Boolean);
+const allowedOrigins=[process.env.CLIENT_ORIGIN||'http://localhost:5173',process.env.REGISTRATION_SITE_URL||'https://genvision-registration.onrender.com'].join(',').split(',').map(value=>value.trim().replace(/^\[([^\]]+)\]\(.+\)$/,'$1').replace(/\/$/, '')).filter(Boolean);
 app.use(cors({origin:allowedOrigins.length?allowedOrigins:true})); app.use(express.json({limit:'2mb'}));
 app.use('/uploads',express.static(path.resolve(__dirname,'../uploads')));
 app.get('/api/health',(_req,res)=>res.json({status:'ok'}));

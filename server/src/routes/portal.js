@@ -21,146 +21,118 @@ const participantToken=r=>jwt.sign({role:'participant',sub:String(r._id)},proces
 const publicUser=r=>({registrationId:r.registrationId,name:r.name,email:r.email,phone:r.phone,whatsapp:r.whatsapp,gender:r.gender,institute:r.institute,collegeCategory:r.collegeCategory,degree:r.degree,branch:r.branch,paymentStatus:r.paymentStatus,paymentMethod:r.paymentMethod,amount:r.amount,paidAt:r.paidAt,receiptNumber:r.receiptNumber,accommodationRequested:r.accommodationRequested,accommodationStatus:r.accommodationStatus,accommodationLocation:r.accommodationLocation,events:r.events||[],createdAt:r.createdAt});
 router.get('/config',async(_req,res)=>{const c=await config();const counters=await CapacityCounter.find({}).lean();const count=k=>counters.find(x=>x.key===k);res.json({fee:c.fee,overallAccommodationCap:c.overallAccommodationCap,overallRemaining:Math.max(0,(count('overall')?.cap??c.overallAccommodationCap)-(count('overall')?.reserved||0)),colleges:c.colleges.filter(x=>x.active).map(x=>({name:x.name,key:x.key,cap:x.cap,remaining:Math.max(0,(count(`college:${x.key}`)?.cap??x.cap)-(count(`college:${x.key}`)?.reserved||0))})),otherCap:c.otherCap,otherRemaining:Math.max(0,(count('other')?.cap??c.otherCap)-(count('other')?.reserved||0)),formFields:c.formFields,events:c.events.filter(x=>x.active)});});
 router.post('/documents/:kind',upload.single('file'),async(req,res)=>{if(!['collegeId','governmentId'].includes(req.params.kind))return res.status(400).json({message:'Invalid document type.'});if(!req.file)return res.status(400).json({message:'Upload a PDF or image up to 1 MB.'});try{const doc=await uploadPrivateDocument(req.file);res.status(201).json({document:doc});}catch(e){res.status(503).json({message:e.message})}});
-router.post('/register', async (req, res) => {
+// Participant sign-up now lives on the separate registration site, which calls
+// /external/register below. The old in-site form endpoint is retired so nobody can bypass it.
+router.post('/register', (_req, res) => res.status(410).json({
+  message: 'Registration has moved. Please register at ' + (process.env.REGISTRATION_SITE_URL || 'https://genvision-registration.onrender.com') + '.'
+}));
+
+// ---- Registration-site bridge -------------------------------------------------
+// The registration site (server side) calls this with a shared secret. It creates the
+// participant account exactly as the old form did, emails the credentials, and returns a
+// short-lived participant token so the registration site can start the Razorpay payment.
+const requireBridge = (req, res, next) => {
+  const secret = process.env.REGISTRATION_BRIDGE_SECRET || '';
+  const given = String(req.headers['x-bridge-secret'] || '');
+  const a = Buffer.from(secret), b = Buffer.from(given);
+  if (!secret || a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    return res.status(401).json({ message: 'Unauthorized.' });
+  }
+  next();
+};
+
+async function sendWelcomeEmail(rec, tempPassword, fee) {
+  const siteUrl = String(process.env.SITE_URL || 'https://genvision2027.onrender.com').replace(/\/$/, '');
+  try {
+    const safeName = String(rec.name).replace(/[<>]/g, '');
+    await sendMail({
+      to: rec.email,
+      subject: 'Welcome to Genvision 2027',
+      html: `<p>Dear ${safeName},</p>
+        <p>Thank you for registering for Genvision 2027 at IIT Bombay.</p>
+        <p><b>Login ID:</b> ${rec.registrationId}<br/>
+        <b>Temporary password:</b> ${tempPassword}</p>
+        <p>Please log in at <a href="${siteUrl}">${siteUrl}</a> (use <b>Join us</b>) and complete your ₹${fee} registration payment if you have not paid yet.
+        Change your password after signing in.</p>
+        <p>Regards,<br/>Genvision 2027 Team</p>`
+    });
+    await Registration.updateOne({ _id: rec._id }, { $set: { welcomeEmailSent: true, emailDeliveryStatus: 'sent' } });
+    console.log('Welcome email sent:', rec.email);
+  } catch (mailError) {
+    await Registration.updateOne({ _id: rec._id }, { $set: { emailDeliveryStatus: 'failed' } });
+    console.error('Welcome email failed:', mailError.message);
+  }
+}
+
+router.post('/external/register', requireBridge, async (req, res) => {
   try {
     const c = await config();
     const b = req.body || {};
-    const customAnswers = { ...(b.customAnswers || {}) };
+    const name = String(b.name || '').trim();
+    const email = String(b.email || '').trim().toLowerCase();
+    const phone = String(b.phone || '').trim();
+    const institute = String(b.institute || '').trim();
 
-    // Validate every required field according to its configured type.
-    for (const f of (c.formFields || []).filter(x => x.required)) {
-      if (f.type === 'file') {
-        if (!['collegeId', 'governmentId'].includes(f.key) || !b[`${f.key}Doc`]?.publicId) {
-          return res.status(400).json({ message: `${f.label} is required.` });
-        }
-      } else {
-        const value = b[f.key] ?? customAnswers[f.key];
-        if (value === undefined || value === null || !String(value).trim()) {
-          return res.status(400).json({ message: `${f.label} is required.` });
-        }
-      }
-    }
+    if (!name || !phone || !institute) return res.status(400).json({ message: 'Name, mobile number and college are required.' });
+    if (!/^\S+@\S+\.\S+$/.test(email)) return res.status(400).json({ message: 'Enter a valid email address.' });
 
-    if (!/^\S+@\S+\.\S+$/.test(b.email || '')) {
-      return res.status(400).json({ message: 'Enter a valid email address.' });
-    }
+    const aadhaar = String(b.aadhaar || '').replace(/\s+/g, '');
+    if (!/^\d{12}$/.test(aadhaar)) return res.status(400).json({ message: 'Enter a valid 12-digit Aadhaar number.' });
 
-    const email = String(b.email).trim().toLowerCase();
     if (await Registration.exists({ email })) {
-      return res.status(409).json({ message: 'This email is already registered. Please log in.' });
+      return res.status(409).json({ message: 'This email is already registered. Please log in on the Genvision site with the ID and password we emailed you.' });
     }
 
-    const collegeKey = b.collegeCategory === 'other' ? 'other' : String(b.collegeKey || '');
-    let institute = String(b.institute || '').trim();
-
-    if (collegeKey !== 'other') {
-      const found = c.colleges.find(x => x.key === collegeKey && x.active);
-      if (!found) return res.status(400).json({ message: 'Select a valid college.' });
-      institute = found.name;
-    } else if (!institute) {
-      return res.status(400).json({ message: 'Enter your college name.' });
-    }
-
-    // The login ID is the first three letters of the name + last four
-    // numeric digits of the government ID. Do not retain the full ID.
-    const namePrefix = String(b.name || '')
-      .replace(/[^a-z]/gi, '')
-      .slice(0, 3)
-      .toUpperCase()
-      .padEnd(3, 'X');
-
-    const governmentIdValue = b.governmentId ?? customAnswers.governmentId ?? '';
-    const lastFour = String(governmentIdValue).replace(/\D/g, '').slice(-4);
-
-    if (lastFour.length !== 4) {
-      return res.status(400).json({
-        message: 'Enter a Government ID containing at least four digits in the Government ID text field.'
-      });
-    }
-
+    // Login ID = first three letters of the name + last four digits of the Aadhaar number.
+    // Only the last four digits are kept; the full number is never stored.
+    const namePrefix = name.replace(/[^a-z]/gi, '').slice(0, 3).toUpperCase().padEnd(3, 'X');
+    const lastFour = aadhaar.slice(-4);
     const registrationId = `${namePrefix}${lastFour}`;
     if (await Registration.exists({ registrationId })) {
-      return res.status(409).json({
-        message: 'This generated login ID already exists. Please contact the event team.'
-      });
+      return res.status(409).json({ message: 'This generated login ID already exists. Please contact the event team.' });
     }
 
-    // Keep only the last four digits of the government ID in the database.
-    delete customAnswers.governmentId;
-    customAnswers.governmentIdLast4 = lastFour;
-
+    // If the college matches one of the admin-configured colleges, use its accommodation quota.
+    const match = (c.colleges || []).find(x => x.active && x.name.trim().toLowerCase() === institute.toLowerCase());
     const tempPassword = crypto.randomBytes(9).toString('base64url');
-    const docs = {
-      collegeIdDoc: b.collegeIdDoc,
-      governmentIdDoc: b.governmentIdDoc
-    };
 
     const rec = await Registration.create({
       registrationId,
-      name: String(b.name).trim(),
+      name,
       email,
-      phone: b.phone,
+      phone,
       whatsapp: b.whatsapp,
       gender: b.gender,
-      studyingInMumbai: b.studyingInMumbai,
-      institute,
-      collegeCategory: collegeKey === 'other' ? 'other' : 'listed',
-      ...docs,
-      instituteAddress: b.instituteAddress,
-      district: b.district,
+      institute: match ? match.name : institute,
+      collegeCategory: match ? 'listed' : 'other',
+      accommodationCollegeKey: match ? match.key : 'other',
       degree: b.degree,
       branch: b.branch,
-      teamName: b.teamName,
-      accommodationCollegeKey: collegeKey,
-      customAnswers,
+      teamName: b.teamName || undefined,
+      customAnswers: {
+        governmentIdLast4: lastFour,
+        participationType: b.participationType || 'individual',
+        source: 'registration-site'
+      },
       passwordHash: await bcrypt.hash(tempPassword, 12),
       amount: c.fee,
       paymentStatus: 'unpaid',
       emailDeliveryStatus: 'sending'
     });
 
-    // Return credentials immediately; SMTP must not hold up registration.
     res.status(201).json({
-      message: 'Registration created. Save your login credentials.',
       registrationId: rec.registrationId,
       temporaryPassword: tempPassword,
+      fee: c.fee,
+      // Short-lived participant token, used only to pay right after registering.
+      paymentToken: jwt.sign({ role: 'participant', sub: String(rec._id) }, process.env.JWT_SECRET, { expiresIn: '2h' }),
       emailStatus: 'sending'
     });
 
-    // Send the welcome email asynchronously after the HTTP response.
-    setImmediate(async () => {
-      try {
-        const safeName = String(rec.name).replace(/[<>]/g, '');
-        await sendMail({
-          to: rec.email,
-          subject: 'Welcome to Genvision 2027',
-          html: `<p>Dear ${safeName},</p>
-            <p>Thank you for registering for Genvision 2027 at IIT Bombay.</p>
-            <p><b>Login ID:</b> ${rec.registrationId}<br/>
-            <b>Temporary password:</b> ${tempPassword}</p>
-            <p>Please log in and complete your ₹${c.fee} registration payment.
-            Change your password after signing in.</p>
-            <p>Regards,<br/>Genvision 2027 Team</p>`
-        });
-
-        await Registration.updateOne(
-          { _id: rec._id },
-          { $set: { welcomeEmailSent: true, emailDeliveryStatus: 'sent' } }
-        );
-        console.log('Welcome email sent:', rec.email);
-      } catch (mailError) {
-        await Registration.updateOne(
-          { _id: rec._id },
-          { $set: { emailDeliveryStatus: 'failed' } }
-        );
-        console.error('Welcome email failed:', mailError.message);
-      }
-    });
+    setImmediate(() => { sendWelcomeEmail(rec, tempPassword, c.fee); });
   } catch (e) {
-    console.error('Participant registration failed:', e);
-    if (!res.headersSent) {
-      res.status(500).json({ message: 'Registration could not be completed.' });
-    }
+    console.error('External registration failed:', e);
+    if (!res.headersSent) res.status(500).json({ message: 'Registration could not be completed.' });
   }
 });
 router.post('/login',async(req,res)=>{const id=String(req.body?.loginId||'').trim().toUpperCase(),password=String(req.body?.password||'');const r=await Registration.findOne({registrationId:id}).select('+passwordHash');if(!r||!await bcrypt.compare(password,r.passwordHash))return res.status(401).json({message:'Invalid login ID or password.'});res.json({token:participantToken(r),user:publicUser(r)});});
