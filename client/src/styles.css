@@ -3306,3 +3306,20 @@ p,
     font-size: 17px;
     text-align: center !important;
 }
+
+
+/* Centre card rows on Events, Team and Speakers pages (a partial last row sits in the middle) */
+.page-section .grid {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: stretch;
+    gap: 24px;
+}
+.page-section .grid > * {
+    flex: 0 1 270px;
+    min-width: 0;
+}
+@media (max-width: 600px) {
+    .page-section .grid > * { flex-basis: 100%; }
+}
