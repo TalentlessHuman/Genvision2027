@@ -1102,7 +1102,6 @@ setAnnouncements(res.data);
                                     <h3>{data.home.theme}</h3>
                                 </div>
                                 <p className="gv-tagline">{data.home.tagline}</p>
-                                <p className="gv-home-intro-copy">{data.home.intro}</p>
                                 {Number.isFinite(Date.parse(data.home.countdownDate)) && (
                                     <Countdown key={data.home.countdownDate} date={data.home.countdownDate} />
                                 )}
