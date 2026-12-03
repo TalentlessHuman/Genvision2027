@@ -3239,3 +3239,74 @@ body {
     background-repeat: no-repeat;
     background-attachment: fixed;
 }
+/* =====================================
+   FRONT-END REVIEW FIXES (Dec 2026)
+===================================== */
+
+/* Home schedule: lay the day cards side by side instead of putting
+   Day 02 into the 55px divider column */
+.gv-schedule-container {
+    grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+    align-items: stretch;
+}
+
+/* Hero: "Symbiotek Presents" as a small label, not a second headline */
+.gv-presented {
+    font-size: clamp(13px, 1.4vw, 17px);
+    font-weight: 600;
+    letter-spacing: .28em;
+    text-transform: uppercase;
+    color: #9fe9d8;
+    margin-bottom: 18px;
+}
+.gv-hero-content { padding-top: 40px; padding-bottom: 40px; }
+
+/* Hero: Register now is the main call to action */
+.hero-editorial .gv-home-register,
+.gv-home-register {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    margin: 26px auto 4px !important;
+    padding: 15px 42px !important;
+    border-radius: 999px !important;
+    background: #d5ff20 !important;
+    color: #00150f !important;
+    font-size: 17px !important;
+    font-weight: 800;
+    letter-spacing: .02em;
+    text-decoration: none;
+    box-shadow: 0 0 26px rgba(213, 255, 32, .35) !important;
+    transition: transform .2s, box-shadow .2s;
+}
+.hero-editorial .gv-home-register:hover,
+.gv-home-register:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0 36px rgba(213, 255, 32, .55);
+}
+.gv-hero-buttons { margin-top: 18px; }
+
+/* Left-align body text: justified text left big gaps between words */
+p,
+.about-copy,
+.biovinci-banner-right p,
+.card p {
+    text-align: left !important;
+    text-justify: auto;
+}
+
+/* Desktop: keep the menu button so About, Bio-Arcade, FAQs and Contact
+   are reachable (the top bar only shows five pages) */
+.nav-actions .icon-btn { display: grid; }
+
+/* Empty pages */
+.gv-coming-soon {
+    margin: 10px 0 60px;
+    padding: 28px 24px;
+    border: 1px dashed rgba(0, 217, 165, .45);
+    border-radius: 16px;
+    background: rgba(0, 30, 26, .55);
+    color: #cdeee6;
+    font-size: 17px;
+    text-align: center !important;
+}
