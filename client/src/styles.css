@@ -3557,3 +3557,30 @@ p,
     .gv-contact-grid { grid-template-columns: 1fr; }
     .gv-contact-map, .gv-contact-map iframe { min-height: 300px; }
 }
+
+/* Gallery: rows that fill left to right (old column layout left the last column short);
+   an incomplete last row is centred */
+#root .gallery {
+    columns: auto;
+    column-count: auto;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 16px;
+}
+#root .gallery > figure {
+    flex: 0 0 calc((100% - 32px) / 3);
+    margin: 0;
+}
+#root .gallery > figure img {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    display: block;
+}
+@media (max-width: 900px) {
+    #root .gallery > figure { flex-basis: calc((100% - 16px) / 2); }
+}
+@media (max-width: 560px) {
+    #root .gallery > figure { flex-basis: 100%; }
+}
