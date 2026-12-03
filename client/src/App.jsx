@@ -1641,9 +1641,7 @@ setAnnouncements(res.data);
 
 <footer className="gv-footer-image">
 
-    {siteImage(data.footer.backgroundImage) && (
-        <img src={siteImage(data.footer.backgroundImage)} alt="" className="footer-background" loading="lazy" />
-    )}
+    <img src={siteImage(data.footer.backgroundImage) || '/footer-bg.png'} alt="" className="footer-background" />
 
     {/* Footer Overlay */}
     <div className="footer-overlay">
