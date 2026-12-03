@@ -3317,9 +3317,15 @@ p,
     gap: 24px;
 }
 .page-section .grid > * {
-    flex: 0 1 270px;
+    flex: 0 0 calc((100% - 72px) / 4);
     min-width: 0;
 }
-@media (max-width: 600px) {
+@media (max-width: 1100px) {
+    .page-section .grid > * { flex-basis: calc((100% - 48px) / 3); }
+}
+@media (max-width: 820px) {
+    .page-section .grid > * { flex-basis: calc((100% - 24px) / 2); }
+}
+@media (max-width: 560px) {
     .page-section .grid > * { flex-basis: 100%; }
 }
