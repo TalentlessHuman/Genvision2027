@@ -3379,3 +3379,30 @@ p,
     .hero-editorial.gv-hero-out { opacity: 1; transform: none; pointer-events: auto; }
     .gv-scroll-cue { animation: none; }
 }
+
+/* Bigger home countdown */
+.gv-countdown {
+    width: min(100%, 760px);
+    margin: 34px auto 10px;
+    padding: 18px 16px;
+    border-radius: 28px;
+}
+.gv-time-box { gap: 6px; }
+.gv-time-box strong {
+    font-size: clamp(34px, 5.2vw, 60px);
+    line-height: 1;
+    letter-spacing: -.02em;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 0 18px rgba(0, 245, 225, .35);
+}
+.gv-time-box span {
+    font-size: clamp(10px, 1.1vw, 13px);
+    font-weight: 700;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+}
+@media (max-width: 480px) {
+    .gv-countdown { width: 100%; padding: 14px 6px; border-radius: 20px; margin-bottom: 78px; }
+    .gv-time-box strong { font-size: 30px; }
+    .gv-time-box span { font-size: 9px; letter-spacing: .1em; }
+}
