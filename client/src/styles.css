@@ -3406,3 +3406,9 @@ p,
     .gv-time-box strong { font-size: 30px; }
     .gv-time-box span { font-size: 9px; letter-spacing: .1em; }
 }
+
+/* Home hero box starts behind the sticky navbar (text stays where it was) */
+#root:has(> .header) .hero.hero-editorial {
+    margin-top: -120px !important;
+    padding-top: 136px !important;
+}
