@@ -952,7 +952,7 @@ setAnnouncements(res.data);
 
                     <nav className="desktop-nav">
 
-                        {[...SECTIONS.slice(1, 6), 'game'].map(s => (
+                        {[...SECTIONS.slice(1, 6), 'game', 'contact'].map(s => (
 
                             <button
                                 className={page === s || (page === 'event' && s === 'events') ? 'active' : ''}
@@ -1575,69 +1575,98 @@ setAnnouncements(res.data);
                 )}
 
 
-                {page === 'contact' && (
+                {page === 'contact' && (() => {
+                    const isPlaceholder = v => !v || /example\.com|your-email/i.test(v) || /^[+\d\s-]*$/.test(v) && !/[1-9]/.test(v.replace(/^\+91/, ''));
+                    const email = !isPlaceholder(data.contact.email) ? data.contact.email : data.footer.email;
+                    const phone = !isPlaceholder(data.contact.phone) ? data.contact.phone : '';
+                    const address = data.contact.address || data.footer.address;
+                    const mapQuery = data.footer.mapQuery || address;
+                    const socials = [
+                        [data.footer.instagram, Instagram, 'Instagram'],
+                        [data.footer.linkedin, Linkedin, 'LinkedIn'],
+                        [data.footer.youtube, Youtube, 'YouTube'],
+                        [data.contact.link1, Globe, data.contact.link1Label || 'Link'],
+                        [data.contact.link2, Globe, data.contact.link2Label || 'Website']
+                    ].filter(([href], i, all) => href && all.findIndex(([h]) => h === href) === i);
+                    const people = (data.team.items || []).filter(p => p.name && p.name !== 'Name');
+                    return (
+                        <section className="page-section gv-contact-page">
 
-                    <section className="page-section">
+                            {pageHeader('contact')}
 
-                        {pageHeader('contact')}
+                            <div className="gv-contact-grid">
+                                <div className="gv-contact-cards">
+                                    {email && (
+                                        <a className="gv-contact-card" href={`mailto:${email}`}>
+                                            <span className="gv-contact-icon"><Mail /></span>
+                                            <span className="gv-contact-text"><small>Email us</small><b>{email}</b></span>
+                                            <ArrowUpRight className="gv-contact-go" />
+                                        </a>
+                                    )}
+                                    {phone && (
+                                        <a className="gv-contact-card" href={`tel:${phone.replace(/\s+/g, '')}`}>
+                                            <span className="gv-contact-icon"><Phone /></span>
+                                            <span className="gv-contact-text"><small>Call us</small><b>{phone}</b></span>
+                                            <ArrowUpRight className="gv-contact-go" />
+                                        </a>
+                                    )}
+                                    {address && (
+                                        <a className="gv-contact-card" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`} target="_blank" rel="noreferrer">
+                                            <span className="gv-contact-icon"><MapPin /></span>
+                                            <span className="gv-contact-text"><small>Visit us</small><b>{address}</b></span>
+                                            <ArrowUpRight className="gv-contact-go" />
+                                        </a>
+                                    )}
+                                    {socials.length > 0 && (
+                                        <div className="gv-contact-socials">
+                                            <small>Follow Genvision</small>
+                                            <div>
+                                                {socials.map(([href, Icon, label]) => (
+                                                    <a key={href} href={href} target="_blank" rel="noreferrer" aria-label={label}>
+                                                        <Icon /><span>{label}</span>
+                                                    </a>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
 
-                        <div className="contact-info">
+                                <div className="gv-contact-map">
+                                    <iframe
+                                        title="Genvision 2027 venue map"
+                                        src={`https://www.google.com/maps?q=${encodeURIComponent(mapQuery)}&output=embed`}
+                                        loading="lazy"
+                                        referrerPolicy="no-referrer-when-downgrade"
+                                        allowFullScreen
+                                    />
+                                </div>
+                            </div>
 
-                            <p>
-                                <Mail size={18} />
-
-                                <a href={`mailto:${data.contact.email}`}>
-                                    {data.contact.email}
-                                </a>
-                            </p>
-
-                            <p>
-                                <Phone size={18} />
-                                {data.contact.phone}
-                            </p>
-
-                            <p>
-                                <MapPin size={18} />
-                                {data.contact.address}
-                            </p>
-
-                        </div>
-
-
-                        <div className="socials">
-
-                            {data.contact.link1 && (
-
-                                <a
-                                    href={data.contact.link1}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                >
-                                    <Instagram size={17} />
-                                    {data.contact.link1Label}
-                                </a>
-
+                            {people.length > 0 && (
+                                <div className="gv-contact-people">
+                                    <h2>Coordinators</h2>
+                                    <div className="gv-contact-people-grid">
+                                        {people.map((p, i) => (
+                                            <div className="gv-contact-person" key={i}>
+                                                {p.img ? <img src={p.img} alt="" /> : <span className="gv-contact-avatar">{p.name.trim().charAt(0)}</span>}
+                                                <div>
+                                                    <b>{p.name}</b>
+                                                    {p.role && <small>{p.role}</small>}
+                                                    {p.contact && (/@/.test(p.contact)
+                                                        ? <a href={`mailto:${p.contact}`}>{p.contact}</a>
+                                                        : /\d{5,}/.test(p.contact.replace(/\s/g, ''))
+                                                            ? <a href={`tel:${p.contact.replace(/\s+/g, '')}`}>{p.contact}</a>
+                                                            : <span>{p.contact}</span>)}
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
                             )}
 
-
-                            {data.contact.link2 && (
-
-                                <a
-                                    href={data.contact.link2}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                >
-                                    <Globe size={17} />
-                                    {data.contact.link2Label}
-                                </a>
-
-                            )}
-
-                        </div>
-
-                    </section>
-
-                )}
+                        </section>
+                    );
+                })()}
 
             </main>
 
