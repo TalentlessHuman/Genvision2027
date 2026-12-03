@@ -20,11 +20,9 @@ import {
     Phone,
     MapPin,
     Lock,
-    LogOut,
     Save,
     RotateCcw,
     Upload,
-    Download,
     ChevronDown,
     ArrowUpRight,
 
@@ -53,6 +51,10 @@ const SECTIONS = [
     'team',
     'speakers',
     'gallery',
+    'about',
+    'game',
+    'faq',
+    'contact',
 ];
 
 const ROUTES = {
@@ -63,7 +65,9 @@ const ROUTES = {
     team: '/team',
     speakers: '/speakers',
     gallery: '/gallery',
-    game: '/game'
+    game: '/game',
+    faq: '/faq',
+    contact: '/contact'
 };
 
 const pageFromPath = () =>
@@ -72,7 +76,53 @@ const pageFromPath = () =>
     ) || 'home';
 
 
+const decorativeArtwork = new Set([
+    'background.png', 'backgroundbiovinci.png', 'DNA.png', 'footer-bg.png',
+    'header-bg.png', 'genvision-heart-hero.png', 'genvision-heart-hero.webp'
+]);
+function siteImage(url) {
+    return url && !decorativeArtwork.has(url.replace(/^\//, '')) ? url : '';
+}
+
+const homeDefaults = {
+    presenter: 'Symbiotek Presents',
+    title: 'GENVISION',
+    year: '2027',
+    institute: 'BSBE, IIT BOMBAY',
+    theme: 'B I O V I N C I',
+    themeImage: '',
+    announcementsTitle: 'Announcements',
+    tagline: "Nature's Solutions for Human Health",
+    hero: '',
+    countdownDate: '2027-01-09T00:00:00+05:30',
+    joinButton: 'Participant dashboard',
+    intro: 'Meet researchers, join hands-on sessions, and explore how nature inspires better healthcare.',
+    aboutTitle: 'About BIOVINCI',
+    aboutTheme: 'The Biomimicry Theme',
+    aboutImage: '',
+    aboutText: 'Nature has spent millions of years evolving solutions to complex problems — from how cells communicate and tissues regenerate to how organisms move, adapt, and survive. Biomimicry asks a compelling question: What if we could learn from these biological solutions to develop better technologies for human health?',
+    researchText: 'Biovinci is an interdisciplinary technical outreach event that explores how principles observed in nature inspire innovations in biomedical engineering. Through talks and interactions with experts from academia, industry, healthcare, and research, the event connects biological inspiration to practical applications in robotics, tissue engineering, artificial intelligence, drug discovery, diagnostics, and clinical medicine.',
+    audienceText: 'By bringing together diverse perspectives, Biovinci aims to help students understand how ideas drawn from living systems can translate into technologies that address real-world healthcare challenges.',
+    featuredTitle: 'Featured Events',
+    scheduleTitle: 'Event Schedule',
+    scheduleLink: 'View Full Schedule',
+    dates: [
+        { label: 'Day 01', day: '09', month: 'January', year: '2027', description: 'Events & Activities' },
+        { label: 'Day 02', day: '10', month: 'January', year: '2027', description: 'Events & Activities' }
+    ]
+};
+
 const initial = {
+    home: homeDefaults,
+    navigation: {
+        home: 'Home', events: 'Events', schedule: 'Schedule', team: 'Team', speakers: 'Speakers',
+        gallery: 'Gallery', about: 'About', game: 'Bio-Arcade', faq: 'FAQs', contact: 'Contact',
+        join: 'Join us', register: 'Register now', registerEvent: 'Register for this event',
+        eventDetails: 'View event details', profile: 'View profile', galleryDetails: 'View photo',
+        dayMode: 'Switch to day mode', nightMode: 'Switch to night mode'
+    },
+    about: { title: 'About', sub: 'Theme: Biomimicry', text: homeDefaults.aboutText, topics: '', img: '' },
+    contact: { title: 'Contact', sub: 'Reach the Genvision team', email: '', phone: '', address: '', link1Label: '', link1: '', link2Label: '', link2: '' },
     brand: {
         name: 'Genvision 2027',
         tagline: 'Nature’s solutions for human health:medical outreach event by BSBE, IIT Bombay',
@@ -80,7 +130,7 @@ const initial = {
         ticker: 'Biomimicry,Nature-inspired medicine,Biomedical engineering,Genvision 2027',
         date: 'Dates to be announced',
         venue: 'IIT Bombay, Powai, Mumbai',
-        logo: '',
+        logo: '/genvision-logo.png',
         hero: '',
         btnText: 'Register now'
     },
@@ -287,7 +337,14 @@ const initial = {
 
     game: {
         title: 'Game Corner',
-        sub: 'Play, score and climb the leaderboard'
+        sub: 'Play, score and climb the leaderboard',
+        catName: 'Cell Catcher',
+        memName: 'Memory Match',
+        quizName: 'Nature Quiz',
+        rxName: 'Reflex',
+        playerPlaceholder: 'Your name for the leaderboard',
+        leaderboardLabel: 'leaderboard',
+        scoresLabel: 'Shared scores'
     },
 
     faq: {
@@ -340,10 +397,38 @@ const initial = {
     },
 
     footer: {
-        text: '© Genvision 2027, BSBE, IIT Bombay'
+        text: '© Genvision 2027, BSBE, IIT Bombay',
+        backgroundImage: '',
+        institution: 'Indian Institute of Technology Bombay',
+        address: 'Powai, Mumbai – 400076, Maharashtra, India',
+        linkedin: 'https://www.linkedin.com/in/symbiotek-iit-bombay/',
+        youtube: 'https://www.youtube.com/@SymbiotekIITB',
+        instagram: 'https://www.instagram.com/genvision_iitb/',
+        email: 'genvisioniitb@gmail.com',
+        mapQuery: 'IIT Bombay, Powai, Mumbai'
     }
 };
 
+
+const contentItemTemplates = {
+    'events.items': { name: '', category: '', desc: '', details: '', date: '', time: '', venue: '', duration: '', eligibility: '', capacity: '', fee: '', img: '', videoUrl: '', documentUrl: '', active: true, featured: true, questionnaire: [] },
+    'team.items': { name: '', role: '', contact: '', bio: '', img: '' },
+    'speakers.items': { name: '', role: '', contact: '', bio: '', img: '' },
+    'gallery.items': { img: '', caption: '' },
+    'faq.items': { q: '', a: '' },
+    'home.dates': { label: '', day: '', month: '', year: '', description: '' }
+};
+
+function editableContent(saved) {
+    const content = copy(initial);
+    for (const key of Object.keys(content)) content[key] = { ...content[key], ...saved[key] };
+    for (const [path, template] of Object.entries(contentItemTemplates)) {
+        const [section, list] = path.split('.');
+        content[section][list] = content[section][list].map(item => ({ ...copy(template), ...item, ...(Object.hasOwn(template, 'img') && { img: siteImage(item.img) }) }));
+    }
+    content.schedule = { ...initial.schedule, ...normalizeSchedule(saved.schedule || initial.schedule) };
+    return content;
+}
 
 const games = [
     {
@@ -432,7 +517,8 @@ function normalizeSchedule(schedule = {}) {
 
 function App() {
 
-    const [data, setData] = useState(initial);
+    const [data, setData] = useState(() => editableContent({}));
+    const [contentReady, setContentReady] = useState(false);
     const [announcements, setAnnouncements] = useState([]);
     useEffect(() => {
     const fetchAnnouncements = async () => {
@@ -456,8 +542,6 @@ setAnnouncements(res.data);
     const [page, setPage] = useState(pageFromPath);
     const [menu, setMenu] = useState(false);
     const [regOpen, setRegOpen] = useState(false);
-    const [portalOpen, setPortalOpen] = useState(false);
-    const [adminOpen, setAdminOpen] = useState(false);
     const [activeCard, setActiveCard] = useState(null);
     const [admin, setAdmin] = useState(
         !!localStorage.getItem('gv_admin_token')
@@ -467,26 +551,13 @@ setAnnouncements(res.data);
     const [adminTab, setAdminTab] = useState('content');
     const [message, setMessage] = useState('');
 
-    const [crawlerEnabled, setCrawlerEnabled] = useState(
+    const [crawlerEnabled] = useState(
         () => localStorage.getItem('gv_cursor_crawler') === 'on'
     
     );
 
 
     const brandClickTimes = useRef([]);
-
-
-    const toggleCrawler = () => setCrawlerEnabled(v => {
-
-        const next = !v;
-
-        localStorage.setItem(
-            'gv_cursor_crawler',
-            next ? 'on' : 'off'
-        );
-
-        return next;
-    });
 
 
     const handleBrandClick = () => {
@@ -505,7 +576,7 @@ setAnnouncements(res.data);
 
             brandClickTimes.current = [];
 
-            setAdminOpen(true);
+            window.location.assign('/admin');
             setMenu(false);
         }
     };
@@ -515,67 +586,10 @@ setAnnouncements(res.data);
 
         api.get('/content')
 
-            .then(r => setData(d => ({
-
-                ...copy(initial),
-                ...r.data,
-
-                events: {
-                    ...initial.events,
-                    ...r.data.events,
-
-                    items: (
-                        r.data.events?.items || initial.events.items
-                    ).map(e => ({
-
-                        ...{
-                            category: '',
-                            details: '',
-                            date: 'To be announced',
-                            time: 'To be announced',
-                            venue: 'IIT Bombay',
-                            duration: '',
-                            eligibility: '',
-                            capacity: '',
-                            fee: '',
-                            active: true,
-                            questionnaire: []
-                        },
-
-                        ...e,
-
-                        questionnaire: Array.isArray(e.questionnaire)
-                            ? e.questionnaire
-                            : []
-
-                    }))
-                },
-
-                schedule: normalizeSchedule(
-                    r.data.schedule || initial.schedule
-                ),
-
-                brand: {
-                    ...initial.brand,
-                    ...r.data.brand,
-
-                    name: 'Genvision 2027',
-
-                    ticker: (
-                        r.data.brand?.ticker || initial.brand.ticker
-                    ).replaceAll('Genvision 27', 'Genvision 2027')
-                },
-
-                register: {
-                    ...initial.register,
-                    ...r.data.register,
-
-                    title: (
-                        r.data.register?.title || initial.register.title
-                    ).replaceAll('Genvision 27', 'Genvision 2027')
-                }
-
-            })))
+            .then(r => {
+                setData(editableContent(r.data));
+                setContentReady(true);
+            })
 
             .catch(() => setMessage(
                 'API unavailable — showing the starter content. Start the Express server to enable database features.'
@@ -642,8 +656,6 @@ setAnnouncements(res.data);
 
                 setMenu(false);
                 setRegOpen(false);
-                setPortalOpen(false);
-                setAdminOpen(false);
                 setActiveCard(null);
             }
         };
@@ -659,6 +671,10 @@ setAnnouncements(res.data);
 
         try {
 
+            if (data.home.countdownDate && !Number.isFinite(Date.parse(data.home.countdownDate))) {
+                setMessage('Enter a valid countdown date and time, such as 2027-01-09T00:00:00+05:30.');
+                return;
+            }
             const r = await api.put('/content', data);
 
             if (r.data?.content) {
@@ -722,14 +738,7 @@ setAnnouncements(res.data);
     const sectionTitle = (key) => data[key]?.title || key;
 
 
-    const navLabel = key => ({
-        home: 'Home',
-        events: 'Events',
-        schedule: 'Schedule',
-        team: 'Team',
-        speakers: 'Speakers',
-        gallery: 'Gallery'
-    }[key]);
+    const navLabel = key => data.navigation[key];
 
 
     const pageHeader = key => (
@@ -751,6 +760,52 @@ setAnnouncements(res.data);
         </div>
     );
 
+
+    if (window.location.pathname === '/participant') {
+        return <Portal onClose={() => window.location.assign('/')} />;
+    }
+    if (window.location.pathname === '/admin') {
+        return (
+            <main className="admin-page">
+                <header className="admin-page-header">
+                    <h1>Genvision admin</h1>
+                    <div>
+                        <a href="/">View website</a>
+                        {admin && <button type="button" onClick={logout}>Sign out</button>}
+                    </div>
+                </header>
+                {admin ? (
+                    <>
+                        <nav className="admin-toolbar" aria-label="Admin sections">
+                            {[
+                                ['content', 'Website'],
+                                ['portal', 'Participants'],
+                                ['announcements', 'Announcements']
+                            ].map(([key, label]) => (
+                                <button key={key} type="button" aria-pressed={adminTab === key}
+                                    className={adminTab === key ? 'active' : ''} onClick={() => setAdminTab(key)}>
+                                    {label}
+                                </button>
+                            ))}
+                        </nav>
+                        {adminTab === 'content' && (contentReady ? (
+                            <AdminEditor data={data} setData={setData} onSave={saveContent} onMessage={setMessage} />
+                        ) : <p>{loading ? 'Loading website content…' : 'Could not load website content. Reload before editing.'}</p>)}
+                        {adminTab === 'portal' && <PortalAdmin />}
+                        {adminTab === 'announcements' && <AnnouncementAdmin />}
+                    </>
+                ) : (
+                    <form className="admin-login" onSubmit={login}>
+                        <h2>Sign in</h2>
+                        <label>Email<input name="email" type="email" required autoComplete="username" /></label>
+                        <label>Password<input name="password" type="password" required autoComplete="current-password" /></label>
+                        <button className="btn">Sign in</button>
+                    </form>
+                )}
+                {message && <p className="admin-page-message" role="status">{message} <button onClick={() => setMessage('')}>Dismiss</button></p>}
+            </main>
+        );
+    }
 
     return (
 
@@ -824,7 +879,7 @@ setAnnouncements(res.data);
                 }
             `}</style>
 
-            {crawlerEnabled && !adminOpen && <CursorCrawler />}
+            {crawlerEnabled && window.matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)").matches && <CursorCrawler />}
 
             <div className="hex-bg" />
 
@@ -835,12 +890,12 @@ setAnnouncements(res.data);
                     <button
                         className="brand"
                         onClick={handleBrandClick}
-                        title="Genvision 2027"
+                        title={data.brand.name}
                     >
 
                        <img
-    src="/genvision-logo.png"
-    alt="Genvision 2027"
+    src={data.brand.logo || initial.brand.logo}
+    alt=""
     className="navbar-logo"
 />
 
@@ -851,7 +906,7 @@ setAnnouncements(res.data);
 
                     <nav className="desktop-nav">
 
-                        {SECTIONS.filter(s => s !== 'home').map(s => (
+                        {SECTIONS.slice(1, 6).map(s => (
 
                             <button
                                 className={page === s ? 'active' : ''}
@@ -873,9 +928,9 @@ setAnnouncements(res.data);
 
                         <button
                             className="btn register-top"
-                            onClick={() => setPortalOpen(true)}
+                            onClick={() => window.location.assign('/participant')}
                         >
-                            Join us
+                            {data.navigation.join}
                         </button>
 
 
@@ -920,7 +975,7 @@ setAnnouncements(res.data);
                                 window.location.assign(REGISTRATION_URL);
                             }}
                         >
-                            Register now
+                            {data.navigation.register}
                         </button>
 
 
@@ -948,8 +1003,8 @@ setAnnouncements(res.data);
                             }
 
                             {dark
-                                ? 'Switch to day mode'
-                                : 'Switch to night mode'
+                                ? data.navigation.dayMode
+                                : data.navigation.nightMode
                             }
 
                         </button>
@@ -961,7 +1016,7 @@ setAnnouncements(res.data);
                                 className="theme-toggle"
                                 onClick={() => {
                                     setMenu(false);
-                                    setAdminOpen(true);
+                                    window.location.assign('/admin');
                                 }}
                             >
                                 Admin panel
@@ -984,95 +1039,45 @@ setAnnouncements(res.data);
 
                 
 
-                        <section className="hero hero-editorial"
-  style={{
-  backgroundImage: "url('/background.png')",
-  backgroundSize: "100% auto",
-  backgroundPosition: "top center",
-  backgroundRepeat: "no-repeat"
-}}
->
-
-    <div className="gv-hero-content">
-
-        <span className="gv-presented">
-            Symbiotek Presents
-        </span>
-
-        <div className="gv-title-wrapper">
-
-        
-
-            <h1 className="gv-main-title">GENVISION</h1>
-
-            <h2 className="gv-year">2027</h2>
-
-        </div>
-        <div className="gv-institute">
-    <span className="gv-institute-line"></span>
-    <p>BSBE, IIT BOMBAY</p>
-    <span className="gv-institute-line"></span>
-</div>
-   <div className="gv-theme-title">
-    <img
-        src="/DNA.png"
-        alt="DNA"
-        className="gv-dna-image"
-    />
-
-    <h3>B I O V I N C I</h3>
-
-    <img
-        src="/DNA.png"
-        alt="DNA"
-        className="gv-dna-image"
-    />
-</div>
-
-        
-
-        <p className="gv-tagline">
-            Nature's Solutions for Human Health
-        </p>
-        <Countdown />
-
-        <div className="gv-hero-buttons">
-
-    <button onClick={() => navigate('events')}>
-        <CalendarDays />
-        <span>Events</span>
-    </button>
-
-    <button onClick={() => navigate('speakers')}>
-        <Users />
-        <span>Speakers</span>
-    </button>
-
-    <button onClick={() => navigate('schedule')}>
-        <Clock />
-        <span>Schedule</span>
-    </button>
-
-    <button onClick={() => setPortalOpen(true)}>
-        <SquarePen />
-        <span>Join us for free</span>
-    </button>
-
-</div>
-
-    </div>
-
-</section>
-
-        
-
+                        <section className="hero hero-editorial" style={{ "--home-hero-image": siteImage(data.home.hero || data.brand.hero) ? `url("${siteImage(data.home.hero || data.brand.hero)}")` : 'none' }}>
+                            <div className="gv-hero-content">
+                                <span className="gv-presented">{data.home.presenter}</span>
+                                <div className="gv-title-wrapper">
+                                    <h1 className="gv-main-title">{data.home.title}</h1>
+                                    <h2 className="gv-year">{data.home.year}</h2>
+                                </div>
+                                <div className="gv-institute">
+                                    <span className="gv-institute-line" />
+                                    <p>{data.home.institute}</p>
+                                    <span className="gv-institute-line" />
+                                </div>
+                                <div className="gv-theme-title">
+                                    {siteImage(data.home.themeImage) && <img src={siteImage(data.home.themeImage)} alt="" className="gv-dna-image" />}
+                                    <h3>{data.home.theme}</h3>
+                                </div>
+                                <p className="gv-tagline">{data.home.tagline}</p>
+                                <p className="gv-home-intro-copy">{data.home.intro}</p>
+                                {Number.isFinite(Date.parse(data.home.countdownDate)) && (
+                                    <Countdown key={data.home.countdownDate} date={data.home.countdownDate} />
+                                )}
+                                <div className="gv-hero-buttons">
+                                    <button onClick={() => navigate('events')}><CalendarDays /><span>{navLabel('events')}</span></button>
+                                    <button onClick={() => navigate('speakers')}><Users /><span>{navLabel('speakers')}</span></button>
+                                    <button onClick={() => navigate('schedule')}><Clock /><span>{navLabel('schedule')}</span></button>
+                                    <button onClick={() => window.location.assign('/participant')}>
+                                        <SquarePen /><span>{data.home.joinButton}</span>
+                                    </button>
+                                </div>
+                                <a className="gv-home-register" href={REGISTRATION_URL}>{data.navigation.register}</a>
+                            </div>
+                        </section>
 
 {/* ANNOUNCEMENTS BAR */}
 {announcements.length > 0 && (
     <section className="latest-announcements">
         <div className="announcement-panel">
 
-            <h2>ANNOUNCEMENTS</h2>
+            <h2>{data.home.announcementsTitle}</h2>
 
             <div className="announcement-divider" />
 
@@ -1099,343 +1104,65 @@ setAnnouncements(res.data);
         </div>
     </section>
 )}
-{/* BIOVINCI ABOUT BANNER */}
-
-<section className="biovinci-banner"
- style={{
-  backgroundImage: "url('backgroundbiovinci.png')",
-  backgroundSize: "100% auto",
-  backgroundPosition: "top center",
-  backgroundRepeat: "no-repeat"
-}}>
-    
-
-    <div className="biovinci-banner-left">
-
-        <h2>
-            <span>About</span>
-            BIOVINCI
-        </h2>
-
-        <div className="biovinci-theme">
-            The <strong>Biomimicry</strong> Theme
-        </div>
-
-    </div>
-
-    <div className="biovinci-banner-right">
-
-        <div className="biovinci-point">
-
-            <div className="biovinci-point-icon">🌱</div>
-
-            <p>
-                Nature has spent millions of years evolving solutions
-                to complex problems — from how cells communicate and
-                tissues regenerate to how organisms move, adapt, and
-                survive. Biomimicry asks a compelling question:
-                <strong> What if we could learn from these biological
-                solutions to develop better technologies for human health?</strong>
-            </p>
-
-        </div>
-
-        <div className="biovinci-point">
-
-            <div className="biovinci-point-icon">💡</div>
-
-            <p>
-                <strong>Biovinci</strong> is an interdisciplinary technical
-                outreach event that explores how principles observed
-                in nature inspire innovations in biomedical engineering.
-                Through talks and interactions with experts from academia,
-                industry, healthcare, and research, the event connects
-                biological inspiration to practical applications in
-                robotics, tissue engineering, artificial intelligence,
-                drug discovery, diagnostics, and clinical medicine.
-            </p>
-
-        </div>
-
-        <div className="biovinci-point">
-
-            <div className="biovinci-point-icon">👥</div>
-
-            <p>
-                By bringing together diverse perspectives,
-                <strong> Biovinci </strong> aims to help students
-                understand how ideas drawn from living systems can
-                translate into technologies that address real-world
-                healthcare challenges.
-            </p>
-
-        </div>
-
-    </div>
-
-</section>
-
-{/* =========================================
-    FEATURED EVENTS
-========================================= */}
-
-<section className="gv-featured-events">
-
-    <div className="gv-section-heading">
-        <span></span>
-        <h2>Featured Events</h2>
-        <span></span>
-    </div>
-
-    <div className="gv-event-grid">
-
-        {/* EVENT 1 - TREASURE HUNT */}
-
-        <article className="gv-event-card">
-
-            <div className="gv-event-visual treasure-visual">
-                <span>🧭</span>
-            </div>
-
-            <div className="gv-event-info">
-
-                <span className="gv-event-category">
-                    Campus Challenge
-                </span>
-
-                <h3>GenVision Treasure Hunt</h3>
-
-            </div>
-
-        </article>
-
-
-        {/* EVENT 2 - DEBATE */}
-
-        <article className="gv-event-card">
-
-            <div className="gv-event-visual debate-visual">
-                <span>⚖️</span>
-            </div>
-
-            <div className="gv-event-info">
-
-                <span className="gv-event-category">
-                    Debate Competition
-                </span>
-
-                <h3>Debate</h3>
-
-            </div>
-
-        </article>
-
-
-        {/* EVENT 3 - QUIZ */}
-
-        <article className="gv-event-card">
-
-            <div className="gv-event-visual quiz-visual">
-                <span>💡</span>
-            </div>
-
-            <div className="gv-event-info">
-
-                <span className="gv-event-category">
-                    Knowledge Challenge
-                </span>
-
-                <h3>Quiz</h3>
-
-            </div>
-
-        </article>
-
-
-        {/* EVENT 4 - EVENT X */}
-
-        <article className="gv-event-card">
-
-            <div className="gv-event-visual eventx-visual">
-                <span>❔</span>
-            </div>
-
-            <div className="gv-event-info">
-
-                <span className="gv-event-category">
-                    Special Event
-                </span>
-
-                <h3>Event X</h3>
-
-            </div>
-
-        </article>
-
-
-        {/* EVENT 5 - POSTER AND PPT */}
-
-        <article className="gv-event-card">
-
-            <div className="gv-event-visual poster-visual">
-                <span>🧬</span>
-            </div>
-
-            <div className="gv-event-info">
-
-                <span className="gv-event-category">
-                    Research Showcase
-                </span>
-
-                <h3>Poster Presentation</h3>
-
-            </div>
-
-        </article>
-
-
-        {/* EVENT 6 - LAB VISIT */}
-
-        <article className="gv-event-card">
-
-            <div className="gv-event-visual lab-visual">
-                <span>🔬</span>
-            </div>
-
-            <div className="gv-event-info">
-
-                <span className="gv-event-category">
-                    Laboratory Experience
-                </span>
-
-                <h3>Lab Visit</h3>
-
-            </div>
-
-        </article>
-
-    </div>
-
-</section>
-
-
-{/* =====================================
-    GEN VISION EVENT SCHEDULE
-===================================== */}
-
-<section className="gv-home-schedule">
-
-    <div className="gv-section-heading">
-        <span></span>
-        <h2>Event Schedule</h2>
-        <span></span>
-    </div>
-
-    
-
-    <div className="gv-schedule-container">
-
-        {/* DAY 1 */}
-
-        <div className="gv-schedule-card">
-
-            <div className="gv-schedule-top">
-                <span className="gv-day-label">DAY 01</span>
-                <span className="gv-schedule-status">GENVISION 2027</span>
-            </div>
-
-            <div className="gv-schedule-main">
-
-                <div className="gv-date-number">09</div>
-
-                <div className="gv-date-details">
-                    <h3>Janurary</h3>
-                    <p>2027</p>
-                </div>
-
-            </div>
-
-            <div className="gv-schedule-bottom">
-                <span className="gv-calendar-icon">▦</span>
-                <span>Events & Activities</span>
-            </div>
-
-        </div>
-
-
-        {/* CENTER TIMELINE */}
-
-        <div className="gv-schedule-timeline">
-            <div className="gv-timeline-dot"></div>
-            <div className="gv-timeline-line"></div>
-            <div className="gv-timeline-dot"></div>
-        </div>
-
-
-        {/* DAY 2 */}
-
-        <div className="gv-schedule-card">
-
-            <div className="gv-schedule-top">
-                <span className="gv-day-label">DAY 02</span>
-                <span className="gv-schedule-status">GENVISION 2027</span>
-            </div>
-
-            <div className="gv-schedule-main">
-
-                <div className="gv-date-number">10</div>
-
-                <div className="gv-date-details">
-                    <h3>Janurary</h3>
-                    <p>2027</p>
-                </div>
-
-            </div>
-
-            <div className="gv-schedule-bottom">
-                <span className="gv-calendar-icon">▦</span>
-                <span>Events & Activities</span>
-            </div>
-
-        </div>
-
-    </div>
-
-
-    <a href="/schedule" className="gv-full-schedule-btn">
-        View Full Schedule <span>↗</span>
-    </a>
-
-</section>
-
-{/* ABOUT SECTION */}
-
-<section className="home-intro">
-
-    <div>
-
-        <span className="eyebrow">
-            
-        </span>
-
-        <h2>
-        
-            <br />
-            <em></em>
-        </h2>
-
-    </div>
-
-    <p>
-        {(data.about?.text || '').split('\n\n')[0]}
-    </p>
-
-</section>
-
-</>
-)}
-
-
+                        <section className="biovinci-banner" style={{ backgroundImage: siteImage(data.home.aboutImage) ? `url("${siteImage(data.home.aboutImage)}")` : "none" }}>
+                            <div className="biovinci-banner-left">
+                                <h2>{data.home.aboutTitle}</h2>
+                                <div className="biovinci-theme">{data.home.aboutTheme}</div>
+                            </div>
+                            <div className="biovinci-banner-right">
+                                {[data.home.aboutText, data.home.researchText, data.home.audienceText]
+                                    .map((line, index) => line && <p key={index}>{line}</p>)}
+                            </div>
+                        </section>
+
+                        <section className="gv-featured-events">
+                            <div className="gv-section-heading"><span /><h2>{data.home.featuredTitle}</h2><span /></div>
+                            <div className="gv-event-grid">
+                                {data.events.items.filter(event => event.active !== false && event.featured !== false).slice(0, 6).map(event => (
+                                    <article className="gv-event-card" key={event.portalId || event.name}>
+                                        {event.img && <Image src={event.img} className="gv-event-visual" />}
+                                        <div className="gv-event-info">
+                                            <span className="gv-event-category">{event.category}</span>
+                                            <h3><button type="button" className="gv-featured-event-button"
+                                                onClick={() => setActiveCard({ kind: 'Event', item: event })}>
+                                                {event.name}
+                                            </button></h3>
+                                        </div>
+                                    </article>
+                                ))}
+                            </div>
+                        </section>
+
+                        <section className="gv-home-schedule">
+                            <div className="gv-section-heading"><span /><h2>{data.home.scheduleTitle}</h2><span /></div>
+                            <div className="gv-schedule-container">
+                                {data.home.dates.map((date, index) => (
+                                    <div className="gv-schedule-card" key={index}>
+                                        <div className="gv-schedule-top">
+                                            <span className="gv-day-label">{date.label}</span>
+                                            <span className="gv-schedule-status">{data.home.title} {data.home.year}</span>
+                                        </div>
+                                        <div className="gv-schedule-main">
+                                            <div className="gv-date-number">{date.day}</div>
+                                            <div className="gv-date-details"><h3>{date.month}</h3><p>{date.year}</p></div>
+                                        </div>
+                                        <div className="gv-schedule-bottom">{date.description}</div>
+                                    </div>
+                                ))}
+                            </div>
+                            <a href="/schedule" className="gv-full-schedule-btn">{data.home.scheduleLink} <span>↗</span></a>
+                        </section>
+                    </>
+                )}
+
+                {page === 'about' && (
+                    <section className="page-section">
+                        {pageHeader('about')}
+                        {data.about.img && <Image src={data.about.img} />}
+                        <p className="gv-about-text">{data.about.text}</p>
+                        {data.about.topics && <p>{data.about.topics}</p>}
+                    </section>
+                )}
 
                 {page === 'events' && (
 
@@ -1479,7 +1206,7 @@ setAnnouncements(res.data);
                                             <p>{e.desc}</p>
 
                                             <span className="card-open-hint">
-                                                View details ↗
+                                                {data.navigation.eventDetails} ↗
                                             </span>
 
                                         </div>
@@ -1655,7 +1382,7 @@ setAnnouncements(res.data);
                                     <p>{e.contact || ''}</p>
 
                                     <span className="card-open-hint">
-                                        View profile ↗
+                                        {data.navigation.profile} ↗
                                     </span>
 
                                 </article>
@@ -1712,7 +1439,7 @@ setAnnouncements(res.data);
                                     <p>{e.bio || ''}</p>
 
                                     <span className="card-open-hint">
-                                        View profile ↗
+                                        {data.navigation.profile} ↗
                                     </span>
 
                                 </article>
@@ -1781,7 +1508,7 @@ setAnnouncements(res.data);
 
                         {pageHeader('game')}
 
-                        <Games />
+                        <Games content={data.game} />
 
                     </section>
 
@@ -1879,12 +1606,9 @@ setAnnouncements(res.data);
 
 <footer className="gv-footer-image">
 
-    {/* Background Image */}
-    <img
-        src="/footer-bg.png"
-        alt="Genvision 2027 Footer"
-        className="footer-background"
-    />
+    {siteImage(data.footer.backgroundImage) && (
+        <img src={siteImage(data.footer.backgroundImage)} alt="" className="footer-background" loading="lazy" />
+    )}
 
     {/* Footer Overlay */}
     <div className="footer-overlay">
@@ -1895,7 +1619,7 @@ setAnnouncements(res.data);
             <div className="footer-social">
 
                 <a
-                    href="https://www.linkedin.com/in/symbiotek-iit-bombay/"
+                    href={data.footer.linkedin}
                     target="_blank"
                     rel="noreferrer"
                     aria-label="LinkedIn"
@@ -1904,7 +1628,7 @@ setAnnouncements(res.data);
                 </a>
 
                 <a
-                    href="https://www.youtube.com/@SymbiotekIITB"
+                    href={data.footer.youtube}
                     target="_blank"
                     rel="noreferrer"
                     aria-label="YouTube"
@@ -1913,7 +1637,7 @@ setAnnouncements(res.data);
                 </a>
 
                 <a
-                    href="https://www.instagram.com/genvision_iitb/"
+                    href={data.footer.instagram}
                     target="_blank"
                     rel="noreferrer"
                     aria-label="Instagram"
@@ -1922,7 +1646,7 @@ setAnnouncements(res.data);
                 </a>
 
                 <a
-                    href="mailto:genvisioniitb@gmail.com"
+                    href={`mailto:${data.footer.email}`}
                     aria-label="Email"
                 >
                     <Mail />
@@ -1940,14 +1664,13 @@ setAnnouncements(res.data);
 
                     <div>
                         <h3>
-                            Indian Institute of Technology Bombay
+                            {data.footer.institution}
                         </h3>
 
                         <p>
-                            Powai, Mumbai – 400076,
-                            <br />
-                            Maharashtra, India
+                            {data.footer.address}
                         </p>
+                        <small>{data.footer.text}</small>
                     </div>
 
                 </div>
@@ -1956,8 +1679,8 @@ setAnnouncements(res.data);
                 <div className="footer-map">
 
                     <iframe
-                        title="IIT Bombay Location"
-                        src="https://www.google.com/maps?q=IIT+Bombay,+Powai,+Mumbai&output=embed"
+                        title={data.footer.institution}
+                        src={`https://www.google.com/maps?q=${encodeURIComponent(data.footer.mapQuery)}&output=embed`}
                         loading="lazy"
                         referrerPolicy="no-referrer-when-downgrade"
                         allowFullScreen
@@ -2192,6 +1915,20 @@ setAnnouncements(res.data);
                                 )}
 
 
+                            {activeCard.kind === 'Event' && activeCard.item.videoUrl && (
+                                <video className="gv-event-video" src={activeCard.item.videoUrl} controls playsInline preload="metadata" />
+                            )}
+                            {activeCard.kind === 'Event' && activeCard.item.documentUrl && (
+                                <p><a href={activeCard.item.documentUrl} target="_blank" rel="noreferrer">Event information (PDF)</a></p>
+                            )}
+
+                            {activeCard.kind === 'Event' && (
+                                <a className="btn event-register-link"
+                                    href={`/participant?event=${encodeURIComponent(activeCard.item.portalId || activeCard.item.name)}`}>
+                                    {data.navigation.registerEvent}
+                                </a>
+                            )}
+
                             {activeCard.item.bio && (
                                 <p>{activeCard.item.bio}</p>
                             )}
@@ -2244,170 +1981,6 @@ setAnnouncements(res.data);
             )}
 
 
-            {portalOpen && (
-
-                <Portal
-                    onClose={() => setPortalOpen(false)}
-                    onMessage={setMessage}
-                />
-
-            )}
-
-
-            {adminOpen && (
-
-                <div
-                    className="modal-backdrop"
-                    onMouseDown={e => {
-                        if (e.target === e.currentTarget) {
-                            setAdminOpen(false);
-                        }
-                    }}
-                >
-
-                    <div className="admin-modal">
-
-                        <div className="modal-head">
-
-                            <b>Genvision 2027 · Admin</b>
-
-                            <button
-                                className="icon-btn"
-                                onClick={() => setAdminOpen(false)}
-                            >
-                                <X />
-                            </button>
-
-                        </div>
-
-
-                        {!admin
-
-                            ? (
-
-                                <form
-                                    className="admin-login"
-                                    onSubmit={login}
-                                >
-
-                                    <p>
-                                        Sign in to manage website content and registrations.
-                                    </p>
-
-
-                                    <label>
-                                        Email
-                                        <input
-                                            name="email"
-                                            type="email"
-                                            required
-                                        />
-                                    </label>
-
-
-                                    <label>
-                                        Password
-                                        <input
-                                            name="password"
-                                            type="password"
-                                            required
-                                        />
-                                    </label>
-
-
-                                    <button className="btn">
-                                        Unlock admin panel
-                                    </button>
-
-                                </form>
-
-                            )
-
-                            : (
-
-                                <>
-
-                                    <div className="admin-toolbar">
-
-                                        <button
-                                            className={adminTab === 'content' ? 'active' : ''}
-                                            onClick={() => setAdminTab('content')}
-                                        >
-                                            Content editor
-                                        </button>
-                                        <button
-    className={adminTab === 'announcements' ? 'active' : ''}
-    onClick={() => setAdminTab('announcements')}
->
-    Announcements
-</button>
-                            
-
-
-                                        <button
-                                            className={adminTab === 'registrations' ? 'active' : ''}
-                                            onClick={() => setAdminTab('registrations')}
-                                        >
-                                            Registrations
-                                        </button>
-
-
-                                        <button
-                                            className={adminTab === 'portal' ? 'active' : ''}
-                                            onClick={() => setAdminTab('portal')}
-                                        >
-                                            Participant portal
-                                        </button>
-
-
-                                        <button
-                                            type="button"
-                                            className={`crawler-admin-toggle ${crawlerEnabled ? 'active' : ''}`}
-                                            aria-pressed={crawlerEnabled}
-                                            onClick={toggleCrawler}
-                                        >
-                                            Cursor crawler · {crawlerEnabled ? 'ON' : 'OFF'}
-                                        </button>
-
-
-                                        <button onClick={logout}>
-                                            <LogOut size={15} />
-                                            Sign out
-                                        </button>
-
-                                    </div>
-{adminTab === 'content' ? (
-
-    <AdminEditor
-        data={data}
-        setData={setData}
-        onSave={saveContent}
-        onMessage={setMessage}
-    />
-
-) : adminTab === 'announcements' ? (
-
-    <AnnouncementAdmin />
-
-) : adminTab === 'registrations' ? (
-
-    <RegistrationAdmin />
-
-) : (
-
-    <PortalAdmin />
-
-)}
-
-                                </>
-
-                            )}
-
-                    </div>
-
-                </div>
-
-            )}
 
         </>
 
@@ -3221,7 +2794,7 @@ function Registration({ data, onClose, onMessage }) {
 }
 
 
-function Games() {
+function Games({ content }) {
 
     const [game, setGame] = useState('cat');
 
@@ -3271,7 +2844,7 @@ function Games() {
             <input
                 className="player-name"
                 maxLength="16"
-                placeholder="Your name for the leaderboard"
+                placeholder={content.playerPlaceholder}
                 value={name}
                 onChange={e => setName(e.target.value)}
             />
@@ -3286,7 +2859,7 @@ function Games() {
                         key={g.id}
                         onClick={() => setGame(g.id)}
                     >
-                        {g.name}
+                        {content[`${g.id}Name`] || g.name}
                     </button>
 
                 ))}
@@ -3314,10 +2887,10 @@ function Games() {
             <div className="leaderboard">
 
                 <h3>
-                    {games.find(g => g.id === game).name} leaderboard
+                    {content[`${game}Name`] || games.find(g => g.id === game).name} {content.leaderboardLabel}
                 </h3>
 
-                <small>Shared scores</small>
+                <small>{content.scoresLabel}</small>
 
 
                 {scores.length
@@ -3976,10 +3549,21 @@ function AdminEditor({
     onMessage
 }) {
 
-    const [activeSection, setActiveSection] = useState('brand');
+    const [activeSection, setActiveSection] = useState('home');
+    const [saving, setSaving] = useState(false);
+    async function save() {
+        setSaving(true);
+        try {
+            await onSave();
+        } finally {
+            setSaving(false);
+        }
+    }
 
 
     const sections = [
+        ['home', 'Home page', 'Hero, countdown, introduction and schedule highlights'],
+        ['navigation', 'Navigation & buttons', 'Menu labels and public calls to action'],
 
         [
             'brand',
@@ -4042,12 +3626,6 @@ function AdminEditor({
         ],
 
         [
-            'register',
-            'Registration page',
-            'Registration introduction and legacy payment content'
-        ],
-
-        [
             'footer',
             'Footer',
             'Footer text'
@@ -4074,10 +3652,11 @@ function AdminEditor({
     const renderFields = (obj, path = []) =>
 
         Object.entries(obj || {}).map(([key, val]) => {
+            if (key === 'portalId' || key === 'paymentRequired' || (path.join('.') === 'events' && key === 'retired')) return null;
 
             const p = [...path, key];
 
-            const label = key
+            const label = ({ img: 'Image', desc: 'Summary', sub: 'Subtitle', q: 'Question', a: 'Answer', items: 'Items' })[key] || key
                 .replace(/([A-Z])/g, ' $1')
                 .replace(/^./, s => s.toUpperCase());
 
@@ -4092,41 +3671,6 @@ function AdminEditor({
                     >
 
                         <legend>{label}</legend>
-
-
-                        <div className="editor-array-list">
-
-                            {val.map((item, i) => (
-
-                                <fieldset
-                                    className="editor-item"
-                                    key={i}
-                                >
-
-                                    <legend>
-                                        Item {i + 1}
-                                    </legend>
-
-
-                                    {renderFields(item, [...p, i])}
-
-
-                                    <button
-                                        type="button"
-                                        className="small-danger"
-                                        onClick={() => update(
-                                            p,
-                                            val.filter((_, j) => j !== i)
-                                        )}
-                                    >
-                                        Remove item
-                                    </button>
-
-                                </fieldset>
-
-                            ))}
-
-                        </div>
 
 
                         <button
@@ -4184,15 +3728,51 @@ function AdminEditor({
 
                                             }
 
-                                            : copy(val[0] || {});
-
+                                            : {
+                                                ...copy(contentItemTemplates[pathKey] || {}),
+                                                ...(pathKey === 'events.items' && { portalId: crypto.randomUUID() })
+                                            };
 
                                 update(p, [...val, fresh]);
 
                             }}
                         >
-                            + Add {label.replace(/s$/, '')}
+                            Add {({ 'events.items': 'event', 'team.items': 'team member', 'speakers.items': 'speaker', 'gallery.items': 'photo', 'faq.items': 'question' })[p.join('.')] || label.replace(/s$/, '').toLowerCase()}
                         </button>
+
+                        <div className="editor-array-list">
+
+                            {val.map((item, i) => (
+
+                                <fieldset
+                                    className="editor-item"
+                                    key={i}
+                                >
+
+                                    <legend>{item.name || item.label || `Item ${i + 1}`}</legend>
+
+
+                                    {renderFields(item, [...p, i])}
+
+
+                                    <button
+                                        type="button"
+                                        className="small-danger"
+                                        onClick={() => {
+                                            const event = p.join('.') === 'events.items';
+                                            if (event && !window.confirm(`Delete ${item.name || 'this event'} and its registrations when you save?`)) return;
+                                            update(p, val.filter((_, j) => j !== i));
+                                        }}
+                                    >
+                                        {p.join('.') === 'events.items' ? 'Delete event' : 'Remove item'}
+                                    </button>
+
+                                </fieldset>
+
+                            ))}
+
+                        </div>
+
 
                     </fieldset>
 
@@ -4311,7 +3891,11 @@ function AdminEditor({
                     }
 
 
-                    {['img', 'logo', 'hero', 'qr'].includes(key) && (
+                    {['videoUrl', 'documentUrl'].includes(key) && (
+                        <EventMediaUpload kind={key} onUploaded={url => update(p, url)} onMessage={onMessage} />
+                    )}
+                    {key === 'countdownDate' && <small>Enter an ISO date with a time zone, or leave blank to hide the countdown.</small>}
+                    {['img', 'logo', 'hero', 'aboutImage', 'themeImage', 'backgroundImage'].includes(key) && (
 
                         <ImageUploadEditor
                             preserveTransparency={key === 'logo'}
@@ -4344,34 +3928,6 @@ function AdminEditor({
     return (
 
         <div className="editor-workspace">
-
-
-            <div className="editor-intro">
-
-                <div>
-
-                    <span className="editor-kicker">
-                        WEBSITE MANAGEMENT
-                    </span>
-
-                    <h2>Content editor</h2>
-
-                    <p>
-                        Edit one website section at a time. Your changes stay as drafts until you save.
-                    </p>
-
-                </div>
-
-
-                <div className="editor-section-count">
-
-                    {sections.length}
-
-                    <small> editable sections</small>
-
-                </div>
-
-            </div>
 
 
             <nav
@@ -4407,10 +3963,6 @@ function AdminEditor({
 
                 </div>
 
-                <span className="editor-draft-tag">
-                    Draft editing
-                </span>
-
             </div>
 
 
@@ -4436,12 +3988,13 @@ function AdminEditor({
 
                 <button
                     className="btn"
-                    onClick={onSave}
+                    onClick={save}
+                    disabled={saving}
                 >
 
                     <Save size={16} />
 
-                    Save all website changes
+                    {saving ? "Saving…" : "Publish website changes"}
 
                 </button>
 
@@ -4453,6 +4006,31 @@ function AdminEditor({
 
 }
 
+
+function EventMediaUpload({ kind, onUploaded, onMessage }) {
+    const [uploading, setUploading] = useState(false);
+    const isVideo = kind === 'videoUrl';
+    async function upload(event) {
+        const file = event.target.files?.[0];
+        event.target.value = '';
+        if (!file) return;
+        const form = new FormData();
+        form.append('file', file);
+        setUploading(true);
+        try {
+            const response = await api.post('/uploads', form);
+            onUploaded(response.data.url);
+            onMessage('File uploaded. Publish website changes to make it visible.');
+        } catch (error) {
+            onMessage(error.response?.data?.message || 'Could not upload the file.');
+        } finally {
+            setUploading(false);
+        }
+    }
+    return <input type="file" aria-label={isVideo ? 'Upload event video' : 'Upload event PDF'}
+        accept={isVideo ? 'video/mp4,video/webm,video/quicktime' : 'application/pdf'}
+        disabled={uploading} onChange={upload} />;
+}
 
 function ImageUploadEditor({
     current,
@@ -5020,153 +4598,4 @@ function ImageUploadEditor({
 }
 
 
-function RegistrationAdmin() {
-
-    const [rows, setRows] = useState([]);
-    const [error, setError] = useState('');
-
-
-    useEffect(() => {
-
-        api.get('/registrations')
-
-            .then(r => setRows(r.data))
-
-            .catch(e => setError(
-                e.response?.data?.message ||
-                'Could not load registrations.'
-            ));
-
-    }, []);
-
-
-    const csv = () => {
-
-        const keys = [
-            'registrationId',
-            'name',
-            'email',
-            'phone',
-            'institute',
-            'status',
-            'city',
-            'ticket',
-            'amount',
-            'events',
-            'transactionId',
-            'createdAt'
-        ];
-
-
-        const quote = v =>
-            `"${String(v ?? '').replaceAll('"', '""')}"`;
-
-
-        const content = [
-
-            keys.join(','),
-
-            ...rows.map(r =>
-
-                keys.map(k =>
-
-                    quote(
-                        Array.isArray(r[k])
-                            ? r[k].join('; ')
-                            : r[k]
-                    )
-
-                ).join(',')
-
-            )
-
-        ].join('\n');
-
-
-        const a = document.createElement('a');
-
-        a.href = URL.createObjectURL(
-            new Blob(
-                [content],
-                { type: 'text/csv' }
-            )
-        );
-
-        a.download = 'genvision-registrations.csv';
-
-        a.click();
-
-        URL.revokeObjectURL(a.href);
-
-    };
-
-
-    return (
-
-        <div className="registrations-admin">
-
-
-            <div className="registration-actions">
-
-                <b>{rows.length} registrations</b>
-
-
-                <button
-                    className="small-button"
-                    onClick={csv}
-                >
-
-                    <Download size={15} />
-
-                    Export CSV
-
-                </button>
-
-            </div>
-
-
-            {error && <p>{error}</p>}
-
-
-            {rows.map(r => (
-
-                <article key={r._id}>
-
-                    <b>{r.name}</b>
-
-                    <small>
-                        {r.registrationId}
-                        {' · '}
-                        {r.ticket}
-                        {' · '}
-                        {new Date(r.createdAt).toLocaleString()}
-                    </small>
-
-                    <p>
-                        {r.email}
-                        {' · '}
-                        {r.phone}
-                    </p>
-
-                    <p>
-                        {r.institute}
-                        {' · '}
-                        {r.city}
-                    </p>
-
-                </article>
-
-            ))}
-
-        </div>
-
-    );
-
-}
-
-
 export default App;
-
-
-
-

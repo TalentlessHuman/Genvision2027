@@ -17,7 +17,7 @@ router.post('/login', (req, res) => {
   const passwordMatches = expectedPassword.length === suppliedPassword.length && timingSafeEqual(expectedPassword, suppliedPassword);
   const emailMatches = email === configuredEmail.trim().toLowerCase();
   if (!emailMatches || !passwordMatches) return res.status(401).json({ message: 'Invalid email or password. Check server/.env and restart the server after editing it.' });
-  const token = jwt.sign({ role: 'admin', email }, jwtSecret, { expiresIn: '8h' });
+  const token = jwt.sign({ role: 'admin', email }, jwtSecret);
   return res.json({ token, email });
 });
 export default router;

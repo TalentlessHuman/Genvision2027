@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 
 import { v2 as cloudinary } from 'cloudinary';
 
@@ -88,59 +89,43 @@ export async function sendMail({ to, subject, html, text }) {
   return result;
 }
 
-export async function uploadPrivateDocument(file) {
-  const accounts = [];
+function mediaAccounts() {
+  return Array.from({ length: 5 }, (_, index) => {
+    const get = key => process.env[`CLOUDINARY_${index + 1}_${key}`] || (index === 0 ? process.env[`CLOUDINARY_${key}`] : '');
+    return { cloud_name: get('CLOUD_NAME'), api_key: get('API_KEY'), api_secret: get('API_SECRET') };
+  }).filter(account => account.cloud_name && account.api_key && account.api_secret);
+}
 
-  for (let i = 1; i <= 5; i++) {
-    const cloud =
-      process.env[`CLOUDINARY_${i}_CLOUD_NAME`] ||
-      (i === 1 ? process.env.CLOUDINARY_CLOUD_NAME : '');
-
-    const key =
-      process.env[`CLOUDINARY_${i}_API_KEY`] ||
-      (i === 1 ? process.env.CLOUDINARY_API_KEY : '');
-
-    const secret =
-      process.env[`CLOUDINARY_${i}_API_SECRET`] ||
-      (i === 1 ? process.env.CLOUDINARY_API_SECRET : '');
-
-    if (cloud && key && secret) accounts.push({ cloud, key, secret });
-  }
-
-  let last;
-
-  for (const account of accounts) {
+export async function uploadMedia(file, options) {
+  for (const account of mediaAccounts()) {
     try {
-      cloudinary.config({
-        cloud_name: account.cloud,
-        api_key: account.key,
-        api_secret: account.secret,
-        secure: true,
-      });
-
       const result = await new Promise((resolve, reject) => {
-        cloudinary.uploader.upload_stream(
-          {
-            resource_type: 'raw',
-            folder: 'genvision2027/private-documents',
-            type: 'authenticated',
-            access_mode: 'authenticated',
-            use_filename: false,
-            unique_filename: true,
-          },
-          (error, uploaded) => (error ? reject(error) : resolve(uploaded))
+        cloudinary.uploader.upload_stream({ ...account, ...options },
+          (error, uploaded) => error ? reject(error) : resolve(uploaded)
         ).end(file.buffer);
       });
-
-      return {
-        publicId: result.public_id,
-        cloud: account.cloud,
-        format: result.format,
-      };
+      return { url: result.secure_url, publicId: result.public_id, format: result.format, cloud: account.cloud_name };
     } catch (error) {
-      last = error;
+      console.error('Cloudinary upload failed:', error.http_code || error.code || 'provider error');
     }
   }
+  throw new Error('Cloudinary upload unavailable. Try again later.');
+}
 
-  throw new Error(last?.message || 'No Cloudinary account configured.');
+const documentExtensions = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+
+export function uploadPrivateDocument(file) {
+  return uploadMedia(file, {
+    resource_type: 'raw', type: 'authenticated', folder: 'genvision2027/private-documents',
+    public_id: `${randomUUID()}.${documentExtensions[file.mimetype]}`, overwrite: false
+  });
+}
+
+export async function readPrivateDocument(doc) {
+  const account = mediaAccounts().find(item => item.cloud_name === doc.cloud);
+  if (!account) throw new Error('Document storage unavailable.');
+  const url = cloudinary.url(doc.publicId, { ...account, secure: true, resource_type: 'raw', type: 'authenticated', sign_url: true });
+  const response = await fetch(url, { signal: AbortSignal.timeout(15000) });
+  if (!response.ok) throw new Error('Document download unavailable.');
+  return Buffer.from(await response.arrayBuffer());
 }

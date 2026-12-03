@@ -217,7 +217,8 @@ function AnnouncementAdmin() {
 
             {announcements.map(item => (
 
-                <div className="announcement-item" key={item._id}>
+                <article className="admin-announcement" key={item._id}>
+                  <div className="admin-announcement-copy">
 
                     <h3>{item.title}</h3>
 
@@ -229,9 +230,11 @@ function AnnouncementAdmin() {
                     </small>
 
                     <p>
-                        {item.pinned ? '📌 Pinned' : 'Not pinned'}
+                        {item.pinned ? 'Pinned' : 'Not pinned'}
                     </p>
 
+                  </div>
+                  <div className="admin-announcement-actions">
                     <button onClick={() => handleEdit(item)}>
                         Edit
                     </button>
@@ -244,7 +247,8 @@ function AnnouncementAdmin() {
                         Delete
                     </button>
 
-                </div>
+                  </div>
+                </article>
 
             ))}
 

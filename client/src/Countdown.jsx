@@ -1,10 +1,7 @@
 import { useState, useEffect } from "react";
 
-export default function Countdown() {
-
-    const targetDate = new Date(
-        "2027-01-09T00:00:00+05:30"
-    ).getTime();
+export default function Countdown({ date }) {
+    const targetDate = Date.parse(date);
 
     const calculateTime = () => {
 
@@ -46,7 +43,7 @@ export default function Countdown() {
 
         return () => clearInterval(timer);
 
-    }, []);
+    }, [targetDate]);
 
     return (
         <div className="gv-countdown">

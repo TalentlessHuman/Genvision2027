@@ -1,12 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import api from './api';
 
-const fieldTypes = ['text', 'textarea', 'email', 'tel', 'radio', 'select', 'checkbox', 'file', 'college'];
+
+const accommodationLabel = row => row.accommodationStatus === 'pending' && row.paymentStatus !== 'paid'
+  ? 'Pending — registration payment not completed'
+  : row.accommodationStatus?.replace('_', ' ');
 
 export default function PortalAdmin() {
   const [cfg, setCfg] = useState(null);
   const [rows, setRows] = useState([]);
-  const [tab, setTab] = useState('settings');
+  const [tab, setTab] = useState('participants');
+  const [search, setSearch] = useState('');
   const [msg, setMsg] = useState('');
   const [subject, setSubject] = useState('Genvision 2027 update');
   const [html, setHtml] = useState('');
@@ -35,25 +39,12 @@ export default function PortalAdmin() {
     }
   };
 
-  const patch = (i, v) => setCfg(c => ({
-    ...c,
-    formFields: c.formFields.map((f, j) => j === i ? { ...f, ...v } : f)
-  }));
   const addCollege = () => setCfg(c => ({
     ...c,
     colleges: [...c.colleges, { name: 'New College', key: `college-${Date.now()}`, cap: 30, active: true }]
   }));
-  const addField = () => setCfg(c => ({
-    ...c,
-    formFields: [...c.formFields, { key: `custom_${Date.now()}`, label: 'New question', type: 'text', required: false, options: [] }]
-  }));
-  const addEvent = () => setCfg(c => ({
-    ...c,
-    events: [...c.events, { name: 'New event', active: true, paymentRequired: true }]
-  }));
-
   const updatePayment = async (r, status) => {
-    if (status === 'paid' && !window.confirm(`Confirm that ₹${r.amount || 409} was received in cash from ${r.name}?`)) return;
+    if (status === 'paid' && !window.confirm(`Confirm that ₹${cfg.fee} was received in cash from ${r.name}?${r.razorpayOrderId ? ' Ask the participant to close any open online checkout.' : ''}`)) return;
     try {
       const response = await api.patch(`/portal/admin/participants/${r._id}/payment`, { status });
       setRows(current => current.map(x => x._id === r._id
@@ -86,11 +77,6 @@ export default function PortalAdmin() {
   };
 
   const deleteParticipant = async r => {
-    const allowed = ['unpaid', 'failed'].includes(r.paymentStatus) && !r.razorpayOrderId && !r.razorpayPaymentId;
-    if (!allowed) {
-      setMsg('This account cannot be deleted because payment is completed or an order is in progress.');
-      return;
-    }
     const confirmed = window.confirm(`Permanently delete ${r.name} (${r.registrationId})? This will remove the participant account so they can register again. This action cannot be undone.`);
     if (!confirmed) return;
     try {
@@ -99,6 +85,20 @@ export default function PortalAdmin() {
       setMsg(response.data.message || 'Participant deleted.');
     } catch (e) {
       setMsg(e.response?.data?.message || 'Could not delete participant.');
+    }
+  };
+
+  const downloadCollegeId = async r => {
+    try {
+      const response = await api.get(`/portal/admin/participants/${r._id}/college-id`, { responseType: 'blob' });
+      const url = URL.createObjectURL(response.data);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = response.headers['content-disposition']?.match(/filename="([^"]+)"/)?.[1] || 'college-id';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch {
+      setMsg('Could not download the College ID Card.');
     }
   };
 
@@ -120,7 +120,7 @@ export default function PortalAdmin() {
     <div className="portal-admin">
       <div className="portal-admin-layout">
         <nav className="portal-admin-tabs" aria-label="Participant administration">
-          {[['settings', 'Portal settings'], ['participants', 'Participants'], ['accommodation', 'Accommodation'], ['emails', 'Email centre']].map(([key, label]) => (
+          {[['participants', 'People & payments'], ['events', 'Event registrations'], ['accommodation', 'Room allotment'], ['settings', 'Room capacity'], ['emails', 'Email centre']].map(([key, label]) => (
             <button type="button" className={tab === key ? 'active' : ''} onClick={() => setTab(key)} key={key}>{label}</button>
           ))}
         </nav>
@@ -129,7 +129,7 @@ export default function PortalAdmin() {
           {tab === 'settings' && <>
             <h3>Registration & capacity</h3>
             <div className="portal-admin-row">
-              <label>Registration fee (fixed) ₹<input value="409" disabled /></label>
+              <label>Registration fee ₹<input value={cfg.fee} disabled /></label>
               <label>Overall accommodation capacity<input type="number" min="0" value={cfg.overallAccommodationCap} onChange={e => setCfg(c => ({ ...c, overallAccommodationCap: Number(e.target.value) }))} /></label>
               <label>Other category capacity<input type="number" min="0" value={cfg.otherCap} onChange={e => setCfg(c => ({ ...c, otherCap: Number(e.target.value) }))} /></label>
             </div>
@@ -141,45 +141,44 @@ export default function PortalAdmin() {
               <button onClick={() => setCfg(x => ({ ...x, colleges: x.colleges.filter((_, j) => j !== i) }))}>Remove</button>
             </div>)}
             <button onClick={addCollege}>+ Add college</button>
-            <h3>Registration form builder</h3>
-            {cfg.formFields.map((field, i) => <div className="portal-admin-field" key={field.key}>
-              <label>Question label<input value={field.label} onChange={e => patch(i, { label: e.target.value })} /></label>
-              <label>Field key<input value={field.key} onChange={e => patch(i, { key: e.target.value.replace(/[^a-zA-Z0-9_]/g, '') })} /></label>
-              <label>Type<select value={field.type} onChange={e => patch(i, { type: e.target.value })}>{fieldTypes.map(type => <option key={type}>{type}</option>)}</select></label>
-              <label>Options (comma-separated)<input value={(field.options || []).join(', ')} onChange={e => patch(i, { options: e.target.value.split(',').map(x => x.trim()).filter(Boolean) })} /></label>
-              <label className="portal-admin-check"><input type="checkbox" checked={!!field.required} onChange={e => patch(i, { required: e.target.checked })} /> Required</label>
-              <button onClick={() => setCfg(c => ({ ...c, formFields: c.formFields.filter((_, j) => j !== i) }))}>Remove</button>
-            </div>)}
-            <button onClick={addField}>+ Add question</button>
-            <p className="portal-admin-note">For radio/select questions, enter options separated by commas in the question&apos;s options property in the saved configuration. System-required fields should not be removed if the participant workflow depends on them.</p>
-            <h3>Events</h3>
-            {cfg.events.map((event, i) => <div className="portal-admin-row" key={i}>
-              <label>Event name<input value={event.name} onChange={e => setCfg(c => ({ ...c, events: c.events.map((x, j) => j === i ? { ...x, name: e.target.value } : x) }))} /></label>
-              <label className="portal-admin-check"><input type="checkbox" checked={event.active !== false} onChange={e => setCfg(c => ({ ...c, events: c.events.map((x, j) => j === i ? { ...x, active: e.target.checked } : x) }))} /> Active</label>
-              <label className="portal-admin-check"><input type="checkbox" checked={event.paymentRequired !== false} onChange={e => setCfg(c => ({ ...c, events: c.events.map((x, j) => j === i ? { ...x, paymentRequired: e.target.checked } : x) }))} /> Payment required to register</label>
-              <button onClick={() => setCfg(c => ({ ...c, events: c.events.filter((_, j) => j !== i) }))}>Remove</button>
-            </div>)}
-            <button onClick={addEvent}>+ Add event</button>
             <p><button className="btn" onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save portal settings'}</button></p>
+          </>}
+
+          {tab === 'events' && <>
+            <h3>Event registrations</h3>
+            <p>Publish and edit events in the website content editor.</p>
+            {cfg.events.map(({ id, name }) => {
+              const participants = rows.filter(row => row.events?.includes(id));
+              return <details className="portal-admin-person" key={id}>
+                <summary>{name} ({participants.length})</summary>
+                {participants.map(person => <p key={person._id}>
+                  <b>{person.name}</b> · {person.registrationId} · {person.email} · {person.phone} · {person.institute}
+                </p>)}
+              </details>;
+            })}
           </>}
 
           {tab === 'participants' && <>
             <h3>Participants ({rows.length})</h3>
+            <label className="admin-participant-search">Find a participant
+              <input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Name, email or registration ID" />
+            </label>
             <div className="portal-admin-table">
-              {rows.map(r => <article key={r._id}>
+              {rows.filter(row => [row.name, row.email, row.registrationId]
+                .some(value => value?.toLowerCase().includes(search.trim().toLowerCase()))).map(r => <article key={r._id}>
                 <b>{r.name}</b>
                 <span>{r.registrationId} · {r.institute}</span>
                 <span>{r.email} · {r.phone}</span>
-                <span>Payment: {r.paymentStatus}{r.paymentMethod ? ` (${r.paymentMethod})` : ''} · Accommodation: {r.accommodationStatus}</span>
+                <span>Payment: {r.paymentStatus}{r.paymentMethod ? ` (${r.paymentMethod})` : ''} · Accommodation: {accommodationLabel(r)}</span>
                 {r.paymentStatus === 'paid' && r.paymentMethod === 'cash' ? (
                   <button type="button" onClick={() => updatePayment(r, 'unpaid')} disabled={['pending', 'allotted'].includes(r.accommodationStatus)}>Mark unpaid</button>
-                ) : r.paymentStatus !== 'paid' && r.paymentStatus !== 'created' && !r.razorpayPaymentId ? (
-                  <button type="button" onClick={() => updatePayment(r, 'paid')}>Confirm cash payment</button>
+                ) : r.paymentStatus !== 'paid' && !r.razorpayPaymentId ? (
+                  <button type="button" onClick={() => updatePayment(r, 'paid')}>{r.razorpayOrderId ? 'Check Razorpay and record cash' : 'Record cash payment'}</button>
                 ) : null}
-                {r.paymentStatus === 'created' && <small>Payment order in progress; resolve it before recording cash.</small>}
+                {!!r.lateRazorpayPayments?.length && <small>Online payment after cash confirmation: {r.lateRazorpayPayments.join(', ')}</small>}
                 {r.paymentStatus === 'paid' && r.paymentMethod === 'razorpay' && <small>Payment verified by Razorpay.</small>}
-                <button type="button" onClick={() => deleteParticipant(r)} disabled={!['unpaid', 'failed'].includes(r.paymentStatus) || !!r.razorpayOrderId || !!r.razorpayPaymentId} title="Only unpaid accounts without an active payment order can be deleted">Delete participant</button>
-                {(['paid', 'created'].includes(r.paymentStatus) || r.razorpayOrderId || r.razorpayPaymentId) && <small>Protected: payment completed or order in progress</small>}
+                {r.collegeIdMime && <button type="button" onClick={() => downloadCollegeId(r)}>Download College ID Card</button>}
+                <button type="button" onClick={() => deleteParticipant(r)}>Delete participant</button>
               </article>)}
             </div>
           </>}
@@ -189,7 +188,7 @@ export default function PortalAdmin() {
             <p>Only participants with a request or confirmed payment are shown. Payment must be confirmed before allotment.</p>
             {rows.filter(r => r.accommodationRequested || r.paymentStatus === 'paid').map(r => <article className="portal-admin-person" key={r._id}>
               <b>{r.name}</b>
-              <span>{r.institute} · {r.accommodationStatus}</span>
+              <span>{r.institute} · {accommodationLabel(r)}</span>
               <span>{r.registrationId} · Payment: {r.paymentStatus}</span>
               <button onClick={() => updateAccommodation(r, 'allotted')} disabled={r.paymentStatus !== 'paid'}>Allot hostel / room</button>
               <button onClick={() => updateAccommodation(r, 'cancelled')} disabled={!r.accommodationRequested}>Cancel</button>

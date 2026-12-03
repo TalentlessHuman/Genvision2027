@@ -2,10 +2,11 @@ import mongoose from 'mongoose';
 const schema = new mongoose.Schema({
   registrationId:{type:String,unique:true,required:true}, name:{type:String,required:true,trim:true}, email:{type:String,required:true,lowercase:true,trim:true,index:true},
   phone:{type:String,required:true}, whatsapp:String, gender:String, studyingInMumbai:String, collegeIdDoc:{publicId:String,cloud:String,format:String}, governmentIdDoc:{publicId:String,cloud:String,format:String},
-  institute:{type:String,required:true,trim:true}, collegeCategory:{type:String,default:'other'}, instituteAddress:String,district:String,degree:String,branch:String,teamName:String,
+  institute:{type:String,required:true,trim:true}, collegeCategory:{type:String,default:'other'}, instituteAddress:String,district:String,degree:String,branch:String,teamName:String, teamNameKey:{type:String,index:true},
   passwordHash:{type:String,required:true,select:false}, status:{type:String,default:'registered'}, paymentStatus:{type:String,enum:['unpaid','created','paid','failed'],default:'unpaid'},
-  amount:{type:Number,default:409}, paymentMethod:{type:String,enum:['razorpay','cash']}, razorpayOrderId:String,razorpayPaymentId:String,razorpaySignature:String,receiptNumber:String, paidAt:Date,
+  amount:{type:Number,default:409}, paymentMethod:{type:String,enum:['razorpay','cash']}, razorpayOrderId:String,razorpayPaymentId:String,razorpaySignature:String, lateRazorpayPayments:[String], replacedRazorpayOrders:[String],receiptNumber:String, paidAt:Date,
   accommodationRequested:{type:Boolean,default:false}, accommodationStatus:{type:String,enum:['not_requested','pending','allotted','cancelled'],default:'not_requested'}, accommodationCollegeKey:String, accommodationLocation:String, accommodationCapacityReserved:{type:Boolean,default:false},
+  collegeIdFile:{type:Buffer,select:false}, collegeIdMime:String, accommodationConsent:Boolean,
   events:[String], customAnswers:{type:mongoose.Schema.Types.Mixed,default:{}}, welcomeEmailSent:{type:Boolean,default:false}, emailDeliveryStatus:String
 },{timestamps:true});
 schema.index({razorpayOrderId:1}); schema.index({razorpayPaymentId:1});

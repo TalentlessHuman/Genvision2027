@@ -1,17 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import api from './api';
-import './portal.css';
 
 const token = () => localStorage.getItem('gv_participant_token');
 const REGISTRATION_URL = import.meta.env.VITE_REGISTRATION_URL || 'https://genvision-registration.onrender.com/';
 
-function Portal({ onClose, onMessage }) {
+function Portal({ onClose }) {
+  const selectedEventId = new URLSearchParams(window.location.search).get('event');
   const [config, setConfig] = useState(null);
   const [user, setUser] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [accommodation, setAccommodation] = useState(false);
-  const [consent, setConsent] = useState(false);
+  const [changingEvent, setChangingEvent] = useState(false);
 
   useEffect(() => {
     api.get('/portal/config')
@@ -26,6 +25,10 @@ function Portal({ onClose, onMessage }) {
         .catch(() => localStorage.removeItem('gv_participant_token'));
     }
   }, []);
+
+  const selectedEvent = config?.events.find(event => event.id === selectedEventId);
+  const registrationUrl = new URL(REGISTRATION_URL, window.location.origin);
+  if (selectedEvent) registrationUrl.searchParams.set('event', selectedEvent.id);
 
   const login = async e => {
     e.preventDefault();
@@ -50,14 +53,30 @@ function Portal({ onClose, onMessage }) {
     headers: { Authorization: `Bearer ${token()}` }
   };
 
+  const saveDetails = async e => {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    if (form.get('collegeId').size > 2 * 1024 * 1024) {
+      setError('College ID Card must be 2 MB or smaller.');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      const response = await api.post('/portal/payment/details', form, auth);
+      setUser(response.data.user);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Could not save payment details.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const pay = async () => {
     setBusy(true);
     setError('');
     try {
-      const order = await api.post('/portal/payment/order', {
-        accommodationRequested: accommodation,
-        accommodationConsent: consent
-      }, auth);
+      const order = await api.post('/portal/payment/order', {}, auth);
 
       if (!window.Razorpay) {
         await new Promise((resolve, reject) => {
@@ -101,12 +120,24 @@ function Portal({ onClose, onMessage }) {
     }
   };
 
-  const eventRegister = async name => {
+  const updateEvent = async (eventId, unregister) => {
+    if (!unregister && user.paymentStatus !== 'paid') {
+      setError('Payment is required before registering for any event.');
+      document.getElementById('participant-payment')?.scrollIntoView({ block: 'nearest' });
+      return;
+    }
+    setChangingEvent(true);
+    setError('');
     try {
-      const r = await api.post('/portal/events/register', { eventName: name }, auth);
-      setUser(current => ({ ...current, events: r.data.events }));
+      const payload = { eventId };
+      const response = unregister
+        ? await api.delete('/portal/events/register', { ...auth, data: payload })
+        : await api.post('/portal/events/register', payload, auth);
+      setUser(current => current ? { ...current, events: response.data.events } : current);
     } catch (err) {
-      setError(err.response?.data?.message || 'Could not register for event.');
+      setError(err.response?.data?.message || 'Could not update event registration.');
+    } finally {
+      setChangingEvent(false);
     }
   };
 
@@ -130,20 +161,16 @@ function Portal({ onClose, onMessage }) {
   };
 
   return (
-    <div
-      className="gv-portal-backdrop"
-      onMouseDown={e => e.target === e.currentTarget && onClose()}
-    >
-      <section className="gv-portal">
+    <main className="gv-portal gv-portal-page">
         <header>
           <div>
             <small>GENVISION 2027 · IIT BOMBAY</small>
             <h2>Participant portal</h2>
           </div>
-          <button onClick={onClose}>×</button>
+          <button onClick={onClose}>Back to site</button>
         </header>
 
-        {error && <div className="gv-portal-message">{error}</div>}
+        {error && <div className="gv-portal-message" role="alert">{error}</div>}
 
         {!config ? (
           <p>Loading registration settings…</p>
@@ -159,81 +186,81 @@ function Portal({ onClose, onMessage }) {
             </div>
 
             <div className="gv-portal-grid">
-              <article>
+              <article id="participant-payment">
                 <small>PAYMENT STATUS</small>
-                <b>{user.paymentStatus?.toUpperCase()}{user.paymentMethod === 'cash' ? ' (CASH CONFIRMED)' : ''}</b>
-                <p>Registration fee: ₹{user.amount || config.fee}</p>
+                <b>{user.paymentStatus === 'created' ? 'PAYMENT PENDING' : user.paymentStatus?.toUpperCase()}{user.paymentMethod === 'cash' ? ' (CASH CONFIRMED)' : ''}</b>
+                <p>Registration fee: ₹{user.paymentStatus === 'paid' ? user.amount : config.fee}</p>
                 {user.paymentStatus === 'paid' ? (
                   <button className="gv-portal-primary" onClick={downloadReceipt}>
                     Download receipt (PDF)
                   </button>
                 ) : (
-                  <>
-                    <label className="gv-portal-check">
-                      <input
-                        type="checkbox"
-                        checked={accommodation}
-                        onChange={e => setAccommodation(e.target.checked)}
-                      />
-                      I require accommodation
-                    </label>
-                    <p className="gv-portal-muted">
-                      Accommodation availability: {config.overallRemaining} overall · {
-                        user.collegeCategory === 'other'
-                          ? config.otherRemaining
-                          : (config.colleges.find(c => c.name === user.institute)?.remaining ?? 'Check with admin')
-                      } in your category. Request is subject to availability and admin allotment.
-                    </p>
-                    <label className="gv-portal-check">
-                      <input
-                        type="checkbox"
-                        checked={consent}
-                        onChange={e => setConsent(e.target.checked)}
-                        required
-                        id="gv-norefund"
-                      />
-                      I understand accommodation is subject to availability and no refund is provided if accommodation is unavailable.
-                    </label>
-                    <button
-                      className="gv-portal-primary"
-                      disabled={busy || !consent}
-                      onClick={pay}
-                    >
+                  user.paymentDetailsComplete ? (
+                    <button className="gv-portal-primary" disabled={busy} onClick={pay}>
                       {busy ? 'Please wait…' : `Pay ₹${config.fee} with Razorpay`}
                     </button>
-                  </>
+                  ) : (
+                    <form className="gv-portal-form" onSubmit={saveDetails}>
+                      <label>I'd like accommodation (subject to availability).
+                        <select name="accommodationRequested" required>
+                          <option value="">Select Yes or No</option>
+                          <option value="yes">Yes</option><option value="no">No</option>
+                        </select>
+                      </label>
+                      <p className="gv-portal-muted">
+                        Accommodation availability: {config.overallRemaining} overall · {
+                          user.collegeCategory === 'other'
+                            ? config.otherRemaining
+                            : (config.colleges.find(college => college.name === user.institute)?.remaining ?? 'Check with admin')
+                        } in your category.
+                      </p>
+                      <label>College ID Card
+                        <input name="collegeId" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" required />
+                        <small>PDF, JPG, PNG or WebP, up to 2 MB.</small>
+                      </label>
+                      <button className="gv-portal-primary" disabled={busy}>Continue to payment</button>
+                    </form>
+                  )
                 )}
               </article>
 
               <article>
                 <small>ACCOMMODATION</small>
-                <b>{user.accommodationStatus?.replace('_', ' ').toUpperCase()}</b>
-                <p>{user.accommodationLocation || (user.accommodationRequested ? 'Awaiting admin allotment' : 'Not requested')}</p>
+                <b>{user.accommodationRequested && user.accommodationStatus === 'pending' && user.paymentStatus !== 'paid'
+                  ? 'Pending — registration payment not completed'
+                  : user.accommodationStatus?.replace('_', ' ')}</b>
+                <p>{user.accommodationLocation || ''}</p>
               </article>
 
               <article>
                 <small>EVENT REGISTRATIONS</small>
-                {(config.events || []).map(event => (
-                  <label className="gv-portal-event" key={event.name}>
+                {user.paymentStatus !== 'paid' && config.events.length > 0 && (
+                  <p className="gv-payment-notice">Payment is required before registering for any event.</p>
+                )}
+                {[...(selectedEvent ? [selectedEvent, ...config.events.filter(event => event.id !== selectedEvent.id)] : config.events), ...(user.events || [])
+                  .filter(id => Object.hasOwn(config.eventNames || {}, id) && !config.events.some(event => event.id === id))
+                  .map(id => ({ id, name: config.eventNames?.[id] || id }))].map(event => (
+                  <div className={`gv-portal-event${event.id === selectedEventId ? " gv-selected-event" : ""}`} key={event.id}>
                     <span>{event.name}</span>
-                    {user.events?.includes(event.name) ? (
-                      <b>Registered</b>
+                    {user.events?.includes(event.id) ? (
+                      <button disabled={changingEvent} onClick={() => updateEvent(event.id, true)}>Unregister</button>
                     ) : (
                       <button
-                        disabled={Boolean(event.paymentRequired !== false && user.paymentStatus !== 'paid')}
-                        onClick={() => eventRegister(event.name)}
+                        disabled={changingEvent}
+                        onClick={() => updateEvent(event.id, false)}
                       >
-                        Register{event.paymentRequired === false ? ' (Free)' : ''}
+                        Register
                       </button>
                     )}
-                  </label>
+                  </div>
                 ))}
-                {!config.events?.length && <p>No events published yet.</p>}
+                {!config.events.length && !user.events?.length && <p>No events published yet.</p>}
               </article>
             </div>
           </>
         ) : (
           <>
+            {selectedEvent && <p>Log in to register for <strong>{selectedEvent.name}</strong>.</p>}
             <form className="gv-portal-form" onSubmit={login}>
               <label>
                 Login ID
@@ -248,12 +275,11 @@ function Portal({ onClose, onMessage }) {
               </button>
             </form>
             <p className="gv-portal-switch">
-              New to Genvision 2027? <a className="gv-portal-register-link" href={REGISTRATION_URL}>Register now</a>
+              New to Genvision 2027? <a className="gv-portal-register-link" href={registrationUrl.href}>Register now</a>
             </p>
           </>
         )}
-      </section>
-    </div>
+    </main>
   );
 }
 

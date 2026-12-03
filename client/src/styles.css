@@ -1964,7 +1964,7 @@ body::before {
 @media (min-width: 481px) and (max-width: 768px) {
     .hero-editorial {
         min-height: 420px;
-        background-image: url('/background.png') !important;
+        background-image: var(--home-hero-image, url('/background.png')) !important;
         background-size: 100% auto !important;
         background-position: center top !important;
         background-repeat: no-repeat !important;

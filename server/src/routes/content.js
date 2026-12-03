@@ -1,5 +1,8 @@
+import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import SiteContent from '../models/SiteContent.js';
+import Registration from '../models/Registration.js';
+import PortalConfig from '../models/PortalConfig.js';
 import requireAdmin from '../middleware/auth.js';
 const router = Router();
 const defaults = {
@@ -16,6 +19,48 @@ const defaults = {
  register:{title:'Register for Genvision 2027',intro:'Fill in your details, complete the payment and submit.',tickets:[{name:'Student',price:'0',desc:''},{name:'Professional / Faculty',price:'0',desc:''}],upi:'yourupi@bank',payee:'Payee name',qr:'',payLink:'',terms:'I confirm that the details above are correct.',successText:'Thank you for registering! We will confirm your registration by email after verifying the payment.'}, footer:{text:'© Genvision 2027, BSBE, IIT Bombay'}
 };
 router.get('/', async (_req,res) => { res.set('Cache-Control','no-store, no-cache, must-revalidate, proxy-revalidate'); res.set('Pragma','no-cache'); res.set('Expires','0'); let doc = await SiteContent.findOne({key:'main'}); if (!doc) doc = await SiteContent.create({key:'main',content:defaults}); res.json(doc.content); });
-router.put('/', requireAdmin, async (req,res) => { const doc = await SiteContent.findOneAndUpdate({key:'main'}, {content:req.body}, {upsert:true,new:true,setDefaultsOnInsert:true}); res.json({message:'Website content saved.',content:doc.content}); });
+router.put('/', requireAdmin, async (req, res, next) => {
+  try {
+    const session = await SiteContent.startSession();
+    let doc;
+    try {
+      await session.withTransaction(async () => {
+        const previous = await SiteContent.findOne({ key: 'main' }).session(session).lean();
+        const before = previous?.content?.events || defaults.events;
+        const content = structuredClone(req.body);
+        if (Array.isArray(content.events?.items)) {
+          const existing = new Map((before.items || []).map(event => [event.portalId || event.name, event.name]));
+          const ids = new Set();
+          for (const event of content.events.items) {
+            if (typeof event?.name !== 'string' || !event.name.trim()) {
+              throw Object.assign(new Error('Enter a name for each event before saving.'), { status: 400 });
+            }
+            const id = event.portalId || (existing.has(event.name) ? event.name : randomUUID());
+            if (ids.has(id)) throw Object.assign(new Error('Each event must have a unique ID.'), { status: 400 });
+            ids.add(id);
+            event.portalId = id;
+          }
+          const deleted = [...new Set([...existing.keys(), ...Object.keys(before.retired || {})])]
+            .filter(id => !ids.has(id));
+          if (deleted.length) {
+            const names = deleted.map(id => existing.get(id) || before.retired?.[id] || id);
+            await Registration.updateMany({ events: { $in: deleted } }, { $pull: { events: { $in: deleted } } }, { session });
+            await PortalConfig.updateOne({ key: 'main' }, { $pull: { events: { name: { $in: [...deleted, ...names] } } } }, { session });
+          }
+          delete content.events.retired;
+        }
+        doc = await SiteContent.findOneAndUpdate(
+          { key: 'main' }, { $set: { content } }, { upsert: true, new: true, session }
+        );
+      });
+    } finally {
+      await session.endSession();
+    }
+    res.json({ message: 'Website content saved.', content: doc.content });
+  } catch (error) {
+    if (error.status === 400) return res.status(400).json({ message: error.message });
+    next(error);
+  }
+});
 export { defaults };
 export default router;

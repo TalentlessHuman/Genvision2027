@@ -1,5 +1,35 @@
-import {Router} from 'express';import multer from 'multer';import {v2 as cloudinary} from 'cloudinary';import requireAdmin from '../middleware/auth.js';
-const router=Router();const upload=multer({storage:multer.memoryStorage(),limits:{fileSize:10*1024*1024},fileFilter:(_req,file,cb)=>{const ok=/^image\/(jpeg|png|webp|gif)$/.test(file.mimetype);cb(ok?null:new Error('Only JPG, PNG, WEBP or GIF images are supported.'),ok)}});
-function accounts(){const out=[];for(let i=1;i<=5;i++){const cloud=process.env[`CLOUDINARY_${i}_CLOUD_NAME`]||(i===1?process.env.CLOUDINARY_CLOUD_NAME:'');const key=process.env[`CLOUDINARY_${i}_API_KEY`]||(i===1?process.env.CLOUDINARY_API_KEY:'');const secret=process.env[`CLOUDINARY_${i}_API_SECRET`]||(i===1?process.env.CLOUDINARY_API_SECRET:'');if(cloud&&key&&secret)out.push({cloud,key,secret})}return out}
-async function uploadTo(file,a){cloudinary.config({cloud_name:a.cloud,api_key:a.key,api_secret:a.secret,secure:true});return new Promise((resolve,reject)=>cloudinary.uploader.upload_stream({folder:'genvision2027',resource_type:'image',use_filename:false,unique_filename:true,filename_override:file.originalname},(e,r)=>e?reject(e):resolve(r)).end(file.buffer))}
-router.post('/',requireAdmin,upload.single('image'),async(req,res)=>{if(!req.file)return res.status(400).json({message:'Choose a supported image under 10 MB.'});const list=accounts();if(!list.length)return res.status(503).json({message:'No Cloudinary accounts configured.'});let last;for(const a of list){try{const r=await uploadTo(req.file,a);return res.status(201).json({url:r.secure_url,publicId:r.public_id,format:r.format,cloud:a.cloud})}catch(e){last=e;console.error(`Cloudinary account ${a.cloud} failed:`,e.message)}}res.status(502).json({message:'All configured Cloudinary accounts failed. Check account credentials and quotas.',detail:last?.message})});export default router;
+import { Router } from 'express';
+import multer from 'multer';
+import { randomUUID } from 'node:crypto';
+import requireAdmin from '../middleware/auth.js';
+import { uploadMedia } from '../services.js';
+
+const router = Router();
+const megabyte = 1024 * 1024;
+const receive = multer({ storage: multer.memoryStorage(), limits: { fileSize: 25 * megabyte, files: 1 } })
+  .fields([{ name: 'image', maxCount: 1 }, { name: 'file', maxCount: 1 }]);
+
+router.post('/', requireAdmin, (req, res, next) => {
+  receive(req, res, error => error ? res.status(400).json({ message: 'Choose one file up to 25 MB.' }) : next());
+}, async (req, res) => {
+  const file = req.files?.file?.[0] || req.files?.image?.[0];
+  if (!file) return res.status(400).json({ message: 'Choose a file to upload.' });
+  const options = { folder: 'genvision2027', overwrite: false };
+  if (/^image\/(jpeg|png|webp|gif)$/.test(file.mimetype) && file.size <= 10 * megabyte) {
+    options.resource_type = 'image';
+  } else if (/^video\/(mp4|webm|quicktime)$/.test(file.mimetype)) {
+    options.resource_type = 'video';
+  } else if (file.mimetype === 'application/pdf' && file.size <= 10 * megabyte && file.buffer.subarray(0, 5).toString() === '%PDF-') {
+    options.resource_type = 'raw';
+    options.public_id = `${randomUUID()}.pdf`;
+  } else {
+    return res.status(400).json({ message: 'Use JPG, PNG, WebP, GIF or PDF up to 10 MB, or MP4, WebM or MOV up to 25 MB.' });
+  }
+  try {
+    res.status(201).json(await uploadMedia(file, options));
+  } catch {
+    res.status(502).json({ message: 'Cloudinary could not store this file. Try again shortly.' });
+  }
+});
+
+export default router;
