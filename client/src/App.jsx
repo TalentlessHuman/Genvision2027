@@ -36,6 +36,7 @@ import {
 
 import api from './api';
 import Portal from './Portal';
+import EventPage, { eventSlug } from './EventPage';
 import PortalAdmin from './PortalAdmin';
 
 const REGISTRATION_URL =
@@ -71,9 +72,14 @@ const ROUTES = {
 };
 
 const pageFromPath = () =>
-    Object.keys(ROUTES).find(
-        k => ROUTES[k] === window.location.pathname
-    ) || 'home';
+    /^\/events\/[^/]+\/?$/.test(window.location.pathname)
+        ? 'event'
+        : Object.keys(ROUTES).find(
+            k => ROUTES[k] === window.location.pathname.replace(/\/$/, '') || ROUTES[k] === window.location.pathname
+        ) || 'home';
+
+const currentEventSlug = () =>
+    (window.location.pathname.match(/^\/events\/([^/]+)/) || [])[1] || '';
 
 
 const decorativeArtwork = new Set([
@@ -411,7 +417,7 @@ const initial = {
 
 
 const contentItemTemplates = {
-    'events.items': { name: '', category: '', desc: '', details: '', date: '', time: '', venue: '', duration: '', eligibility: '', capacity: '', fee: '', img: '', videoUrl: '', documentUrl: '', active: true, featured: true, questionnaire: [] },
+    'events.items': { name: '', category: '', desc: '', details: '', date: '', time: '', venue: '', duration: '', eligibility: '', capacity: '', fee: '', img: '', img2: '', img3: '', img4: '', videoUrl: '', documentUrl: '', active: true, featured: true, questionnaire: [] },
     'team.items': { name: '', role: '', contact: '', bio: '', img: '' },
     'speakers.items': { name: '', role: '', contact: '', bio: '', img: '' },
     'gallery.items': { img: '', caption: '' },
@@ -424,7 +430,7 @@ function editableContent(saved) {
     for (const key of Object.keys(content)) content[key] = { ...content[key], ...saved[key] };
     for (const [path, template] of Object.entries(contentItemTemplates)) {
         const [section, list] = path.split('.');
-        content[section][list] = content[section][list].map(item => ({ ...copy(template), ...item, ...(Object.hasOwn(template, 'img') && { img: siteImage(item.img) }) }));
+        content[section][list] = content[section][list].map(item => ({ ...copy(template), ...item, ...(Object.hasOwn(template, 'img') && { img: siteImage(item.img) }), ...(Object.hasOwn(template, 'img2') && { img2: siteImage(item.img2), img3: siteImage(item.img3), img4: siteImage(item.img4) }) }));
     }
     content.schedule = { ...initial.schedule, ...normalizeSchedule(saved.schedule || initial.schedule) };
     return content;
@@ -539,6 +545,7 @@ setAnnouncements(res.data);
     );
 
     const [page, setPage] = useState(pageFromPath);
+    const [eventSlugState, setEventSlugState] = useState(currentEventSlug);
     const [menu, setMenu] = useState(false);
     const [regOpen, setRegOpen] = useState(false);
     const [activeCard, setActiveCard] = useState(null);
@@ -637,6 +644,7 @@ setAnnouncements(res.data);
         const onPop = () => {
 
             setPage(pageFromPath());
+            setEventSlugState(currentEventSlug());
 
             window.scrollTo(0, 0);
         };
@@ -663,6 +671,17 @@ setAnnouncements(res.data);
             top: 0,
             behavior: 'smooth'
         });
+    };
+
+
+    const openEvent = event => {
+        const path = `/events/${eventSlug(event)}`;
+        if (window.location.pathname !== path) window.history.pushState({}, '', path);
+        setActiveCard(null);
+        setEventSlugState(eventSlug(event));
+        setPage('event');
+        setMenu(false);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
 
@@ -927,7 +946,7 @@ setAnnouncements(res.data);
                         {SECTIONS.slice(1, 6).map(s => (
 
                             <button
-                                className={page === s ? 'active' : ''}
+                                className={page === s || (page === 'event' && s === 'events') ? 'active' : ''}
                                 key={s}
                                 onClick={() => navigate(s)}
                             >
@@ -1049,7 +1068,7 @@ setAnnouncements(res.data);
             )}
 
 
-            <main key={page}>
+            <main key={page === 'event' ? `event-${eventSlugState}` : page}>
 
                 {page === 'home' && (
 
@@ -1142,7 +1161,7 @@ setAnnouncements(res.data);
                                         <div className="gv-event-info">
                                             {event.category && <span className="gv-event-category">{event.category}</span>}
                                             <h3><button type="button" className="gv-featured-event-button"
-                                                onClick={() => setActiveCard({ kind: 'Event', item: event })}>
+                                                onClick={() => openEvent(event)}>
                                                 {event.name}
                                             </button></h3>
                                         </div>
@@ -1182,6 +1201,17 @@ setAnnouncements(res.data);
                     </section>
                 )}
 
+                {page === 'event' && (
+                    <EventPage
+                        events={data.events.items}
+                        slug={eventSlugState}
+                        registerLabel={data.navigation.registerEvent}
+                        loading={loading}
+                        onBack={() => navigate('events')}
+                        onOpenEvent={openEvent}
+                    />
+                )}
+
                 {page === 'events' && (
 
                     <section className="page-section">
@@ -1199,18 +1229,11 @@ setAnnouncements(res.data);
                                         key={i}
                                         role="button"
                                         tabIndex={0}
-                                        onClick={() => setActiveCard({
-                                            kind: 'Event',
-                                            item: e
-                                        })}
+                                        onClick={() => openEvent(e)}
                                         onKeyDown={ev => {
                                             if (ev.key === 'Enter' || ev.key === ' ') {
                                                 ev.preventDefault();
-
-                                                setActiveCard({
-                                                    kind: 'Event',
-                                                    item: e
-                                                });
+                                                openEvent(e);
                                             }
                                         }}
                                     >
@@ -3678,7 +3701,7 @@ function AdminEditor({
 
             const p = [...path, key];
 
-            const label = ({ img: 'Image', desc: 'Summary', sub: 'Subtitle', q: 'Question', a: 'Answer', items: 'Items' })[key] || key
+            const label = ({ img: 'Image', img2: 'Extra image 1', img3: 'Extra image 2', img4: 'Extra image 3', desc: 'Summary (tagline)', details: 'Description', videoUrl: 'Video', documentUrl: 'Brochure (PDF)', sub: 'Subtitle', q: 'Question', a: 'Answer', items: 'Items' })[key] || key
                 .replace(/([A-Z])/g, ' $1')
                 .replace(/^./, s => s.toUpperCase());
 
@@ -3917,7 +3940,7 @@ function AdminEditor({
                         <EventMediaUpload kind={key} onUploaded={url => update(p, url)} onMessage={onMessage} />
                     )}
                     {key === 'countdownDate' && <small>Enter an ISO date with a time zone, or leave blank to hide the countdown.</small>}
-                    {['img', 'logo', 'hero', 'aboutImage', 'themeImage', 'backgroundImage'].includes(key) && (
+                    {['img', 'img2', 'img3', 'img4', 'logo', 'hero', 'aboutImage', 'themeImage', 'backgroundImage'].includes(key) && (
 
                         <ImageUploadEditor
                             preserveTransparency={key === 'logo'}
