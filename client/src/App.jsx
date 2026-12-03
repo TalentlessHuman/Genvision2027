@@ -122,7 +122,7 @@ const initial = {
     home: homeDefaults,
     navigation: {
         home: 'Home', events: 'Events', schedule: 'Schedule', team: 'Team', speakers: 'Speakers',
-        gallery: 'Gallery', about: 'About', game: 'Bio-Arcade', faq: 'FAQs', contact: 'Contact',
+        gallery: 'Gallery', about: 'About', game: 'Play Station', faq: 'FAQs', contact: 'Contact',
         join: 'Join us', register: 'Register now', registerEvent: 'Register for this event',
         eventDetails: 'View event details', profile: 'View profile', galleryDetails: 'View photo',
         dayMode: 'Switch to day mode', nightMode: 'Switch to night mode'
@@ -943,7 +943,7 @@ setAnnouncements(res.data);
 
                     <nav className="desktop-nav">
 
-                        {SECTIONS.slice(1, 6).map(s => (
+                        {[...SECTIONS.slice(1, 6), 'game'].map(s => (
 
                             <button
                                 className={page === s || (page === 'event' && s === 'events') ? 'active' : ''}
