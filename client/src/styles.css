@@ -3329,3 +3329,11 @@ p,
 @media (max-width: 560px) {
     .page-section .grid > * { flex-basis: 100%; }
 }
+
+/* Header logo: keep it fully on screen (older rules shifted it left by up to 45px) */
+.header .brand { transform: none !important; }
+.header .nav { padding-left: clamp(12px, 2vw, 28px) !important; }
+
+/* Footer address stays centred (overrides the site-wide left-aligned paragraphs) */
+.footer-address p,
+.footer-address small { text-align: center !important; }
