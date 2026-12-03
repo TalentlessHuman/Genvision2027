@@ -546,6 +546,15 @@ setAnnouncements(res.data);
 
     const [page, setPage] = useState(pageFromPath);
     const [eventSlugState, setEventSlugState] = useState(currentEventSlug);
+    const [heroOut, setHeroOut] = useState(false);
+
+    useEffect(() => {
+        if (page !== 'home') { setHeroOut(false); return undefined; }
+        const onScroll = () => setHeroOut(window.scrollY > 12);
+        onScroll();
+        window.addEventListener('scroll', onScroll, { passive: true });
+        return () => window.removeEventListener('scroll', onScroll);
+    }, [page]);
     const [menu, setMenu] = useState(false);
     const [regOpen, setRegOpen] = useState(false);
     const [activeCard, setActiveCard] = useState(null);
@@ -1076,7 +1085,7 @@ setAnnouncements(res.data);
 
                 
 
-                        <section className="hero hero-editorial" style={{ "--home-hero-image": siteImage(data.home.hero || data.brand.hero) ? `url("${siteImage(data.home.hero || data.brand.hero)}")` : 'none' }}>
+                        <section className={`hero hero-editorial${heroOut ? ' gv-hero-out' : ''}`} style={{ "--home-hero-image": siteImage(data.home.hero || data.brand.hero) ? `url("${siteImage(data.home.hero || data.brand.hero)}")` : 'none' }}>
                             <div className="gv-hero-content">
                                 <span className="gv-presented">{data.home.presenter}</span>
                                 <div className="gv-title-wrapper">
@@ -1098,6 +1107,10 @@ setAnnouncements(res.data);
                                     <Countdown key={data.home.countdownDate} date={data.home.countdownDate} />
                                 )}
                             </div>
+                            <button type="button" className="gv-scroll-cue" aria-label="Scroll down"
+                                onClick={() => window.scrollTo({ top: window.innerHeight * 0.85, behavior: 'smooth' })}>
+                                <ChevronDown />
+                            </button>
                         </section>
 
 {/* ANNOUNCEMENTS BAR */}
