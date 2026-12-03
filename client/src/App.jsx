@@ -1092,16 +1092,6 @@ setAnnouncements(res.data);
                                     <h1 className="gv-main-title">{data.home.title}</h1>
                                     <h2 className="gv-year">{data.home.year}</h2>
                                 </div>
-                                <div className="gv-institute">
-                                    <span className="gv-institute-line" />
-                                    <p>{data.home.institute}</p>
-                                    <span className="gv-institute-line" />
-                                </div>
-                                <div className="gv-theme-title">
-                                    {siteImage(data.home.themeImage) && <img src={siteImage(data.home.themeImage)} alt="" className="gv-dna-image" />}
-                                    <h3>{data.home.theme}</h3>
-                                </div>
-                                <p className="gv-tagline">{data.home.tagline}</p>
                                 {Number.isFinite(Date.parse(data.home.countdownDate)) && (
                                     <Countdown key={data.home.countdownDate} date={data.home.countdownDate} />
                                 )}
