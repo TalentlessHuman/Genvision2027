@@ -3295,10 +3295,6 @@ p,
     text-justify: auto;
 }
 
-/* Desktop: keep the menu button so About, Bio-Arcade, FAQs and Contact
-   are reachable (the top bar only shows five pages) */
-.nav-actions .icon-btn { display: grid; }
-
 /* Empty pages */
 .gv-coming-soon {
     margin: 10px 0 60px;
