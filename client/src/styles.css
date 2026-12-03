@@ -3337,3 +3337,45 @@ p,
 /* Footer address stays centred (overrides the site-wide left-aligned paragraphs) */
 .footer-address p,
 .footer-address small { text-align: center !important; }
+
+/* =====================================
+   HOME HERO SCROLL EFFECT
+   The hero fades and lifts away on the first scroll, revealing the
+   fixed page background; scrolling back to the top brings it back.
+===================================== */
+.hero-editorial {
+    transition: opacity .9s ease, transform .9s ease;
+    will-change: opacity, transform;
+}
+.hero-editorial.gv-hero-out {
+    opacity: 0;
+    transform: translateY(-30px);
+    pointer-events: none;
+}
+.gv-scroll-cue {
+    position: absolute;
+    left: 50%;
+    bottom: 22px;
+    z-index: 6;
+    width: 48px;
+    height: 48px;
+    margin-left: -24px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 50%;
+    background: #d5ff20;
+    color: #00150f;
+    box-shadow: 0 0 24px rgba(213, 255, 32, .45);
+    cursor: pointer;
+    animation: gvCueBounce 1.8s ease-in-out infinite;
+}
+.gv-scroll-cue svg { width: 24px; height: 24px; }
+@keyframes gvCueBounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(8px); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .hero-editorial.gv-hero-out { opacity: 1; transform: none; pointer-events: auto; }
+    .gv-scroll-cue { animation: none; }
+}
