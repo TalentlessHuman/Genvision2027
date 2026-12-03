@@ -3422,3 +3422,10 @@ p,
     min-height: calc(100svh + 44px);
     border-radius: 0;
 }
+
+/* Smaller hero text so the countdown reads clearly (scales with screen height too) */
+#root .gv-presented { font-size: clamp(11px, 1.1vw, 15px); margin-bottom: 10px; }
+#root .gv-main-title { font-size: clamp(2.2rem, min(7vw, 11svh), 5.2rem) !important; line-height: 1.05; }
+#root .gv-year { font-size: clamp(1.3rem, min(3.2vw, 5.5svh), 2.6rem) !important; }
+#root .gv-countdown { width: min(100%, 680px); margin-top: clamp(18px, 4svh, 34px); }
+#root .gv-time-box strong { font-size: clamp(28px, min(4.2vw, 7svh), 50px); }
