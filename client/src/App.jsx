@@ -1144,7 +1144,6 @@ setAnnouncements(res.data);
                         <section className="biovinci-banner" style={{ backgroundImage: siteImage(data.home.aboutImage) ? `url("${siteImage(data.home.aboutImage)}")` : "none" }}>
                             <div className="biovinci-banner-left">
                                 <h2>{data.home.aboutTitle}</h2>
-                                <div className="biovinci-theme">{data.home.aboutTheme}</div>
                             </div>
                             <div className="biovinci-banner-right">
                                 {[data.home.aboutText, data.home.researchText, data.home.audienceText]
