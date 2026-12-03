@@ -524,7 +524,6 @@ function App() {
     const fetchAnnouncements = async () => {
         try {
             const res = await api.get('/announcements');
-           console.log('API ANNOUNCEMENTS:', res.data);
 setAnnouncements(res.data);
         } catch (error) {
             console.error('Failed to load announcements:', error);
@@ -543,6 +542,25 @@ setAnnouncements(res.data);
     const [menu, setMenu] = useState(false);
     const [regOpen, setRegOpen] = useState(false);
     const [activeCard, setActiveCard] = useState(null);
+    const [participantLoggedIn, setParticipantLoggedIn] = useState(
+        () => !!localStorage.getItem('gv_participant_token')
+    );
+
+    useEffect(() => {
+        const token = localStorage.getItem('gv_participant_token');
+        if (!token) return;
+        api.get('/portal/me', { headers: { Authorization: `Bearer ${token}` } })
+            .then(() => setParticipantLoggedIn(true))
+            .catch(err => {
+                if (err.response?.status === 401 || err.response?.status === 403) {
+                    localStorage.removeItem('gv_participant_token');
+                    setParticipantLoggedIn(false);
+                }
+            });
+    }, []);
+
+    const participantLabel = participantLoggedIn ? 'Dashboard' : 'Login';
+
     const [admin, setAdmin] = useState(
         !!localStorage.getItem('gv_admin_token')
     
@@ -751,7 +769,7 @@ setAnnouncements(res.data);
 
             <h1>{sectionTitle(key)}</h1>
 
-            <p>{data[key]?.sub || 'Explore Genvision 2027'}</p>
+            {data[key]?.sub && <p>{data[key].sub}</p>}
 
             <div className="heading-rule">
                 <span />
@@ -930,7 +948,7 @@ setAnnouncements(res.data);
                             className="btn register-top"
                             onClick={() => window.location.assign('/participant')}
                         >
-                            {data.navigation.join}
+                            {participantLabel}
                         </button>
 
 
@@ -1060,15 +1078,15 @@ setAnnouncements(res.data);
                                 {Number.isFinite(Date.parse(data.home.countdownDate)) && (
                                     <Countdown key={data.home.countdownDate} date={data.home.countdownDate} />
                                 )}
+                                <a className="gv-home-register" href={REGISTRATION_URL}>{data.navigation.register}</a>
                                 <div className="gv-hero-buttons">
                                     <button onClick={() => navigate('events')}><CalendarDays /><span>{navLabel('events')}</span></button>
                                     <button onClick={() => navigate('speakers')}><Users /><span>{navLabel('speakers')}</span></button>
                                     <button onClick={() => navigate('schedule')}><Clock /><span>{navLabel('schedule')}</span></button>
                                     <button onClick={() => window.location.assign('/participant')}>
-                                        <SquarePen /><span>{data.home.joinButton}</span>
+                                        <SquarePen /><span>{participantLabel}</span>
                                     </button>
                                 </div>
-                                <a className="gv-home-register" href={REGISTRATION_URL}>{data.navigation.register}</a>
                             </div>
                         </section>
 
@@ -1122,7 +1140,7 @@ setAnnouncements(res.data);
                                     <article className="gv-event-card" key={event.portalId || event.name}>
                                         {event.img && <Image src={event.img} className="gv-event-visual" />}
                                         <div className="gv-event-info">
-                                            <span className="gv-event-category">{event.category}</span>
+                                            {event.category && <span className="gv-event-category">{event.category}</span>}
                                             <h3><button type="button" className="gv-featured-event-button"
                                                 onClick={() => setActiveCard({ kind: 'Event', item: event })}>
                                                 {event.name}
@@ -1197,7 +1215,7 @@ setAnnouncements(res.data);
                                         }}
                                     >
 
-                                        <Image src={e.img} />
+                                        {e.img && <Image src={e.img} />}
 
                                         <div className="card-body">
 
@@ -1228,6 +1246,7 @@ setAnnouncements(res.data);
 
                         {pageHeader('schedule')}
 
+                        {!(data.schedule.days || []).length && <p className="gv-coming-soon">The schedule will be announced soon. Stay tuned!</p>}
                         <div className="gv-schedule-board">
 
                             {(data.schedule.days || []).map((day, di) => (
@@ -1345,6 +1364,7 @@ setAnnouncements(res.data);
 
                         {pageHeader('team')}
 
+                        {!(data.team.items || []).length && <p className="gv-coming-soon">Our coordinators will be announced soon. Stay tuned!</p>}
                         <div className="grid people-grid">
 
                             {(data.team.items || []).map((e, i) => (
@@ -1402,6 +1422,7 @@ setAnnouncements(res.data);
 
                         {pageHeader('speakers')}
 
+                        {!(data.speakers.items || []).length && <p className="gv-coming-soon">Speakers will be announced soon. Stay tuned!</p>}
                         <div className="grid people-grid">
 
                             {(data.speakers.items || []).map((e, i) => (
@@ -1459,6 +1480,7 @@ setAnnouncements(res.data);
 
                         {pageHeader('gallery')}
 
+                        {!(data.gallery.items || []).length && <p className="gv-coming-soon">Photos will be announced soon. Stay tuned!</p>}
                         <div className="gallery">
 
                             {(data.gallery.items || []).map((e, i) => (
