@@ -1097,15 +1097,6 @@ setAnnouncements(res.data);
                                 {Number.isFinite(Date.parse(data.home.countdownDate)) && (
                                     <Countdown key={data.home.countdownDate} date={data.home.countdownDate} />
                                 )}
-                                <a className="gv-home-register" href={REGISTRATION_URL}>{data.navigation.register}</a>
-                                <div className="gv-hero-buttons">
-                                    <button onClick={() => navigate('events')}><CalendarDays /><span>{navLabel('events')}</span></button>
-                                    <button onClick={() => navigate('speakers')}><Users /><span>{navLabel('speakers')}</span></button>
-                                    <button onClick={() => navigate('schedule')}><Clock /><span>{navLabel('schedule')}</span></button>
-                                    <button onClick={() => window.location.assign('/participant')}>
-                                        <SquarePen /><span>{participantLabel}</span>
-                                    </button>
-                                </div>
                             </div>
                         </section>
 
