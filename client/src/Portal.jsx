@@ -161,7 +161,7 @@ function Portal({ onClose }) {
   };
 
   return (
-    <main className="gv-portal gv-portal-page">
+    <main className={`gv-portal gv-portal-page${user ? '' : ' gv-portal-login'}`}>
         <header>
           <div>
             <small>GENVISION 2027 · IIT BOMBAY</small>
