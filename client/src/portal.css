@@ -237,17 +237,9 @@ body:has(.admin-page) #root { width: 100%; max-width: none; margin: 0; }
 #root .gv-home-intro-copy { color: #eef8f6; }
 #root .biovinci-banner { width: 100%; min-height: 0; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 24px; background-color: #153633; background-size: cover; border: 0; box-shadow: none; padding: clamp(18px, 4vw, 42px); }
 #root .biovinci-banner :is(.biovinci-banner-left,.biovinci-banner-right) { position: static; width: auto; height: auto; margin: 0; padding: 0; }
-#root .gv-footer-image { background: #102c2a; color: white; }
-#root .footer-background { position: absolute; inset: 0; height: 100%; object-fit: cover; opacity: .2; z-index: -1; }
-#root .footer-overlay, #root .footer-content { position: relative; inset: auto; width: 100%; height: auto; }
-#root .footer-content { max-width: 1280px; margin: auto; display: grid; grid-template-columns: auto minmax(0,1fr); gap: 24px; padding: clamp(18px,4vw,38px); }
-#root .footer-social { flex-direction: row; flex-wrap: wrap; justify-content: start; }
-#root .footer-right { min-width: 0; width: 100%; }
-#root .footer-map iframe { width: 100%; max-width: 100%; border: 0; }
 #root .gv-schedule-container { max-width: 100%; }
 @media (max-width: 800px) {
-  #root .biovinci-banner, #root .footer-content { grid-template-columns: minmax(0,1fr); }
-  #root .footer-right { display: grid; grid-template-columns: minmax(0,1fr); }
+  #root .biovinci-banner { grid-template-columns: minmax(0,1fr); }
 }
 @media (max-width: 480px) {
   #root .header .nav { gap: 6px; padding-inline: 10px; }
