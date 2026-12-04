@@ -3944,7 +3944,7 @@ function AdminEditor({
 
                         <small>{key === 'maxGroupSize'
                             ? 'Largest team allowed. 1 = individual only.'
-                            : 'Smallest team allowed. 1 = participants may also register alone; 2 or more makes it a team-only event.'}</small>
+                            : 'Smallest team a participant can create. Individuals can always register; if this is 2 or more, solo entries are paired into teams by the organisers.'}</small>
 
                     </label>
 
