@@ -15,11 +15,14 @@ import requireAdmin from '../middleware/auth.js';
 import requireParticipant from '../middleware/participant.js';
 import {sendMail,uploadPrivateDocument,readPrivateDocument} from '../services.js';
 const router=Router();
-const defaultRegistrationFee = 409;
+// Registration fee: ₹500 + ₹10 platform charges = ₹510, charged through Razorpay.
+const REGISTRATION_BASE_FEE = 500;
+const PLATFORM_CHARGE = 10;
+const defaultRegistrationFee = REGISTRATION_BASE_FEE + PLATFORM_CHARGE;
 function registrationFee() {
-  const fee = Number(process.env.REGISTRATION_FEE);
-  return Number.isSafeInteger(fee) && fee > 0 ? fee : defaultRegistrationFee;
+  return REGISTRATION_BASE_FEE + PLATFORM_CHARGE;
 }
+const feeDetails = () => ({ fee: registrationFee(), baseFee: REGISTRATION_BASE_FEE, platformCharge: PLATFORM_CHARGE });
 
 async function canReplaceOrder(razorpay, orderId) {
   const [order, payments] = await Promise.all([
@@ -127,7 +130,7 @@ async function siteEvents(portalConfig, doc) {
 }
 
 const publicUser=r=>({registrationId:r.registrationId,name:r.name,email:r.email,phone:r.phone,whatsapp:r.whatsapp,gender:r.gender,institute:r.institute,collegeCategory:r.collegeCategory,degree:r.degree,branch:r.branch,paymentStatus:r.paymentStatus,paymentMethod:r.paymentMethod,amount:r.amount,paidAt:r.paidAt,receiptNumber:r.receiptNumber,accommodationRequested:r.accommodationRequested,accommodationStatus:r.accommodationStatus,accommodationLocation:r.accommodationLocation,paymentDetailsComplete:Boolean(r.collegeIdMime),events:r.events||[],eventTeams:r.eventTeams||[],createdAt:r.createdAt});
-router.get('/config',async(_req,res)=>{const c=await config();const events=await siteEvents(c);const counters=await CapacityCounter.find({}).lean();const count=k=>counters.find(x=>x.key===k);res.json({fee:c.fee,overallAccommodationCap:c.overallAccommodationCap,overallRemaining:Math.max(0,(count('overall')?.cap??c.overallAccommodationCap)-(count('overall')?.reserved||0)),colleges:c.colleges.filter(x=>x.active).map(x=>({name:x.name,key:x.key,cap:x.cap,remaining:Math.max(0,(count(`college:${x.key}`)?.cap??x.cap)-(count(`college:${x.key}`)?.reserved||0))})),otherCap:c.otherCap,otherRemaining:Math.max(0,(count('other')?.cap??c.otherCap)-(count('other')?.reserved||0)),formFields:c.formFields,events:events.filter(x=>x.active),eventNames:Object.fromEntries(events.map(event=>[event.id,event.name]))});});
+router.get('/config',async(_req,res)=>{const c=await config();const events=await siteEvents(c);const counters=await CapacityCounter.find({}).lean();const count=k=>counters.find(x=>x.key===k);res.json({...feeDetails(),overallAccommodationCap:c.overallAccommodationCap,overallRemaining:Math.max(0,(count('overall')?.cap??c.overallAccommodationCap)-(count('overall')?.reserved||0)),colleges:c.colleges.filter(x=>x.active).map(x=>({name:x.name,key:x.key,cap:x.cap,remaining:Math.max(0,(count(`college:${x.key}`)?.cap??x.cap)-(count(`college:${x.key}`)?.reserved||0))})),otherCap:c.otherCap,otherRemaining:Math.max(0,(count('other')?.cap??c.otherCap)-(count('other')?.reserved||0)),formFields:c.formFields,events:events.filter(x=>x.active),eventNames:Object.fromEntries(events.map(event=>[event.id,event.name]))});});
 router.post('/documents/:kind',requireParticipant,upload.single('file'),async(req,res)=>{if(!['collegeId','governmentId'].includes(req.params.kind))return res.status(400).json({message:'Invalid document type.'});if(!req.file)return res.status(400).json({message:'Upload a PDF or image up to 1 MB.'});try{const doc=await uploadPrivateDocument(req.file);res.status(201).json({document:{publicId:doc.publicId,cloud:doc.cloud,format:doc.format}});}catch(e){res.status(503).json({message:e.message})}});
 // Participant sign-up now lives on the separate registration site, which calls
 // /external/register below. The old in-site form endpoint is retired so nobody can bypass it.
@@ -230,7 +233,7 @@ router.post('/external/register', requireBridge, async (req, res) => {
         source: 'registration-site'
       },
       passwordHash: await bcrypt.hash(tempPassword, 12),
-      amount: c.fee,
+      amount: registrationFee(),
       paymentStatus: 'unpaid',
       emailDeliveryStatus: 'sending'
     };
@@ -262,13 +265,13 @@ router.post('/external/register', requireBridge, async (req, res) => {
     res.status(201).json({
       registrationId: rec.registrationId,
       temporaryPassword: tempPassword,
-      fee: c.fee,
+      ...feeDetails(),
       // Short-lived participant token, used only to pay right after registering.
       paymentToken: jwt.sign({ role: 'participant', sub: String(rec._id) }, process.env.JWT_SECRET, { expiresIn: '2h' }),
       emailStatus: 'sending'
     });
 
-    setImmediate(() => { sendWelcomeEmail(rec, tempPassword, c.fee); });
+    setImmediate(() => { sendWelcomeEmail(rec, tempPassword, registrationFee()); });
   } catch (e) {
     if (e.status === 409) return res.status(409).json({ message: e.message });
     console.error('External registration failed:', e);
@@ -611,7 +614,7 @@ router.delete('/events/register', requireParticipant, async (req, res, next) => 
 });
 
 router.get('/admin/config',requireAdmin,async(_req,res)=>{const c=await config();res.json({...c.toObject(),events:await siteEvents(c)});});
-router.put('/admin/config',requireAdmin,async(req,res)=>{const body=req.body||{};if(body.fee!==undefined&&Number(body.fee)!==registrationFee())return res.status(400).json({message:'Registration fee is set in the environment.'});const c=await config();for(const k of ['overallAccommodationCap','otherCap','colleges','formFields'])if(body[k]!==undefined)c[k]=body[k];c.fee=registrationFee();await c.save();await CapacityCounter.updateOne({key:'overall'},{$set:{cap:c.overallAccommodationCap}},{upsert:true});await CapacityCounter.updateOne({key:'other'},{$set:{cap:c.otherCap}},{upsert:true});for(const x of c.colleges)await CapacityCounter.updateOne({key:`college:${x.key}`},{$set:{cap:x.cap}},{upsert:true});res.json({...c.toObject(),events:await siteEvents(c)});});
+router.put('/admin/config',requireAdmin,async(req,res)=>{const body=req.body||{};if(body.fee!==undefined&&Number(body.fee)!==registrationFee())return res.status(400).json({message:'The registration fee is fixed at ₹510 (₹500 + ₹10 platform charges).'});const c=await config();for(const k of ['overallAccommodationCap','otherCap','colleges','formFields'])if(body[k]!==undefined)c[k]=body[k];c.fee=registrationFee();await c.save();await CapacityCounter.updateOne({key:'overall'},{$set:{cap:c.overallAccommodationCap}},{upsert:true});await CapacityCounter.updateOne({key:'other'},{$set:{cap:c.otherCap}},{upsert:true});for(const x of c.colleges)await CapacityCounter.updateOne({key:`college:${x.key}`},{$set:{cap:x.cap}},{upsert:true});res.json({...c.toObject(),events:await siteEvents(c)});});
 router.get('/admin/participants',requireAdmin,async(_req,res)=>{const rows=await Registration.find(activeAccounts).select('-passwordHash -razorpaySignature -collegeIdDoc -governmentIdDoc').sort({createdAt:-1}).lean();res.json(rows)});
 router.patch('/admin/participants/:id/payment', requireAdmin, async (req, res, next) => {
   try {
