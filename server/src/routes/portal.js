@@ -40,6 +40,8 @@ const isSchoolStudent = r => /^(class|std\.?|grade)?\s*1[12](th)?$/i.test(String
 const schoolAccommodationMessage = 'Accommodation is not available for Class 11 and Class 12 students.';
 const normalizeTeam = name => String(name || '').trim().replace(/\s+/g, ' ').toLowerCase();
 const maxTeamMembers = 4;
+// Largest team allowed for an event (set per event in the website editor; 1 = individual only).
+const groupSize = value => Math.max(1, Math.min(20, Number.parseInt(value, 10) || 1));
 
 async function siteEvents(portalConfig, doc) {
   const c = portalConfig || await config();
@@ -48,7 +50,7 @@ async function siteEvents(portalConfig, doc) {
   const events = new Map();
   const previousNames = doc?.content?.events?.retired || {};
   for (const event of c.events) {
-    events.set(event.name, { id: event.name, name: event.name, active: event.active });
+    events.set(event.name, { id: event.name, name: event.name, active: event.active, maxGroupSize: 1 });
   }
   for (const [id, name] of Object.entries(previousNames)) {
     events.delete(id);
@@ -59,13 +61,14 @@ async function siteEvents(portalConfig, doc) {
     const id = event.portalId || event.name;
     events.set(id, {
       id, name: event.name,
-      active: event.active !== false
+      active: event.active !== false,
+      maxGroupSize: groupSize(event.maxGroupSize)
     });
   }
   return [...events.values()];
 }
 
-const publicUser=r=>({registrationId:r.registrationId,name:r.name,email:r.email,phone:r.phone,whatsapp:r.whatsapp,gender:r.gender,institute:r.institute,collegeCategory:r.collegeCategory,degree:r.degree,branch:r.branch,paymentStatus:r.paymentStatus,paymentMethod:r.paymentMethod,amount:r.amount,paidAt:r.paidAt,receiptNumber:r.receiptNumber,accommodationRequested:r.accommodationRequested,accommodationStatus:r.accommodationStatus,accommodationLocation:r.accommodationLocation,paymentDetailsComplete:Boolean(r.collegeIdMime),events:r.events||[],createdAt:r.createdAt});
+const publicUser=r=>({registrationId:r.registrationId,name:r.name,email:r.email,phone:r.phone,whatsapp:r.whatsapp,gender:r.gender,institute:r.institute,collegeCategory:r.collegeCategory,degree:r.degree,branch:r.branch,paymentStatus:r.paymentStatus,paymentMethod:r.paymentMethod,amount:r.amount,paidAt:r.paidAt,receiptNumber:r.receiptNumber,accommodationRequested:r.accommodationRequested,accommodationStatus:r.accommodationStatus,accommodationLocation:r.accommodationLocation,paymentDetailsComplete:Boolean(r.collegeIdMime),events:r.events||[],eventTeams:r.eventTeams||[],createdAt:r.createdAt});
 router.get('/config',async(_req,res)=>{const c=await config();const events=await siteEvents(c);const counters=await CapacityCounter.find({}).lean();const count=k=>counters.find(x=>x.key===k);res.json({fee:c.fee,overallAccommodationCap:c.overallAccommodationCap,overallRemaining:Math.max(0,(count('overall')?.cap??c.overallAccommodationCap)-(count('overall')?.reserved||0)),colleges:c.colleges.filter(x=>x.active).map(x=>({name:x.name,key:x.key,cap:x.cap,remaining:Math.max(0,(count(`college:${x.key}`)?.cap??x.cap)-(count(`college:${x.key}`)?.reserved||0))})),otherCap:c.otherCap,otherRemaining:Math.max(0,(count('other')?.cap??c.otherCap)-(count('other')?.reserved||0)),formFields:c.formFields,events:events.filter(x=>x.active),eventNames:Object.fromEntries(events.map(event=>[event.id,event.name]))});});
 router.post('/documents/:kind',requireParticipant,upload.single('file'),async(req,res)=>{if(!['collegeId','governmentId'].includes(req.params.kind))return res.status(400).json({message:'Invalid document type.'});if(!req.file)return res.status(400).json({message:'Upload a PDF or image up to 1 MB.'});try{const doc=await uploadPrivateDocument(req.file);res.status(201).json({document:{publicId:doc.publicId,cloud:doc.cloud,format:doc.format}});}catch(e){res.status(503).json({message:e.message})}});
 // Participant sign-up now lives on the separate registration site, which calls
@@ -421,11 +424,29 @@ router.post('/events/register', requireParticipant, async (req, res, next) => {
         const c = await PortalConfig.findOne({ key: 'main' }).session(session);
         const event = (await siteEvents(c, website)).find(e => e.active && (e.id === req.body?.eventId || e.name === req.body?.eventName));
         if (!event) return { status: 400, message: 'Select an active event.' };
-        const user = await Registration.findOneAndUpdate(
+        // Team entry: teammates register separately for the event using the same team name.
+        let team = null;
+        if (req.body?.mode === 'group') {
+          if (event.maxGroupSize < 2) return { status: 400, message: `${event.name} is for individual participants only.` };
+          const teamName = String(req.body?.teamName || '').trim().replace(/\s+/g, ' ');
+          if (!teamName || teamName.length > 100) return { status: 400, message: 'Enter a team name of up to 100 characters.' };
+          team = { eventId: event.id, teamName, teamKey: normalizeTeam(teamName) };
+          const members = await Registration.countDocuments({
+            _id: { $ne: req.participantId }, ...activeAccounts, events: event.id,
+            eventTeams: { $elemMatch: { eventId: event.id, teamKey: team.teamKey } }
+          }).session(session);
+          if (members >= event.maxGroupSize) {
+            return { status: 409, message: `Team "${teamName}" is full. ${event.name} allows up to ${event.maxGroupSize} members per team.` };
+          }
+        }
+        let user = await Registration.findOneAndUpdate(
           { _id: req.participantId, ...activeAccounts, paymentStatus: 'paid' },
-          { $addToSet: { events: event.id } }, { new: true, session }
+          { $addToSet: { events: event.id }, $pull: { eventTeams: { eventId: event.id } } }, { new: true, session }
         );
-        return user ? { events: user.events } : { status: 403, message: 'Payment is required before registering for any event.' };
+        if (user && team) user = await Registration.findByIdAndUpdate(user._id, { $push: { eventTeams: team } }, { new: true, session });
+        return user
+          ? { events: user.events, eventTeams: user.eventTeams || [] }
+          : { status: 403, message: 'Payment is required before registering for any event.' };
       });
     } finally {
       await session.endSession();
@@ -442,10 +463,10 @@ router.delete('/events/register', requireParticipant, async (req, res, next) => 
     const { eventId } = req.body || {};
     if (typeof eventId !== 'string' || !eventId.trim()) return res.status(400).json({ message: 'Select an event.' });
     const user = await Registration.findOneAndUpdate(
-      { _id: req.participantId, ...activeAccounts }, { $pull: { events: eventId } }, { new: true }
+      { _id: req.participantId, ...activeAccounts }, { $pull: { events: eventId, eventTeams: { eventId } } }, { new: true }
     );
     if (!user) return res.status(404).json({ message: 'Participant account not found.' });
-    res.json({ events: user.events });
+    res.json({ events: user.events, eventTeams: user.eventTeams || [] });
   } catch (error) {
     next(error);
   }
