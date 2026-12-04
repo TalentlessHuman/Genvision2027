@@ -140,7 +140,8 @@ async function siteEvents(portalConfig, doc) {
 }
 
 const publicUser=r=>({registrationId:r.registrationId,name:r.name,email:r.email,phone:r.phone,whatsapp:r.whatsapp,gender:r.gender,institute:r.institute,collegeCategory:r.collegeCategory,degree:r.degree,branch:r.branch,paymentStatus:r.paymentStatus,paymentMethod:r.paymentMethod,amount:r.amount,paidAt:r.paidAt,receiptNumber:r.receiptNumber,accommodationRequested:r.accommodationRequested,accommodationStatus:r.accommodationStatus,accommodationLocation:r.accommodationLocation,paymentDetailsComplete:Boolean(r.collegeIdMime),events:r.events||[],eventTeams:r.eventTeams||[],createdAt:r.createdAt});
-router.get('/config',async(_req,res)=>{const c=await config();const events=await siteEvents(c);const counters=await CapacityCounter.find({}).lean();const count=k=>counters.find(x=>x.key===k);res.json({...feeDetails(),overallAccommodationCap:c.overallAccommodationCap,overallRemaining:Math.max(0,(count('overall')?.cap??c.overallAccommodationCap)-(count('overall')?.reserved||0)),colleges:c.colleges.filter(x=>x.active).map(x=>({name:x.name,key:x.key,cap:x.cap,remaining:Math.max(0,(count(`college:${x.key}`)?.cap??x.cap)-(count(`college:${x.key}`)?.reserved||0))})),otherCap:c.otherCap,otherRemaining:Math.max(0,(count('other')?.cap??c.otherCap)-(count('other')?.reserved||0)),genderRemaining:{male:Math.max(0,(count('gender:male')?.cap||0)-(count('gender:male')?.reserved||0)),female:Math.max(0,(count('gender:female')?.cap||0)-(count('gender:female')?.reserved||0))},formFields:c.formFields,events:events.filter(x=>x.active),eventNames:Object.fromEntries(events.map(event=>[event.id,event.name]))});});
+const paymentsPausedText = c => String(c?.paymentsPausedMessage || '').trim() || 'Payments are paused right now. Please check back later.';
+router.get('/config',async(_req,res)=>{const c=await config();const events=await siteEvents(c);const counters=await CapacityCounter.find({}).lean();const count=k=>counters.find(x=>x.key===k);res.json({...feeDetails(),overallAccommodationCap:c.overallAccommodationCap,overallRemaining:Math.max(0,(count('overall')?.cap??c.overallAccommodationCap)-(count('overall')?.reserved||0)),colleges:c.colleges.filter(x=>x.active).map(x=>({name:x.name,key:x.key,cap:x.cap,remaining:Math.max(0,(count(`college:${x.key}`)?.cap??x.cap)-(count(`college:${x.key}`)?.reserved||0))})),otherCap:c.otherCap,otherRemaining:Math.max(0,(count('other')?.cap??c.otherCap)-(count('other')?.reserved||0)),paymentsPaused:!!c.paymentsPaused,paymentsPausedMessage:c.paymentsPaused?paymentsPausedText(c):'',genderRemaining:{male:Math.max(0,(count('gender:male')?.cap||0)-(count('gender:male')?.reserved||0)),female:Math.max(0,(count('gender:female')?.cap||0)-(count('gender:female')?.reserved||0))},formFields:c.formFields,events:events.filter(x=>x.active),eventNames:Object.fromEntries(events.map(event=>[event.id,event.name]))});});
 router.post('/documents/:kind',requireParticipant,upload.single('file'),async(req,res)=>{if(!['collegeId','governmentId'].includes(req.params.kind))return res.status(400).json({message:'Invalid document type.'});if(!req.file)return res.status(400).json({message:'Upload a PDF or image up to 1 MB.'});try{const doc=await uploadPrivateDocument(req.file);res.status(201).json({document:{publicId:doc.publicId,cloud:doc.cloud,format:doc.format}});}catch(e){res.status(503).json({message:e.message})}});
 // Participant sign-up now lives on the separate registration site, which calls
 // /external/register below. The old in-site form endpoint is retired so nobody can bypass it.
@@ -382,6 +383,9 @@ router.post('/payment/details', requireParticipant, (req, res, next) => {
 
 router.post('/payment/order', requireParticipant, async (req, res) => {
   try {
+    // Admins can pause new payments; payments already in progress can still be verified.
+    const settings = await config();
+    if (settings.paymentsPaused) return res.status(503).json({ message: paymentsPausedText(settings), paymentsPaused: true });
     const user = await Registration.findOne({ _id: req.participantId, ...activeAccounts });
     if (!user) return res.status(404).json({ message: 'Participant account not found.' });
     if (user.paymentStatus === 'paid') return res.status(409).json({ message: 'Payment is already completed.' });
@@ -729,13 +733,14 @@ router.get('/external/participants', requireBridge, async (_req, res, next) => {
         .sort({ createdAt: -1 }).lean(),
       siteEvents()
     ]);
-    await config();
+    const settings = await config();
     const genderCounters = await CapacityCounter.find({ key: { $in: ['gender:male', 'gender:female'] } }).lean();
     const counter = key => { const c = genderCounters.find(x => x.key === key); return { cap: c?.cap || 0, reserved: c?.reserved || 0 }; };
     res.json({
       events: Object.fromEntries(events.map(event => [event.id, event.name])),
       eventRules: Object.fromEntries(events.map(event => [event.id, { min: event.minGroupSize, max: event.maxGroupSize, active: event.active }])),
       accommodationCapacity: { male: counter('gender:male'), female: counter('gender:female') },
+      payments: { paused: !!settings.paymentsPaused, message: settings.paymentsPausedMessage || '' },
       participants: rows.map(row => ({
         _id: row._id, registrationId: row.registrationId, paymentStatus: row.paymentStatus,
         accommodation: { requested: !!row.accommodationRequested, status: row.accommodationStatus || 'not_requested', location: row.accommodationLocation || '' },
@@ -788,6 +793,19 @@ async function setGenderCaps(c, body) {
   if (caps.male !== undefined) await CapacityCounter.updateOne({ key: 'gender:male' }, { $set: { cap: caps.male } }, { upsert: true });
   if (caps.female !== undefined) await CapacityCounter.updateOne({ key: 'gender:female' }, { $set: { cap: caps.female } }, { upsert: true });
 }
+router.put('/external/payments', requireBridge, async (req, res, next) => {
+  try {
+    const { paused, message } = req.body || {};
+    if (typeof paused !== 'boolean') return res.status(400).json({ message: 'Choose whether payments are paused.' });
+    const c = await config();
+    c.paymentsPaused = paused;
+    if (message !== undefined) c.paymentsPausedMessage = String(message || '').trim().slice(0, 300);
+    await c.save();
+    res.json({ payments: { paused: !!c.paymentsPaused, message: c.paymentsPausedMessage || '' } });
+  } catch (error) {
+    next(error);
+  }
+});
 router.put('/external/accommodation-capacity', requireBridge, async (req, res, next) => {
   try {
     const c = await config();
