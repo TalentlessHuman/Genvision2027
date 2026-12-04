@@ -125,6 +125,19 @@ function Portal({ onClose }) {
     }
   };
 
+  const answerRequest = async (eventId, participantId, action) => {
+    setChangingEvent(true);
+    setError('');
+    try {
+      const response = await api.post('/portal/events/team-requests', { eventId, participantId, action }, auth);
+      setUser(current => current ? { ...current, events: response.data.events, eventTeams: response.data.eventTeams || [] } : current);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Could not update the join request.');
+    } finally {
+      setChangingEvent(false);
+    }
+  };
+
   const updateEvent = async (eventId, unregister, details = {}) => {
     if (!unregister && user.paymentStatus !== 'paid') {
       setError('Payment is required before registering for any event.');
@@ -277,10 +290,14 @@ function Portal({ onClose }) {
                             ? <small className="gv-event-team">{team
                               ? `Team: ${team.teamName}${team.teamSize ? ` · ${team.members ?? 1}/${team.teamSize} joined` : ''}${team.role === 'leader' ? ' · created by you' : ''}`
                               : 'Registered individually'}</small>
-                            : rule && <small className="gv-event-team">{rule}</small>}
+                            : team?.status === 'pending'
+                              ? <small className="gv-event-team">Request sent to join team {team.teamName} · waiting for the team creator to accept</small>
+                              : rule && <small className="gv-event-team">{rule}</small>}
                         </span>
-                        {registered ? (
-                          <button disabled={changingEvent} onClick={() => updateEvent(event.id, true)}>Unregister</button>
+                        {registered || team?.status === 'pending' ? (
+                          <button disabled={changingEvent} onClick={() => updateEvent(event.id, true)}>
+                            {registered ? 'Unregister' : 'Cancel request'}
+                          </button>
                         ) : (
                           <div className="gv-event-join">
                             {teamsAllowed && (
@@ -313,12 +330,26 @@ function Portal({ onClose }) {
                             </button>
                           </div>
                         )}
+                        {registered && team && (team.memberNames?.length > 0 || team.requests?.length > 0) && (
+                          <div className="gv-team-panel">
+                            {team.memberNames?.length > 0 && <p>Members: {team.memberNames.join(', ')}</p>}
+                            {team.requests?.map(request => (
+                              <div className="gv-team-request" key={request.id}>
+                                <span><b>{request.name}</b> ({request.registrationId}{request.institute ? `, ${request.institute}` : ''}) wants to join</span>
+                                <span>
+                                  <button disabled={changingEvent} onClick={() => answerRequest(event.id, request.id, 'approve')}>Accept</button>
+                                  <button disabled={changingEvent} onClick={() => answerRequest(event.id, request.id, 'decline')}>Decline</button>
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </>;
                     })()}
                   </div>
                 ))}
                 {config.events.some(event => event.maxGroupSize > 1) && (
-                  <p className="gv-portal-muted">For a team entry, one member chooses "Create a team" and sets the team size. The other members choose "Join a team" and enter the same team name.</p>
+                  <p className="gv-portal-muted">For a team entry, one member chooses "Create a team" and sets the team size. The other members choose "Join a team" and enter the same team name, and the creator accepts their requests here.</p>
                 )}
                 {!config.events.length && !user.events?.length && <p>No events published yet.</p>}
               </article>
