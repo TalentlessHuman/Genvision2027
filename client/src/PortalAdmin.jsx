@@ -150,22 +150,26 @@ export default function PortalAdmin() {
           {tab === 'events' && <>
             <h3>Event registrations</h3>
             <p>Publish and edit events, including each event's max group size, in the website content editor.</p>
-            {cfg.events.map(({ id, name, maxGroupSize = 1 }) => {
+            {cfg.events.map(({ id, name, minGroupSize = 1, maxGroupSize = 1 }) => {
               const participants = rows.filter(row => row.events?.includes(id));
               const teamOf = person => person.eventTeams?.find(entry => entry.eventId === id);
               const teams = {};
               for (const person of participants) {
                 const team = teamOf(person);
-                if (team) (teams[team.teamKey] ||= { name: team.teamName, members: [] }).members.push(person);
+                if (!team) continue;
+                const entry = (teams[team.teamKey] ||= { name: team.teamName, size: 0, members: [] });
+                entry.size ||= team.teamSize || 0;
+                if (team.role === 'leader') entry.leader = person.name;
+                entry.members.push(person);
               }
               const solo = participants.filter(person => !teamOf(person));
               const personLine = person => <p key={person._id}>
                 <b>{person.name}</b> · {person.registrationId} · {person.email} · {person.phone} · {person.institute}
               </p>;
               return <details className="portal-admin-person" key={id}>
-                <summary>{name} ({participants.length}) · {maxGroupSize > 1 ? `teams up to ${maxGroupSize}` : 'individual only'}</summary>
+                <summary>{name} ({participants.length}) · {maxGroupSize <= 1 ? 'individual only' : minGroupSize > 1 ? `teams of ${Math.max(2, minGroupSize)}–${maxGroupSize}` : `individual or teams up to ${maxGroupSize}`}</summary>
                 {Object.entries(teams).map(([key, team]) => <div key={key}>
-                  <p><b>Team {team.name}</b> ({team.members.length}/{maxGroupSize})</p>
+                  <p><b>Team {team.name}</b> ({team.members.length}/{team.size || maxGroupSize}){team.leader ? ` · created by ${team.leader}` : ''}{team.size && team.members.length < team.size ? ' · incomplete' : ''}</p>
                   {team.members.map(personLine)}
                 </div>)}
                 {solo.length > 0 && Object.keys(teams).length > 0 && <p><b>Individual</b></p>}
