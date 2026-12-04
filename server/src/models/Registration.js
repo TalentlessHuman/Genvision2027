@@ -5,7 +5,7 @@ const schema = new mongoose.Schema({
   institute:{type:String,required:true,trim:true}, collegeCategory:{type:String,default:'other'}, instituteAddress:String,district:String,degree:String,branch:String,teamName:String, teamNameKey:{type:String,index:true},
   passwordHash:{type:String,required:true,select:false}, status:{type:String,default:'registered'}, paymentStatus:{type:String,enum:['unpaid','created','paid','failed'],default:'unpaid'},
   amount:{type:Number,default:409}, paymentMethod:{type:String,enum:['razorpay','cash']}, razorpayOrderId:String,razorpayPaymentId:String,razorpaySignature:String, lateRazorpayPayments:[String], replacedRazorpayOrders:[String],receiptNumber:String, paidAt:Date,
-  accommodationRequested:{type:Boolean,default:false}, accommodationStatus:{type:String,enum:['not_requested','pending','allotted','cancelled'],default:'not_requested'}, accommodationCollegeKey:String, accommodationLocation:String, accommodationCapacityReserved:{type:Boolean,default:false},
+  accommodationRequested:{type:Boolean,default:false}, accommodationStatus:{type:String,enum:['not_requested','pending','allotted','cancelled'],default:'not_requested'}, accommodationCollegeKey:String, accommodationLocation:String, accommodationCapacityReserved:{type:Boolean,default:false}, accommodationCapacityKeys:{type:[String],default:undefined},
   collegeIdFile:{type:Buffer,select:false}, collegeIdMime:String, accommodationConsent:Boolean,
   events:[String], eventTeams:[{_id:false,eventId:String,teamName:String,teamKey:String,teamSize:Number,role:String,status:String}], customAnswers:{type:mongoose.Schema.Types.Mixed,default:{}}, welcomeEmailSent:{type:Boolean,default:false}, emailDeliveryStatus:String
 },{timestamps:true});
