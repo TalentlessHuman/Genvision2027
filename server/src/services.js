@@ -125,7 +125,15 @@ export async function readPrivateDocument(doc) {
   const account = mediaAccounts().find(item => item.cloud_name === doc.cloud);
   if (!account) throw new Error('Document storage unavailable.');
   const url = cloudinary.url(doc.publicId, { ...account, secure: true, resource_type: 'raw', type: 'authenticated', sign_url: true });
-  const response = await fetch(url, { signal: AbortSignal.timeout(15000) });
-  if (!response.ok) throw new Error('Document download unavailable.');
+  let response = await fetch(url, { signal: AbortSignal.timeout(15000) }).catch(() => null);
+  // Cloudinary accounts block PDF and ZIP delivery through the CDN by default, so PDFs fail above.
+  // The signed API download endpoint is not subject to that setting.
+  if (!response?.ok) {
+    const apiUrl = cloudinary.utils.private_download_url(doc.publicId, '', {
+      ...account, resource_type: 'raw', type: 'authenticated', expires_at: Math.floor(Date.now() / 1000) + 300
+    });
+    response = await fetch(apiUrl, { signal: AbortSignal.timeout(20000) }).catch(() => null);
+  }
+  if (!response?.ok) throw new Error('Document download unavailable.');
   return Buffer.from(await response.arrayBuffer());
 }
