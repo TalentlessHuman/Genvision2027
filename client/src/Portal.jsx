@@ -13,6 +13,9 @@ function Portal({ onClose }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [changingEvent, setChangingEvent] = useState(false);
+  // Per-event choice of individual or team entry: { [eventId]: { mode, teamName } }
+  const [eventForms, setEventForms] = useState({});
+  const setEventForm = (eventId, patch) => setEventForms(forms => ({ ...forms, [eventId]: { ...forms[eventId], ...patch } }));
 
   useEffect(() => {
     api.get('/portal/config')
@@ -131,11 +134,15 @@ function Portal({ onClose }) {
     setChangingEvent(true);
     setError('');
     try {
-      const payload = { eventId };
+      const form = eventForms[eventId] || {};
       const response = unregister
-        ? await api.delete('/portal/events/register', { ...auth, data: payload })
-        : await api.post('/portal/events/register', payload, auth);
-      setUser(current => current ? { ...current, events: response.data.events } : current);
+        ? await api.delete('/portal/events/register', { ...auth, data: { eventId } })
+        : await api.post('/portal/events/register', {
+          eventId,
+          mode: form.mode === 'group' ? 'group' : 'individual',
+          teamName: form.mode === 'group' ? (form.teamName || '').trim() : ''
+        }, auth);
+      setUser(current => current ? { ...current, events: response.data.events, eventTeams: response.data.eventTeams || [] } : current);
     } catch (err) {
       setError(err.response?.data?.message || 'Could not update event registration.');
     } finally {
@@ -253,19 +260,48 @@ function Portal({ onClose }) {
                   .filter(id => Object.hasOwn(config.eventNames || {}, id) && !config.events.some(event => event.id === id))
                   .map(id => ({ id, name: config.eventNames?.[id] || id }))].map(event => (
                   <div className={`gv-portal-event${event.id === selectedEventId ? " gv-selected-event" : ""}`} key={event.id}>
-                    <span>{event.name}</span>
-                    {user.events?.includes(event.id) ? (
-                      <button disabled={changingEvent} onClick={() => updateEvent(event.id, true)}>Unregister</button>
-                    ) : (
-                      <button
-                        disabled={changingEvent}
-                        onClick={() => updateEvent(event.id, false)}
-                      >
-                        Register
-                      </button>
-                    )}
+                    {(() => {
+                      const registered = user.events?.includes(event.id);
+                      const team = user.eventTeams?.find(entry => entry.eventId === event.id);
+                      const form = eventForms[event.id] || {};
+                      const teamsAllowed = event.maxGroupSize > 1;
+                      return <>
+                        <span>
+                          {event.name}
+                          {registered
+                            ? <small className="gv-event-team">{team ? `Team: ${team.teamName}` : 'Registered individually'}</small>
+                            : teamsAllowed && <small className="gv-event-team">Individual or team of up to {event.maxGroupSize}</small>}
+                        </span>
+                        {registered ? (
+                          <button disabled={changingEvent} onClick={() => updateEvent(event.id, true)}>Unregister</button>
+                        ) : (
+                          <div className="gv-event-join">
+                            {teamsAllowed && (
+                              <select aria-label={`How to join ${event.name}`} value={form.mode || 'individual'}
+                                onChange={e => setEventForm(event.id, { mode: e.target.value })}>
+                                <option value="individual">Individual</option>
+                                <option value="group">As a team</option>
+                              </select>
+                            )}
+                            {teamsAllowed && form.mode === 'group' && (
+                              <input aria-label="Team name" maxLength={100} placeholder="Team name"
+                                value={form.teamName || ''} onChange={e => setEventForm(event.id, { teamName: e.target.value })} />
+                            )}
+                            <button
+                              disabled={changingEvent || (teamsAllowed && form.mode === 'group' && !(form.teamName || '').trim())}
+                              onClick={() => updateEvent(event.id, false)}
+                            >
+                              Register
+                            </button>
+                          </div>
+                        )}
+                      </>;
+                    })()}
                   </div>
                 ))}
+                {config.events.some(event => event.maxGroupSize > 1) && (
+                  <p className="gv-portal-muted">For a team entry, each member registers for the event from their own dashboard using the same team name.</p>
+                )}
                 {!config.events.length && !user.events?.length && <p>No events published yet.</p>}
               </article>
             </div>
