@@ -417,7 +417,7 @@ const initial = {
 
 
 const contentItemTemplates = {
-    'events.items': { name: '', category: '', desc: '', details: '', date: '', time: '', venue: '', duration: '', eligibility: '', capacity: '', maxGroupSize: 1, fee: '', img: '', img2: '', img3: '', img4: '', videoUrl: '', documentUrl: '', active: true, featured: true, questionnaire: [] },
+    'events.items': { name: '', category: '', desc: '', details: '', date: '', time: '', venue: '', duration: '', eligibility: '', capacity: '', minGroupSize: 1, maxGroupSize: 1, fee: '', img: '', img2: '', img3: '', img4: '', videoUrl: '', documentUrl: '', active: true, featured: true, questionnaire: [] },
     'team.items': { name: '', role: '', contact: '', bio: '', img: '' },
     'speakers.items': { name: '', role: '', contact: '', bio: '', img: '' },
     'gallery.items': { img: '', caption: '' },
@@ -3778,7 +3778,7 @@ function AdminEditor({
 
             const p = [...path, key];
 
-            const label = ({ img: 'Image', img2: 'Extra image 1', img3: 'Extra image 2', img4: 'Extra image 3', desc: 'Summary (tagline)', details: 'Description', videoUrl: 'Video', documentUrl: 'Brochure (PDF)', maxGroupSize: 'Max group size', sub: 'Subtitle', q: 'Question', a: 'Answer', items: 'Items' })[key] || key
+            const label = ({ img: 'Image', img2: 'Extra image 1', img3: 'Extra image 2', img4: 'Extra image 3', desc: 'Summary (tagline)', details: 'Description', videoUrl: 'Video', documentUrl: 'Brochure (PDF)', minGroupSize: 'Min group size', maxGroupSize: 'Max group size', sub: 'Subtitle', q: 'Question', a: 'Answer', items: 'Items' })[key] || key
                 .replace(/([A-Z])/g, ' $1')
                 .replace(/^./, s => s.toUpperCase());
 
@@ -3923,7 +3923,7 @@ function AdminEditor({
             }
 
 
-            if (key === 'maxGroupSize') {
+            if (key === 'maxGroupSize' || key === 'minGroupSize') {
 
                 return (
 
@@ -3942,7 +3942,9 @@ function AdminEditor({
                             onChange={e => update(p, Math.max(1, Math.min(20, Number.parseInt(e.target.value, 10) || 1)))}
                         />
 
-                        <small>1 = individual only. 2 or more lets participants enter as a team of up to this many members.</small>
+                        <small>{key === 'maxGroupSize'
+                            ? 'Largest team allowed. 1 = individual only.'
+                            : 'Smallest team allowed. 1 = participants may also register alone; 2 or more makes it a team-only event.'}</small>
 
                     </label>
 
