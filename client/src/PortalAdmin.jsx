@@ -2,6 +2,9 @@ import React, { useEffect, useState } from 'react';
 import api from './api';
 
 
+// Class 11 and Class 12 (school) students are not offered accommodation.
+const isSchoolStudent = r => /^(class|std\.?|grade)?\s*1[12](th)?$/i.test(String(r?.degree || '').trim());
+
 const accommodationLabel = row => row.accommodationStatus === 'pending' && row.paymentStatus !== 'paid'
   ? 'Pending — registration payment not completed'
   : row.accommodationStatus?.replace('_', ' ');
@@ -190,9 +193,10 @@ export default function PortalAdmin() {
               <b>{r.name}</b>
               <span>{r.institute} · {accommodationLabel(r)}</span>
               <span>{r.registrationId} · Payment: {r.paymentStatus}</span>
-              <button onClick={() => updateAccommodation(r, 'allotted')} disabled={r.paymentStatus !== 'paid'}>Allot hostel / room</button>
+              <button onClick={() => updateAccommodation(r, 'allotted')} disabled={r.paymentStatus !== 'paid' || isSchoolStudent(r)}>Allot hostel / room</button>
               <button onClick={() => updateAccommodation(r, 'cancelled')} disabled={!r.accommodationRequested}>Cancel</button>
-              <button onClick={() => updateAccommodation(r, 'pending')} disabled={!r.accommodationRequested || r.paymentStatus !== 'paid'}>Set pending</button>
+              <button onClick={() => updateAccommodation(r, 'pending')} disabled={!r.accommodationRequested || r.paymentStatus !== 'paid' || isSchoolStudent(r)}>Set pending</button>
+              {isSchoolStudent(r) && <small>Class 11 / 12 student — accommodation not available.</small>}
               {r.accommodationLocation && <small>{r.accommodationLocation}</small>}
               {r.paymentStatus !== 'paid' && <small>Confirm payment in Participants before allotting accommodation.</small>}
             </article>)}
