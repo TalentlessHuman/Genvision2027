@@ -42,14 +42,33 @@ const normalizeTeam = name => String(name || '').trim().replace(/\s+/g, ' ').toL
 const maxTeamMembers = 4;
 // Largest team allowed for an event (set per event in the website editor; 1 = individual only).
 const groupSize = value => Math.max(1, Math.min(20, Number.parseInt(value, 10) || 1));
-// Adds how many members have joined each of a participant's event teams so far.
-const teamProgress = user => Promise.all((user?.eventTeams || []).map(async entry => ({
-  eventId: entry.eventId, teamName: entry.teamName, teamSize: entry.teamSize, role: entry.role,
-  members: await Registration.countDocuments({
-    ...activeAccounts, events: entry.eventId,
-    eventTeams: { $elemMatch: { eventId: entry.eventId, teamKey: entry.teamKey } }
-  })
-})));
+// Accepted members of an event team. Join requests stay 'pending' until the team creator accepts them.
+const approvedTeam = (eventId, teamKey) => ({
+  ...activeAccounts, events: eventId,
+  eventTeams: { $elemMatch: { eventId, teamKey, status: { $ne: 'pending' } } }
+});
+// Adds team members (and, for whoever answers requests, pending join requests) to a participant's event teams.
+const teamProgress = user => Promise.all((user?.eventTeams || []).map(async entry => {
+  const pending = entry.status === 'pending';
+  const members = await Registration.find(approvedTeam(entry.eventId, entry.teamKey)).select('name eventTeams').lean();
+  const result = {
+    eventId: entry.eventId, teamName: entry.teamName, teamSize: entry.teamSize, role: entry.role,
+    status: pending ? 'pending' : 'approved', members: members.length, memberNames: members.map(member => member.name)
+  };
+  if (pending) return result;
+  // The creator answers join requests; if the creator has left the team, any remaining member can.
+  const leaderPresent = members.some(member => member.eventTeams?.some(team =>
+    team.eventId === entry.eventId && team.teamKey === entry.teamKey && team.role === 'leader'));
+  if (entry.role === 'leader' || !leaderPresent) {
+    const requests = await Registration.find({
+      ...activeAccounts, eventTeams: { $elemMatch: { eventId: entry.eventId, teamKey: entry.teamKey, status: 'pending' } }
+    }).select('name registrationId institute').lean();
+    result.requests = requests.map(person => ({
+      id: String(person._id), name: person.name, registrationId: person.registrationId, institute: person.institute
+    }));
+  }
+  return result;
+}));
 
 async function siteEvents(portalConfig, doc) {
   const c = portalConfig || await config();
@@ -444,7 +463,7 @@ router.post('/events/register', requireParticipant, async (req, res, next) => {
           const teamKey = normalizeTeam(teamName);
           const existing = await Registration.find({
             _id: { $ne: req.participantId }, ...activeAccounts, events: event.id,
-            eventTeams: { $elemMatch: { eventId: event.id, teamKey } }
+            eventTeams: { $elemMatch: { eventId: event.id, teamKey, status: { $ne: 'pending' } } }
           }).select('eventTeams').session(session).lean();
           const entries = existing.map(person => person.eventTeams.find(entry => entry.eventId === event.id && entry.teamKey === teamKey)).filter(Boolean);
           if (mode === 'create') {
@@ -456,21 +475,25 @@ router.post('/events/register', requireParticipant, async (req, res, next) => {
             if (!(size >= smallest && size <= event.maxGroupSize)) {
               return { status: 400, message: `Choose a team size between ${smallest} and ${event.maxGroupSize}.` };
             }
-            team = { eventId: event.id, teamName, teamKey, teamSize: size, role: 'leader' };
+            team = { eventId: event.id, teamName, teamKey, teamSize: size, role: 'leader', status: 'approved' };
           } else {
             if (!existing.length) {
               return { status: 404, message: `No team called "${teamName}" has been created for ${event.name} yet. Check the exact name with the member who created it.` };
             }
             const size = entries.map(entry => entry.teamSize).find(Boolean) || event.maxGroupSize;
             if (existing.length >= size) return { status: 409, message: `Team "${entries[0]?.teamName || teamName}" is already full (${size} members).` };
-            team = { eventId: event.id, teamName: entries[0]?.teamName || teamName, teamKey, teamSize: size, role: 'member' };
+            // A join is only a request: the participant is registered once the team creator accepts it.
+            team = { eventId: event.id, teamName: entries[0]?.teamName || teamName, teamKey, teamSize: size, role: 'member', status: 'pending' };
           }
         } else if (event.minGroupSize > 1) {
           return { status: 400, message: `${event.name} is a team event. Create a team or join one.` };
         }
         let user = await Registration.findOneAndUpdate(
           { _id: req.participantId, ...activeAccounts, paymentStatus: 'paid' },
-          { $addToSet: { events: event.id }, $pull: { eventTeams: { eventId: event.id } } }, { new: true, session }
+          team?.status === 'pending'
+            ? { $pull: { events: event.id, eventTeams: { eventId: event.id } } }
+            : { $addToSet: { events: event.id }, $pull: { eventTeams: { eventId: event.id } } },
+          { new: true, session }
         );
         if (user && team) user = await Registration.findByIdAndUpdate(user._id, { $push: { eventTeams: team } }, { new: true, session });
         return user
@@ -482,6 +505,57 @@ router.post('/events/register', requireParticipant, async (req, res, next) => {
     }
     if (result.status) return res.status(result.status).json({ message: result.message });
     res.json({ ...result, eventTeams: await teamProgress(result) });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// The team creator accepts or declines a pending join request.
+router.post('/events/team-requests', requireParticipant, async (req, res, next) => {
+  try {
+    const { eventId, participantId, action } = req.body || {};
+    if (typeof eventId !== 'string' || !/^[a-f0-9]{24}$/i.test(String(participantId)) || !['approve', 'decline'].includes(action)) {
+      return res.status(400).json({ message: 'Invalid join request.' });
+    }
+    const session = await Registration.startSession();
+    let result;
+    try {
+      result = await session.withTransaction(async () => {
+        // Same lock as event registration, so accepting can't overfill a team.
+        await SiteContent.updateOne({ key: 'main' }, { $inc: { eventRevision: 1 } }, { session, timestamps: false });
+        const me = await Registration.findOne({ _id: req.participantId, ...activeAccounts, events: eventId }).session(session);
+        const mine = me?.eventTeams?.find(entry => entry.eventId === eventId && entry.status !== 'pending');
+        if (!mine) return { status: 403, message: 'Only members of this team can answer its join requests.' };
+        if (mine.role !== 'leader') {
+          const leader = await Registration.exists({
+            ...activeAccounts, events: eventId,
+            eventTeams: { $elemMatch: { eventId, teamKey: mine.teamKey, role: 'leader', status: { $ne: 'pending' } } }
+          }).session(session);
+          if (leader) return { status: 403, message: 'Only the member who created the team can answer join requests.' };
+        }
+        const pendingFilter = { eventTeams: { $elemMatch: { eventId, teamKey: mine.teamKey, status: 'pending' } } };
+        const target = await Registration.findOne({ _id: participantId, ...activeAccounts, ...pendingFilter }).session(session);
+        if (!target) return { status: 404, message: 'This join request is no longer pending.' };
+        if (action === 'decline') {
+          await Registration.updateOne({ _id: target._id }, { $pull: { eventTeams: { eventId } } }, { session });
+          return { ok: true };
+        }
+        if (target.paymentStatus !== 'paid') return { status: 409, message: `${target.name} has not completed payment yet.` };
+        const size = mine.teamSize || 20;
+        const count = await Registration.countDocuments(approvedTeam(eventId, mine.teamKey)).session(session);
+        if (count >= size) return { status: 409, message: `Your team is already full (${size} members).` };
+        await Registration.updateOne(
+          { _id: target._id, ...pendingFilter },
+          { $set: { 'eventTeams.$.status': 'approved' }, $addToSet: { events: eventId } }, { session }
+        );
+        return { ok: true };
+      });
+    } finally {
+      await session.endSession();
+    }
+    if (result.status) return res.status(result.status).json({ message: result.message });
+    const me = await Registration.findById(req.participantId);
+    res.json({ events: me.events, eventTeams: await teamProgress(me) });
   } catch (error) {
     next(error);
   }
