@@ -292,13 +292,12 @@ function Portal({ onClose }) {
                           <option value="yes">Yes</option><option value="no">No</option>
                         </select>
                       </label>
-                      <p className="gv-portal-muted">
-                        Accommodation availability: {config.overallRemaining} overall · {
-                          user.collegeCategory === 'other'
-                            ? config.otherRemaining
-                            : (config.colleges.find(college => college.name === user.institute)?.remaining ?? 'Check with admin')
-                        } in your category.
-                      </p>
+                      {(() => {
+                        const g = String(user.gender || '').trim().toLowerCase();
+                        const left = config.genderRemaining?.[g];
+                        if (left === undefined) return <p className="gv-portal-muted">Rooms are limited and allotted by the organisers.</p>;
+                        return <p className="gv-portal-muted">{left > 0 ? `${left} ${g} ${left === 1 ? 'room' : 'rooms'} left.` : `Accommodation for ${g} participants is full.`}</p>;
+                      })()}
                       </>}
                       <label>College ID Card
                         <input name="collegeId" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" required />
@@ -316,10 +315,15 @@ function Portal({ onClose }) {
                   <b>Not available</b>
                   <p>Accommodation is not available for Class 11 and Class 12 students.</p>
                 </> : <>
+                {user.accommodationStatus === 'cancelled' ? <>
+                  <b>Accommodation is full</b>
+                  <p>Sorry, all rooms are taken, so we couldn't offer you accommodation.</p>
+                </> : <>
                 <b>{user.accommodationRequested && user.accommodationStatus === 'pending' && user.paymentStatus !== 'paid'
                   ? 'Pending — registration payment not completed'
                   : user.accommodationStatus?.replace('_', ' ')}</b>
                 <p>{user.accommodationLocation || ''}</p>
+                </>}
                 </>}
               </article>
 
