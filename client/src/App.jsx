@@ -567,6 +567,11 @@ function useWhiteEmblem(src) {
     return url;
 }
 
+// Team hierarchy: roles start with "Overall Coordinator", "Manager" or "Coordinator", optionally followed by " · <team>".
+const teamRank = role => /^\s*(overall|oc\b)/i.test(role || '') ? 0 : /^\s*manager/i.test(role || '') ? 1 : /^\s*coordinator/i.test(role || '') ? 2 : 3;
+const teamOf = role => String(role || '').split(' · ').slice(1).join(' · ');
+const initials = name => String(name || '').trim().split(/\s+/).slice(0, 2).map(part => part[0]?.toUpperCase() || '').join('');
+
 function App() {
 
     const [data, setData] = useState(() => editableContent({}));
@@ -593,6 +598,12 @@ setAnnouncements(res.data);
     const [page, setPage] = useState(pageFromPath);
     const [eventSlugState, setEventSlugState] = useState(currentEventSlug);
     const footerEmblem = useWhiteEmblem('/genvision-logo.png');
+    const teamLevels = useMemo(() => {
+        const people = (data?.team?.items || []).filter(person => person.name && person.name !== 'Name');
+        const byTeam = (a, b) => teamOf(a.role).localeCompare(teamOf(b.role)) || a.name.localeCompare(b.name);
+        return [['Overall Coordinators', 0], ['Managers', 1], ['Coordinators', 2], ['Team', 3]]
+            .map(([title, rank]) => ({ title, people: people.filter(person => teamRank(person.role) === rank).sort(byTeam) }));
+    }, [data?.team?.items]);
     const [heroOut, setHeroOut] = useState(false);
 
     useEffect(() => {
@@ -1427,51 +1438,39 @@ setAnnouncements(res.data);
                         {pageHeader('team')}
 
                         {!(data.team.items || []).length && <p className="gv-coming-soon">Our coordinators will be announced soon. Stay tuned!</p>}
-                        <div className="grid people-grid">
-
-                            {(data.team.items || []).map((e, i) => (
-
-                                <article
-                                    className={`person-card c${i % 4} interactive-card`}
-                                    key={i}
-                                    role="button"
-                                    tabIndex={0}
-                                    onClick={() => setActiveCard({
-                                        kind: 'Team member',
-                                        item: e
-                                    })}
-                                    onKeyDown={ev => {
-                                        if (ev.key === 'Enter' || ev.key === ' ') {
-                                            ev.preventDefault();
-
-                                            setActiveCard({
-                                                kind: 'Team member',
-                                                item: e
-                                            });
-                                        }
-                                    }}
-                                >
-
-                                    <Image
-                                        src={e.img}
-                                        className="avatar"
-                                    />
-
-                                    <h3>{e.name}</h3>
-
-                                    <b>{e.role}</b>
-
-                                    <p>{e.contact || ''}</p>
-
-                                    <span className="card-open-hint">
-                                        {data.navigation.profile} ↗
-                                    </span>
-
-                                </article>
-
-                            ))}
-
-                        </div>
+                        {/* Hierarchy: Overall Coordinators, then Managers, then Coordinators (by the start of each role). */}
+                        {teamLevels.map(({ title, people }) => people.length > 0 && (
+                            <div className="gv-team-group" key={title}>
+                                <h2 className="gv-team-group-title">{title} <span>{people.length}</span></h2>
+                                <div className="grid people-grid">
+                                    {people.map((e, i) => (
+                                        <article
+                                            className={`person-card c${i % 4} interactive-card`}
+                                            key={`${e.name}-${i}`}
+                                            role="button"
+                                            tabIndex={0}
+                                            onClick={() => setActiveCard({ kind: 'Team member', item: e })}
+                                            onKeyDown={ev => {
+                                                if (ev.key === 'Enter' || ev.key === ' ') {
+                                                    ev.preventDefault();
+                                                    setActiveCard({ kind: 'Team member', item: e });
+                                                }
+                                            }}
+                                        >
+                                            {e.img
+                                                ? <Image src={e.img} className="avatar" />
+                                                : <span className="avatar gv-avatar-initials" aria-hidden="true">{initials(e.name)}</span>}
+                                            <h3>{e.name}</h3>
+                                            <b>{teamOf(e.role) || e.role}</b>
+                                            <p>{e.contact || ''}</p>
+                                            <span className="card-open-hint">
+                                                {data.navigation.profile} ↗
+                                            </span>
+                                        </article>
+                                    ))}
+                                </div>
+                            </div>
+                        ))}
 
                     </section>
 
@@ -1635,7 +1634,7 @@ setAnnouncements(res.data);
                         [data.contact.link1, Globe, data.contact.link1Label || 'Link'],
                         [data.contact.link2, Globe, data.contact.link2Label || 'Website']
                     ].filter(([href], i, all) => href && all.findIndex(([h]) => h === href) === i);
-                    const people = (data.team.items || []).filter(p => p.name && p.name !== 'Name');
+                    const people = (data.team.items || []).filter(p => p.name && p.name !== 'Name' && teamRank(p.role) === 0);
                     return (
                         <section className="page-section gv-contact-page">
 
@@ -1691,7 +1690,7 @@ setAnnouncements(res.data);
 
                             {people.length > 0 && (
                                 <div className="gv-contact-people">
-                                    <h2>Coordinators</h2>
+                                    <h2>Overall Coordinators</h2>
                                     <div className="gv-contact-people-grid">
                                         {people.map((p, i) => (
                                             <div className="gv-contact-person" key={i}>
