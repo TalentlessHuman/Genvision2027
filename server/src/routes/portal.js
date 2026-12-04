@@ -42,6 +42,35 @@ const normalizeTeam = name => String(name || '').trim().replace(/\s+/g, ' ').toL
 const maxTeamMembers = 4;
 // Largest team allowed for an event (set per event in the website editor; 1 = individual only).
 const groupSize = value => Math.max(1, Math.min(20, Number.parseInt(value, 10) || 1));
+// ---- Event eligibility (from each event's "Eligibility" text in the website editor) ----
+// Level of study from the degree a participant gave at sign-up.
+const studyLevel = degree => {
+  const d = String(degree || '').toLowerCase().replace(/\./g, '').replace(/\s+/g, ' ').trim();
+  if (!d) return 'unknown';
+  if (/^(class|std|grade)? ?(9|10|11|12)(th)?\b/.test(d) || /\b(school|hsc|ssc|puc)\b/.test(d)) return 'school';
+  if (/\b(phd|ph d|doctorate|post ?doc)\b/.test(d)) return 'phd';
+  if (/^(mbbs|bds|bams|bhms)\b/.test(d)) return 'bachelors';
+  if (/^(m ?(sc|tech|e|a|com|pharm|s|ba|ca|des|arch|phil|d|stat|ed)|master|pg\b|post ?grad|integrated|dual)/.test(d)) return 'masters';
+  if (/^(b ?(sc|tech|e|a|com|pharm|s|ba|ca|des|arch|stat|ed|voc)|bachelor|ug\b|under ?grad)/.test(d)) return 'bachelors';
+  return 'unknown';
+};
+// Levels allowed by an event's eligibility text; null means open to everyone.
+const eligibleLevels = text => {
+  const t = String(text || '').toLowerCase();
+  if (!t.trim() || /\b(all|open|anyone|everyone|no restriction)\b/.test(t)) return null;
+  const levels = [];
+  if (/bachelor|under ?grad|\bug\b/.test(t)) levels.push('bachelors');
+  if (/master|post ?grad|\bpg\b/.test(t)) levels.push('masters');
+  if (/ph\.? ?d|doctoral|research scholar/.test(t)) levels.push('phd');
+  if (/school|class (11|12)|1[12]th/.test(t)) levels.push('school');
+  return levels.length ? levels : null;
+};
+const isEligible = (eligibility, degree) => {
+  const levels = eligibleLevels(eligibility);
+  return !levels || levels.includes(studyLevel(degree));
+};
+const notEligibleMessage = (event, degree) =>
+  `${event.name} is open to ${event.eligibility} students only. Your registration lists "${degree || 'no degree'}". If that is wrong, contact the organisers.`;
 // Accepted members of an event team. Join requests stay 'pending' until the team creator accepts them.
 const approvedTeam = (eventId, teamKey) => ({
   ...activeAccounts, events: eventId,
@@ -77,7 +106,7 @@ async function siteEvents(portalConfig, doc) {
   const events = new Map();
   const previousNames = doc?.content?.events?.retired || {};
   for (const event of c.events) {
-    events.set(event.name, { id: event.name, name: event.name, active: event.active, minGroupSize: 1, maxGroupSize: 1 });
+    events.set(event.name, { id: event.name, name: event.name, active: event.active, minGroupSize: 1, maxGroupSize: 1, eligibility: '' });
   }
   for (const [id, name] of Object.entries(previousNames)) {
     events.delete(id);
@@ -90,7 +119,8 @@ async function siteEvents(portalConfig, doc) {
       id, name: event.name,
       active: event.active !== false,
       minGroupSize: Math.min(groupSize(event.minGroupSize), groupSize(event.maxGroupSize)),
-      maxGroupSize: groupSize(event.maxGroupSize)
+      maxGroupSize: groupSize(event.maxGroupSize),
+      eligibility: String(event.eligibility || '').trim()
     });
   }
   return [...events.values()];
@@ -452,6 +482,8 @@ router.post('/events/register', requireParticipant, async (req, res, next) => {
         const c = await PortalConfig.findOne({ key: 'main' }).session(session);
         const event = (await siteEvents(c, website)).find(e => e.active && (e.id === req.body?.eventId || e.name === req.body?.eventName));
         if (!event) return { status: 400, message: 'This event is not open for registration right now.' };
+        const applicant = await Registration.findOne({ _id: req.participantId, ...activeAccounts }).select('degree').session(session).lean();
+        if (!isEligible(event.eligibility, applicant?.degree)) return { status: 403, message: notEligibleMessage(event, applicant?.degree) };
         // Team entries: one member creates the team and chooses its size; the others join it by name.
         // Team names are unique per event, so two groups can never be merged by picking the same name.
         let team = null;
@@ -521,7 +553,8 @@ router.post('/events/team-requests', requireParticipant, async (req, res, next) 
     try {
       result = await session.withTransaction(async () => {
         // Same lock as event registration, so accepting can't overfill a team.
-        await SiteContent.updateOne({ key: 'main' }, { $inc: { eventRevision: 1 } }, { session, timestamps: false });
+        const website = await SiteContent.findOneAndUpdate({ key: 'main' }, { $inc: { eventRevision: 1 } }, { session, timestamps: false }).lean();
+        const event = (await siteEvents(null, website)).find(e => e.id === eventId);
         const me = await Registration.findOne({ _id: req.participantId, ...activeAccounts, events: eventId }).session(session);
         const mine = me?.eventTeams?.find(entry => entry.eventId === eventId && entry.status !== 'pending');
         if (!mine) return { status: 403, message: 'Only members of this team can answer its join requests.' };
@@ -538,6 +571,9 @@ router.post('/events/team-requests', requireParticipant, async (req, res, next) 
         if (action === 'decline') {
           await Registration.updateOne({ _id: target._id }, { $pull: { eventTeams: { eventId } } }, { session });
           return { ok: true };
+        }
+        if (event && !isEligible(event.eligibility, target.degree)) {
+          return { status: 409, message: `${target.name} is not eligible for ${event.name} (open to ${event.eligibility} students only).` };
         }
         if (target.paymentStatus !== 'paid') return { status: 409, message: `${target.name} has not completed payment yet.` };
         const size = mine.teamSize || 20;
