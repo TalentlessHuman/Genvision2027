@@ -708,15 +708,19 @@ router.get('/external/participants', requireBridge, async (_req, res, next) => {
   try {
     const [rows, events] = await Promise.all([
       Registration.find(activeAccounts)
-        .select('registrationId name email phone whatsapp gender institute degree branch teamName teamNameKey customAnswers.participationType createdAt events eventTeams paymentStatus')
+        .select('registrationId name email phone whatsapp gender institute degree branch teamName teamNameKey customAnswers.participationType createdAt events eventTeams paymentStatus accommodationRequested accommodationStatus accommodationLocation collegeIdMime')
         .sort({ createdAt: -1 }).lean(),
       siteEvents()
     ]);
+    const [settings, overallCounter] = await Promise.all([config(), CapacityCounter.findOne({ key: 'overall' }).lean()]);
     res.json({
       events: Object.fromEntries(events.map(event => [event.id, event.name])),
       eventRules: Object.fromEntries(events.map(event => [event.id, { min: event.minGroupSize, max: event.maxGroupSize, active: event.active }])),
+      accommodationCapacity: { cap: overallCounter?.cap ?? settings.overallAccommodationCap ?? 0, reserved: overallCounter?.reserved || 0 },
       participants: rows.map(row => ({
         _id: row._id, registrationId: row.registrationId, paymentStatus: row.paymentStatus,
+        accommodation: { requested: !!row.accommodationRequested, status: row.accommodationStatus || 'not_requested', location: row.accommodationLocation || '' },
+        collegeId: row.collegeIdMime ? { type: row.collegeIdMime } : null,
         eventTeams: (row.eventTeams || []).map(({ eventId, teamName, teamKey, teamSize, role, status }) => ({ eventId, teamName, teamKey, teamSize, role, status })),
         fullName: row.name, email: row.email, mobile: row.phone, whatsapp: row.whatsapp,
         gender: row.gender, college: row.institute, degree: row.degree, branch: row.branch,
@@ -730,19 +734,25 @@ router.get('/external/participants', requireBridge, async (_req, res, next) => {
   }
 });
 
-router.get('/admin/participants/:id/college-id', requireAdmin, async (req, res, next) => {
+const sendCollegeId = async (req, res, next) => {
   try {
     const user = await Registration.findOne({ _id: req.params.id, ...activeAccounts }).select('+collegeIdFile');
     if (!user?.collegeIdDoc?.publicId && !user?.collegeIdFile) return res.status(404).json({ message: 'College ID Card not found.' });
     const extension = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }[user.collegeIdMime];
     res.set('Cache-Control', 'no-store');
     const bytes = user.collegeIdFile || await readPrivateDocument(user.collegeIdDoc);
-    res.attachment(`college-id.${extension}`).type(user.collegeIdMime).send(bytes);
+    const name = `college-id-${String(user.registrationId || 'participant').replace(/[^\w-]/g, '')}.${extension}`;
+    if (req.query.inline === '1') res.set('Content-Disposition', `inline; filename="${name}"`); else res.attachment(name);
+    res.type(user.collegeIdMime).send(bytes);
   } catch (error) {
     next(error);
   }
-});
-router.patch('/admin/participants/:id/accommodation',requireAdmin,async(req,res)=>{const {status,location}=req.body||{};if(!['pending','allotted','cancelled'].includes(status))return res.status(400).json({message:'Invalid accommodation status.'});const r=await Registration.findOne({ _id: req.params.id, ...activeAccounts });if(!r)return res.status(404).json({message:'Participant not found.'});if(['pending','allotted'].includes(status)&&isSchoolStudent(r))return res.status(400).json({message:schoolAccommodationMessage});if(['pending','allotted'].includes(status)&&r.paymentStatus!=='paid')return res.status(403).json({message:'Confirm payment before assigning accommodation.'});if(!r.accommodationRequested&&status!=='allotted')return res.status(400).json({message:'Participant did not request accommodation.'});if(status==='allotted'&&!String(location||'').trim())return res.status(400).json({message:'Enter hostel name and room number.'});const wasActive=['pending','allotted'].includes(r.accommodationStatus);const willActive=['pending','allotted'].includes(status);if(wasActive&&!willActive&&r.accommodationCapacityReserved){const key=r.accommodationCollegeKey==='other'?'other':`college:${r.accommodationCollegeKey}`;await Promise.all([CapacityCounter.updateOne({key:'overall',reserved:{$gt:0}},{$inc:{reserved:-1}}),CapacityCounter.updateOne({key,reserved:{$gt:0}},{$inc:{reserved:-1}})]);r.accommodationCapacityReserved=false;}if(status==='allotted'&&!r.accommodationCapacityReserved){const key=r.accommodationCollegeKey==='other'?'other':`college:${r.accommodationCollegeKey}`;const [overall,local]=await Promise.all([CapacityCounter.findOneAndUpdate({key:'overall',$expr:{$lt:['$reserved','$cap']}},{$inc:{reserved:1}},{new:true}),CapacityCounter.findOneAndUpdate({key,$expr:{$lt:['$reserved','$cap']}},{$inc:{reserved:1}},{new:true})]);if(!overall||!local){if(overall)await CapacityCounter.updateOne({key:'overall'},{$inc:{reserved:-1}});if(local)await CapacityCounter.updateOne({key},{$inc:{reserved:-1}});return res.status(409).json({message:'No accommodation capacity is currently available for this category.'});}r.accommodationCapacityReserved=true;}if(status==='allotted')r.accommodationRequested=true;r.accommodationStatus=status;r.accommodationLocation=status==='allotted'?String(location).trim():'';await r.save();res.json({message:'Accommodation updated.'});});
+};
+router.get('/admin/participants/:id/college-id', requireAdmin, sendCollegeId);
+router.get('/external/participants/:id/college-id', requireBridge, sendCollegeId);
+const updateAccommodation = async(req,res)=>{const {status,location}=req.body||{};if(!['pending','allotted','cancelled'].includes(status))return res.status(400).json({message:'Invalid accommodation status.'});const r=await Registration.findOne({ _id: req.params.id, ...activeAccounts });if(!r)return res.status(404).json({message:'Participant not found.'});if(['pending','allotted'].includes(status)&&isSchoolStudent(r))return res.status(400).json({message:schoolAccommodationMessage});if(['pending','allotted'].includes(status)&&r.paymentStatus!=='paid')return res.status(403).json({message:'Confirm payment before assigning accommodation.'});if(!r.accommodationRequested&&status!=='allotted')return res.status(400).json({message:'Participant did not request accommodation.'});if(status==='allotted'&&!String(location||'').trim())return res.status(400).json({message:'Enter hostel name and room number.'});const wasActive=['pending','allotted'].includes(r.accommodationStatus);const willActive=['pending','allotted'].includes(status);if(wasActive&&!willActive&&r.accommodationCapacityReserved){const key=r.accommodationCollegeKey==='other'?'other':`college:${r.accommodationCollegeKey}`;await Promise.all([CapacityCounter.updateOne({key:'overall',reserved:{$gt:0}},{$inc:{reserved:-1}}),CapacityCounter.updateOne({key,reserved:{$gt:0}},{$inc:{reserved:-1}})]);r.accommodationCapacityReserved=false;}if(status==='allotted'&&!r.accommodationCapacityReserved){const key=r.accommodationCollegeKey==='other'?'other':`college:${r.accommodationCollegeKey}`;const [overall,local]=await Promise.all([CapacityCounter.findOneAndUpdate({key:'overall',$expr:{$lt:['$reserved','$cap']}},{$inc:{reserved:1}},{new:true}),CapacityCounter.findOneAndUpdate({key,$expr:{$lt:['$reserved','$cap']}},{$inc:{reserved:1}},{new:true})]);if(!overall||!local){if(overall)await CapacityCounter.updateOne({key:'overall'},{$inc:{reserved:-1}});if(local)await CapacityCounter.updateOne({key},{$inc:{reserved:-1}});return res.status(409).json({message:'No accommodation capacity is currently available for this category.'});}r.accommodationCapacityReserved=true;}if(status==='allotted')r.accommodationRequested=true;r.accommodationStatus=status;r.accommodationLocation=status==='allotted'?String(location).trim().slice(0,160):'';await r.save();res.json({message:'Accommodation updated.',accommodation:{requested:r.accommodationRequested,status:r.accommodationStatus,location:r.accommodationLocation||''}});};
+router.patch('/admin/participants/:id/accommodation',requireAdmin,updateAccommodation);
+router.patch('/external/participants/:id/accommodation',requireBridge,updateAccommodation);
 router.post('/admin/participants/:id/resend-welcome',requireAdmin,async(req,res)=>{const r=await Registration.findOne({ _id: req.params.id, ...activeAccounts }).select('+passwordHash');if(!r)return res.status(404).json({message:'Participant not found.'});return res.status(400).json({message:'For security, passwords cannot be retrieved or resent. Use the password reset workflow.'});});
 router.post('/admin/broadcast',requireAdmin,async(req,res)=>{const {subject,html}=req.body||{};if(!subject||!html)return res.status(400).json({message:'Subject and message are required.'});const rows=await Registration.find(activeAccounts,'email name').lean();let sent=0,failed=0;for(let i=0;i<rows.length;i+=20){const batch=rows.slice(i,i+20);const outcomes=await Promise.allSettled(batch.map(p=>sendMail({to:p.email,subject,html:`<p>Dear ${p.name},</p>${html}<p>Genvision 2027 Team</p>`})));sent+=outcomes.filter(x=>x.status==='fulfilled').length;failed+=outcomes.filter(x=>x.status==='rejected').length;}res.json({total:rows.length,sent,failed});});
 export default router;
