@@ -603,7 +603,7 @@ setAnnouncements(res.data);
     const footerEmblem = useWhiteEmblem('/genvision-logo.png');
     const teamLevels = useMemo(() => {
         const people = (data?.team?.items || []).filter(person => person.name && person.name !== 'Name');
-        const byTeam = (a, b) => teamOf(a.role).localeCompare(teamOf(b.role)) || a.name.localeCompare(b.name);
+        const byTeam = (a, b) => b.name.trim().localeCompare(a.name.trim(), undefined, { sensitivity: 'base' });
         return [['Overall Coordinators', 0], ['Managers', 1], ['Coordinators', 2], ['Team', 3]]
             .map(([title, rank]) => ({ title, people: people.filter(person => teamRank(person.role) === rank).sort(byTeam) }));
     }, [data?.team?.items]);
@@ -1627,7 +1627,7 @@ setAnnouncements(res.data);
                         [data.contact.link1, Globe, data.contact.link1Label || 'Link'],
                         [data.contact.link2, Globe, data.contact.link2Label || 'Website']
                     ].filter(([href], i, all) => href && all.findIndex(([h]) => h === href) === i);
-                    const people = (data.team.items || []).filter(p => p.name && p.name !== 'Name' && teamRank(p.role) === 0);
+                    const people = (data.team.items || []).filter(p => p.name && p.name !== 'Name' && teamRank(p.role) === 0).sort((a, b) => b.name.trim().localeCompare(a.name.trim(), undefined, { sensitivity: 'base' }));
                     return (
                         <section className="page-section gv-contact-page">
 
