@@ -42,6 +42,14 @@ const normalizeTeam = name => String(name || '').trim().replace(/\s+/g, ' ').toL
 const maxTeamMembers = 4;
 // Largest team allowed for an event (set per event in the website editor; 1 = individual only).
 const groupSize = value => Math.max(1, Math.min(20, Number.parseInt(value, 10) || 1));
+// Adds how many members have joined each of a participant's event teams so far.
+const teamProgress = user => Promise.all((user?.eventTeams || []).map(async entry => ({
+  eventId: entry.eventId, teamName: entry.teamName, teamSize: entry.teamSize, role: entry.role,
+  members: await Registration.countDocuments({
+    ...activeAccounts, events: entry.eventId,
+    eventTeams: { $elemMatch: { eventId: entry.eventId, teamKey: entry.teamKey } }
+  })
+})));
 
 async function siteEvents(portalConfig, doc) {
   const c = portalConfig || await config();
@@ -50,7 +58,7 @@ async function siteEvents(portalConfig, doc) {
   const events = new Map();
   const previousNames = doc?.content?.events?.retired || {};
   for (const event of c.events) {
-    events.set(event.name, { id: event.name, name: event.name, active: event.active, maxGroupSize: 1 });
+    events.set(event.name, { id: event.name, name: event.name, active: event.active, minGroupSize: 1, maxGroupSize: 1 });
   }
   for (const [id, name] of Object.entries(previousNames)) {
     events.delete(id);
@@ -62,6 +70,7 @@ async function siteEvents(portalConfig, doc) {
     events.set(id, {
       id, name: event.name,
       active: event.active !== false,
+      minGroupSize: Math.min(groupSize(event.minGroupSize), groupSize(event.maxGroupSize)),
       maxGroupSize: groupSize(event.maxGroupSize)
     });
   }
@@ -218,7 +227,7 @@ router.post('/external/register', requireBridge, async (req, res) => {
   }
 });
 router.post('/login',async(req,res)=>{const id=String(req.body?.loginId||'').trim().toUpperCase(),password=String(req.body?.password||'');const r=await Registration.findOne({registrationId:id}).select('+passwordHash');if(!r||!await bcrypt.compare(password,r.passwordHash))return res.status(401).json({message:'Invalid login ID or password.'});res.json({token:participantToken(r),user:publicUser(r)});});
-router.get('/me',requireParticipant,async(req,res)=>{const r=await Registration.findById(req.participantId);if(!r)return res.status(404).json({message:'Account not found.'});res.json({user:publicUser(r)});});
+router.get('/me',requireParticipant,async(req,res)=>{const r=await Registration.findById(req.participantId);if(!r)return res.status(404).json({message:'Account not found.'});res.json({user:{...publicUser(r),eventTeams:await teamProgress(r)}});});
 router.post('/password',requireParticipant,async(req,res)=>{const {currentPassword,newPassword}=req.body||{};if(!newPassword||newPassword.length<10)return res.status(400).json({message:'New password must contain at least 10 characters.'});const r=await Registration.findById(req.participantId).select('+passwordHash');if(!await bcrypt.compare(currentPassword||'',r.passwordHash))return res.status(401).json({message:'Current password is incorrect.'});r.passwordHash=await bcrypt.hash(newPassword,12);await r.save();res.json({message:'Password updated.'});});
 const accommodationCounterKey = user => user.accommodationCollegeKey === 'other' ? 'other' : `college:${user.accommodationCollegeKey}`;
 const maxCollegeIdBytes = 2 * 1024 * 1024;
@@ -424,20 +433,40 @@ router.post('/events/register', requireParticipant, async (req, res, next) => {
         const c = await PortalConfig.findOne({ key: 'main' }).session(session);
         const event = (await siteEvents(c, website)).find(e => e.active && (e.id === req.body?.eventId || e.name === req.body?.eventName));
         if (!event) return { status: 400, message: 'Select an active event.' };
-        // Team entry: teammates register separately for the event using the same team name.
+        // Team entries: one member creates the team and chooses its size; the others join it by name.
+        // Team names are unique per event, so two groups can never be merged by picking the same name.
         let team = null;
-        if (req.body?.mode === 'group') {
+        const mode = req.body?.mode;
+        if (mode === 'create' || mode === 'join') {
           if (event.maxGroupSize < 2) return { status: 400, message: `${event.name} is for individual participants only.` };
           const teamName = String(req.body?.teamName || '').trim().replace(/\s+/g, ' ');
           if (!teamName || teamName.length > 100) return { status: 400, message: 'Enter a team name of up to 100 characters.' };
-          team = { eventId: event.id, teamName, teamKey: normalizeTeam(teamName) };
-          const members = await Registration.countDocuments({
+          const teamKey = normalizeTeam(teamName);
+          const existing = await Registration.find({
             _id: { $ne: req.participantId }, ...activeAccounts, events: event.id,
-            eventTeams: { $elemMatch: { eventId: event.id, teamKey: team.teamKey } }
-          }).session(session);
-          if (members >= event.maxGroupSize) {
-            return { status: 409, message: `Team "${teamName}" is full. ${event.name} allows up to ${event.maxGroupSize} members per team.` };
+            eventTeams: { $elemMatch: { eventId: event.id, teamKey } }
+          }).select('eventTeams').session(session).lean();
+          const entries = existing.map(person => person.eventTeams.find(entry => entry.eventId === event.id && entry.teamKey === teamKey)).filter(Boolean);
+          if (mode === 'create') {
+            if (existing.length) {
+              return { status: 409, message: `A team called "${teamName}" already exists for ${event.name}. Choose a different name, or pick "Join a team" if it is your team.` };
+            }
+            const smallest = Math.max(2, event.minGroupSize);
+            const size = Number.parseInt(req.body?.teamSize, 10);
+            if (!(size >= smallest && size <= event.maxGroupSize)) {
+              return { status: 400, message: `Choose a team size between ${smallest} and ${event.maxGroupSize}.` };
+            }
+            team = { eventId: event.id, teamName, teamKey, teamSize: size, role: 'leader' };
+          } else {
+            if (!existing.length) {
+              return { status: 404, message: `No team called "${teamName}" has been created for ${event.name} yet. Check the exact name with the member who created it.` };
+            }
+            const size = entries.map(entry => entry.teamSize).find(Boolean) || event.maxGroupSize;
+            if (existing.length >= size) return { status: 409, message: `Team "${entries[0]?.teamName || teamName}" is already full (${size} members).` };
+            team = { eventId: event.id, teamName: entries[0]?.teamName || teamName, teamKey, teamSize: size, role: 'member' };
           }
+        } else if (event.minGroupSize > 1) {
+          return { status: 400, message: `${event.name} is a team event. Create a team or join one.` };
         }
         let user = await Registration.findOneAndUpdate(
           { _id: req.participantId, ...activeAccounts, paymentStatus: 'paid' },
@@ -452,7 +481,7 @@ router.post('/events/register', requireParticipant, async (req, res, next) => {
       await session.endSession();
     }
     if (result.status) return res.status(result.status).json({ message: result.message });
-    res.json(result);
+    res.json({ ...result, eventTeams: await teamProgress(result) });
   } catch (error) {
     next(error);
   }
@@ -466,7 +495,7 @@ router.delete('/events/register', requireParticipant, async (req, res, next) => 
       { _id: req.participantId, ...activeAccounts }, { $pull: { events: eventId, eventTeams: { eventId } } }, { new: true }
     );
     if (!user) return res.status(404).json({ message: 'Participant account not found.' });
-    res.json({ events: user.events, eventTeams: user.eventTeams || [] });
+    res.json({ events: user.events, eventTeams: await teamProgress(user) });
   } catch (error) {
     next(error);
   }
