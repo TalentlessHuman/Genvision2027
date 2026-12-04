@@ -149,14 +149,27 @@ export default function PortalAdmin() {
 
           {tab === 'events' && <>
             <h3>Event registrations</h3>
-            <p>Publish and edit events in the website content editor.</p>
-            {cfg.events.map(({ id, name }) => {
+            <p>Publish and edit events, including each event's max group size, in the website content editor.</p>
+            {cfg.events.map(({ id, name, maxGroupSize = 1 }) => {
               const participants = rows.filter(row => row.events?.includes(id));
+              const teamOf = person => person.eventTeams?.find(entry => entry.eventId === id);
+              const teams = {};
+              for (const person of participants) {
+                const team = teamOf(person);
+                if (team) (teams[team.teamKey] ||= { name: team.teamName, members: [] }).members.push(person);
+              }
+              const solo = participants.filter(person => !teamOf(person));
+              const personLine = person => <p key={person._id}>
+                <b>{person.name}</b> · {person.registrationId} · {person.email} · {person.phone} · {person.institute}
+              </p>;
               return <details className="portal-admin-person" key={id}>
-                <summary>{name} ({participants.length})</summary>
-                {participants.map(person => <p key={person._id}>
-                  <b>{person.name}</b> · {person.registrationId} · {person.email} · {person.phone} · {person.institute}
-                </p>)}
+                <summary>{name} ({participants.length}) · {maxGroupSize > 1 ? `teams up to ${maxGroupSize}` : 'individual only'}</summary>
+                {Object.entries(teams).map(([key, team]) => <div key={key}>
+                  <p><b>Team {team.name}</b> ({team.members.length}/{maxGroupSize})</p>
+                  {team.members.map(personLine)}
+                </div>)}
+                {solo.length > 0 && Object.keys(teams).length > 0 && <p><b>Individual</b></p>}
+                {solo.map(personLine)}
               </details>;
             })}
           </>}
