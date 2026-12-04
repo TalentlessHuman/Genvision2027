@@ -70,7 +70,7 @@ const isEligible = (eligibility, degree) => {
   return !levels || levels.includes(studyLevel(degree));
 };
 const notEligibleMessage = (event, degree) =>
-  `${event.name} is open to ${event.eligibility} students only. Your registration lists "${degree || 'no degree'}". If that is wrong, contact the organisers.`;
+  `${event.name} is open to ${event.eligibility} students only.`;
 // Accepted members of an event team. Join requests stay 'pending' until the team creator accepts them.
 const approvedTeam = (eventId, teamKey) => ({
   ...activeAccounts, events: eventId,
