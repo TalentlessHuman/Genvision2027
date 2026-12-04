@@ -359,7 +359,7 @@ function Portal({ onClose }) {
                               </>}
                         </span>
                         {!registered && team?.status !== 'pending' && !isEligible(event.eligibility, user.degree) ? (
-                          <p className="gv-event-note">Not open to you: this event is for {event.eligibility} students, and your registration lists "{user.degree || 'no degree'}". If that is wrong, contact the organisers.</p>
+                          <p className="gv-event-note">Not open to you: this event is for {event.eligibility} students.</p>
                         ) : registered || team?.status === 'pending' ? (
                           <button disabled={changingEvent} onClick={() => updateEvent(event.id, true)}>
                             {registered ? 'Unregister' : 'Cancel request'}
