@@ -485,9 +485,8 @@ router.post('/events/register', requireParticipant, async (req, res, next) => {
             // A join is only a request: the participant is registered once the team creator accepts it.
             team = { eventId: event.id, teamName: entries[0]?.teamName || teamName, teamKey, teamSize: size, role: 'member', status: 'pending' };
           }
-        } else if (event.minGroupSize > 1) {
-          return { status: 400, message: `${event.name} is a team event. Create a team or join one.` };
         }
+        // Individual entry is always allowed; for team-only events the organisers pair solo participants into teams.
         let user = await Registration.findOneAndUpdate(
           { _id: req.participantId, ...activeAccounts, paymentStatus: 'paid' },
           team?.status === 'pending'
