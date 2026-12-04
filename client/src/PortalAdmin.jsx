@@ -152,7 +152,7 @@ export default function PortalAdmin() {
             <p>Publish and edit events, including each event's max group size, in the website content editor.</p>
             {cfg.events.map(({ id, name, minGroupSize = 1, maxGroupSize = 1 }) => {
               const participants = rows.filter(row => row.events?.includes(id));
-              const teamOf = person => person.eventTeams?.find(entry => entry.eventId === id);
+              const teamOf = person => person.eventTeams?.find(entry => entry.eventId === id && entry.status !== 'pending');
               const teams = {};
               for (const person of participants) {
                 const team = teamOf(person);
@@ -161,6 +161,10 @@ export default function PortalAdmin() {
                 entry.size ||= team.teamSize || 0;
                 if (team.role === 'leader') entry.leader = person.name;
                 entry.members.push(person);
+              }
+              for (const person of rows) {
+                const request = person.eventTeams?.find(entry => entry.eventId === id && entry.status === 'pending');
+                if (request && teams[request.teamKey]) (teams[request.teamKey].pending ||= []).push(person.name);
               }
               const solo = participants.filter(person => !teamOf(person));
               const personLine = person => <p key={person._id}>
@@ -171,6 +175,7 @@ export default function PortalAdmin() {
                 {Object.entries(teams).map(([key, team]) => <div key={key}>
                   <p><b>Team {team.name}</b> ({team.members.length}/{team.size || maxGroupSize}){team.leader ? ` · created by ${team.leader}` : ''}{team.size && team.members.length < team.size ? ' · incomplete' : ''}</p>
                   {team.members.map(personLine)}
+                  {team.pending?.length > 0 && <p>Waiting for the creator to accept: {team.pending.join(', ')}</p>}
                 </div>)}
                 {solo.length > 0 && Object.keys(teams).length > 0 && <p><b>Individual</b></p>}
                 {solo.map(personLine)}
