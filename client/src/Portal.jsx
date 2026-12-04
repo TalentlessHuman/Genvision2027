@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import api from './api';
 
 const token = () => localStorage.getItem('gv_participant_token');
+// Class 11 and Class 12 (school) students are not offered accommodation.
+const isSchoolStudent = u => /^(class|std\.?|grade)?\s*1[12](th)?$/i.test(String(u?.degree || '').trim());
 const REGISTRATION_URL = import.meta.env.VITE_REGISTRATION_URL || 'https://genvision-registration.onrender.com/';
 
 function Portal({ onClose }) {
@@ -201,6 +203,10 @@ function Portal({ onClose }) {
                     </button>
                   ) : (
                     <form className="gv-portal-form" onSubmit={saveDetails}>
+                      {isSchoolStudent(user) ? <>
+                        <input type="hidden" name="accommodationRequested" value="no" />
+                        <p className="gv-portal-muted">Accommodation is not available for Class 11 and Class 12 students.</p>
+                      </> : <>
                       <label>I'd like accommodation (subject to availability).
                         <select name="accommodationRequested" required>
                           <option value="">Select Yes or No</option>
@@ -214,6 +220,7 @@ function Portal({ onClose }) {
                             : (config.colleges.find(college => college.name === user.institute)?.remaining ?? 'Check with admin')
                         } in your category.
                       </p>
+                      </>}
                       <label>College ID Card
                         <input name="collegeId" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" required />
                         <small>PDF, JPG, PNG or WebP, up to 2 MB.</small>
@@ -226,10 +233,15 @@ function Portal({ onClose }) {
 
               <article>
                 <small>ACCOMMODATION</small>
+                {isSchoolStudent(user) && !user.accommodationRequested ? <>
+                  <b>Not available</b>
+                  <p>Accommodation is not available for Class 11 and Class 12 students.</p>
+                </> : <>
                 <b>{user.accommodationRequested && user.accommodationStatus === 'pending' && user.paymentStatus !== 'paid'
                   ? 'Pending — registration payment not completed'
                   : user.accommodationStatus?.replace('_', ' ')}</b>
                 <p>{user.accommodationLocation || ''}</p>
+                </>}
               </article>
 
               <article>
