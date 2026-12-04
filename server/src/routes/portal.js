@@ -184,8 +184,8 @@ router.post('/external/register', requireBridge, async (req, res) => {
     const institute = String(b.institute || '').trim();
 
     if (!name || !phone || !institute) return res.status(400).json({ message: 'Name, mobile number and college are required.' });
-    if (!/^[a-z0-9_+'-]+(?:[.][a-z0-9_+'-]+)*@gmail[.]com$/i.test(email) || email.length > 180) {
-      return res.status(400).json({ message: 'Enter a valid Gmail address ending in @gmail.com.' });
+    if (!/^[a-z0-9_%+'-]+(?:[.][a-z0-9_%+'-]+)*@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:[.][a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*[.][a-z]{2,}$/i.test(email) || email.length > 180) {
+      return res.status(400).json({ message: 'Enter a valid email address.' });
     }
 
     const lastFour = String(b.aadhaarLast4 ?? '');
