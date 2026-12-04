@@ -7,7 +7,7 @@ const schema = new mongoose.Schema({
   amount:{type:Number,default:409}, paymentMethod:{type:String,enum:['razorpay','cash']}, razorpayOrderId:String,razorpayPaymentId:String,razorpaySignature:String, lateRazorpayPayments:[String], replacedRazorpayOrders:[String],receiptNumber:String, paidAt:Date,
   accommodationRequested:{type:Boolean,default:false}, accommodationStatus:{type:String,enum:['not_requested','pending','allotted','cancelled'],default:'not_requested'}, accommodationCollegeKey:String, accommodationLocation:String, accommodationCapacityReserved:{type:Boolean,default:false},
   collegeIdFile:{type:Buffer,select:false}, collegeIdMime:String, accommodationConsent:Boolean,
-  events:[String], eventTeams:[{_id:false,eventId:String,teamName:String,teamKey:String,teamSize:Number,role:String}], customAnswers:{type:mongoose.Schema.Types.Mixed,default:{}}, welcomeEmailSent:{type:Boolean,default:false}, emailDeliveryStatus:String
+  events:[String], eventTeams:[{_id:false,eventId:String,teamName:String,teamKey:String,teamSize:Number,role:String,status:String}], customAnswers:{type:mongoose.Schema.Types.Mixed,default:{}}, welcomeEmailSent:{type:Boolean,default:false}, emailDeliveryStatus:String
 },{timestamps:true});
 schema.index({razorpayOrderId:1}); schema.index({razorpayPaymentId:1});
 export default mongoose.model('Registration',schema);
