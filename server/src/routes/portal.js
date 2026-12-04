@@ -451,7 +451,7 @@ router.post('/events/register', requireParticipant, async (req, res, next) => {
         ).lean();
         const c = await PortalConfig.findOne({ key: 'main' }).session(session);
         const event = (await siteEvents(c, website)).find(e => e.active && (e.id === req.body?.eventId || e.name === req.body?.eventName));
-        if (!event) return { status: 400, message: 'Select an active event.' };
+        if (!event) return { status: 400, message: 'This event is not open for registration right now.' };
         // Team entries: one member creates the team and chooses its size; the others join it by name.
         // Team names are unique per event, so two groups can never be merged by picking the same name.
         let team = null;
