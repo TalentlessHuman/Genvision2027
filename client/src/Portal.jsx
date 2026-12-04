@@ -4,6 +4,33 @@ import api from './api';
 const token = () => localStorage.getItem('gv_participant_token');
 // Class 11 and Class 12 (school) students are not offered accommodation.
 const isSchoolStudent = u => /^(class|std\.?|grade)?\s*1[12](th)?$/i.test(String(u?.degree || '').trim());
+// ---- Event eligibility (from each event's "Eligibility" text in the website editor) ----
+// Level of study from the degree a participant gave at sign-up.
+const studyLevel = degree => {
+  const d = String(degree || '').toLowerCase().replace(/\./g, '').replace(/\s+/g, ' ').trim();
+  if (!d) return 'unknown';
+  if (/^(class|std|grade)? ?(9|10|11|12)(th)?\b/.test(d) || /\b(school|hsc|ssc|puc)\b/.test(d)) return 'school';
+  if (/\b(phd|ph d|doctorate|post ?doc)\b/.test(d)) return 'phd';
+  if (/^(mbbs|bds|bams|bhms)\b/.test(d)) return 'bachelors';
+  if (/^(m ?(sc|tech|e|a|com|pharm|s|ba|ca|des|arch|phil|d|stat|ed)|master|pg\b|post ?grad|integrated|dual)/.test(d)) return 'masters';
+  if (/^(b ?(sc|tech|e|a|com|pharm|s|ba|ca|des|arch|stat|ed|voc)|bachelor|ug\b|under ?grad)/.test(d)) return 'bachelors';
+  return 'unknown';
+};
+// Levels allowed by an event's eligibility text; null means open to everyone.
+const eligibleLevels = text => {
+  const t = String(text || '').toLowerCase();
+  if (!t.trim() || /\b(all|open|anyone|everyone|no restriction)\b/.test(t)) return null;
+  const levels = [];
+  if (/bachelor|under ?grad|\bug\b/.test(t)) levels.push('bachelors');
+  if (/master|post ?grad|\bpg\b/.test(t)) levels.push('masters');
+  if (/ph\.? ?d|doctoral|research scholar/.test(t)) levels.push('phd');
+  if (/school|class (11|12)|1[12]th/.test(t)) levels.push('school');
+  return levels.length ? levels : null;
+};
+const isEligible = (eligibility, degree) => {
+  const levels = eligibleLevels(eligibility);
+  return !levels || levels.includes(studyLevel(degree));
+};
 const REGISTRATION_URL = import.meta.env.VITE_REGISTRATION_URL || 'https://genvision-registration.onrender.com/';
 
 function Portal({ onClose }) {
@@ -326,9 +353,14 @@ function Portal({ onClose }) {
                               : pairedSolo ? 'Registered individually · the organisers will place you in a team' : 'Registered individually'}</small>
                             : team?.status === 'pending'
                               ? <small className="gv-event-team">Request sent to join team {team.teamName} · waiting for the team creator to accept</small>
-                              : rule && <small className="gv-event-team">{rule}</small>}
+                              : <>
+                                {rule && <small className="gv-event-team">{rule}</small>}
+                                {eligibleLevels(event.eligibility) && <small className="gv-event-team">Eligibility: {event.eligibility}</small>}
+                              </>}
                         </span>
-                        {registered || team?.status === 'pending' ? (
+                        {!registered && team?.status !== 'pending' && !isEligible(event.eligibility, user.degree) ? (
+                          <p className="gv-event-note">Not open to you: this event is for {event.eligibility} students, and your registration lists "{user.degree || 'no degree'}". If that is wrong, contact the organisers.</p>
+                        ) : registered || team?.status === 'pending' ? (
                           <button disabled={changingEvent} onClick={() => updateEvent(event.id, true)}>
                             {registered ? 'Unregister' : 'Cancel request'}
                           </button>
