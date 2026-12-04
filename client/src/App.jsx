@@ -58,6 +58,9 @@ const SECTIONS = [
     'contact',
 ];
 
+// Pages shown in the navbar (laptop) and in the phone menu.
+const NAV_PAGES = [...SECTIONS.slice(1, 6), 'game', 'contact'];
+
 const ROUTES = {
     home: '/',
     about: '/about',
@@ -1010,7 +1013,7 @@ setAnnouncements(res.data);
 
                     <nav className="desktop-nav">
 
-                        {[...SECTIONS.slice(1, 6), 'game', 'contact'].map(s => (
+                        {NAV_PAGES.map(s => (
 
                             <button
                                 className={page === s || (page === 'event' && s === 'events') ? 'active' : ''}
@@ -1072,22 +1075,12 @@ setAnnouncements(res.data);
                         </button>
 
 
-                        <button
-                            className="menu-register"
-                            onClick={() => {
-                                setMenu(false);
-                                window.location.assign(REGISTRATION_URL);
-                            }}
-                        >
-                            {data.navigation.register}
-                        </button>
-
-
-                        {SECTIONS.map((s, i) => (
+                        {/* Same pages as the laptop navbar (Login / Dashboard stays in the header) */}
+                        {NAV_PAGES.map((s, i) => (
 
                             <button
                                 key={s}
-                                className={`menu-link c${i % 4} ${page === s ? 'active' : ''}`}
+                                className={`menu-link c${i % 4} ${page === s || (page === 'event' && s === 'events') ? 'active' : ''}`}
                                 onClick={() => navigate(s)}
                             >
                                 {navLabel(s)}
