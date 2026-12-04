@@ -266,7 +266,11 @@ function Portal({ onClose }) {
               <article id="participant-payment">
                 <small>PAYMENT STATUS</small>
                 <b>{user.paymentStatus === 'created' ? 'PAYMENT PENDING' : user.paymentStatus?.toUpperCase()}{user.paymentMethod === 'cash' ? ' (CASH CONFIRMED)' : ''}</b>
-                <p>Registration fee: ₹{user.paymentStatus === 'paid' ? user.amount : config.fee}</p>
+                <p>Registration fee: ₹{user.paymentStatus === 'paid' ? user.amount : config.fee}
+                  {user.paymentStatus !== 'paid' && config.platformCharge > 0 && (
+                    <small className="gv-fee-breakdown"> (₹{config.baseFee} + ₹{config.platformCharge} platform charges)</small>
+                  )}
+                </p>
                 {user.paymentStatus === 'paid' ? (
                   <button className="gv-portal-primary" onClick={downloadReceipt}>
                     Download receipt (PDF)
