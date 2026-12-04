@@ -171,13 +171,13 @@ export default function PortalAdmin() {
                 <b>{person.name}</b> · {person.registrationId} · {person.email} · {person.phone} · {person.institute}
               </p>;
               return <details className="portal-admin-person" key={id}>
-                <summary>{name} ({participants.length}) · {maxGroupSize <= 1 ? 'individual only' : minGroupSize > 1 ? `teams of ${Math.max(2, minGroupSize)}–${maxGroupSize}` : `individual or teams up to ${maxGroupSize}`}</summary>
+                <summary>{name} ({participants.length}) · {maxGroupSize <= 1 ? 'individual only' : minGroupSize > 1 ? `teams of ${Math.max(2, minGroupSize)}–${maxGroupSize}, solo entries to pair` : `individual or teams up to ${maxGroupSize}`}</summary>
                 {Object.entries(teams).map(([key, team]) => <div key={key}>
                   <p><b>Team {team.name}</b> ({team.members.length}/{team.size || maxGroupSize}){team.leader ? ` · created by ${team.leader}` : ''}{team.size && team.members.length < team.size ? ' · incomplete' : ''}</p>
                   {team.members.map(personLine)}
                   {team.pending?.length > 0 && <p>Waiting for the creator to accept: {team.pending.join(', ')}</p>}
                 </div>)}
-                {solo.length > 0 && Object.keys(teams).length > 0 && <p><b>Individual</b></p>}
+                {solo.length > 0 && (Object.keys(teams).length > 0 || minGroupSize > 1) && <p><b>{minGroupSize > 1 && maxGroupSize > 1 ? `Individual — to be paired into teams (${solo.length})` : 'Individual'}</b></p>}
                 {solo.map(personLine)}
               </details>;
             })}
