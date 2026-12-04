@@ -669,14 +669,17 @@ router.get('/external/participants', requireBridge, async (_req, res, next) => {
   try {
     const [rows, events] = await Promise.all([
       Registration.find(activeAccounts)
-        .select('name email phone whatsapp gender institute degree branch teamName teamNameKey customAnswers.participationType createdAt events')
+        .select('registrationId name email phone whatsapp gender institute degree branch teamName teamNameKey customAnswers.participationType createdAt events eventTeams paymentStatus')
         .sort({ createdAt: -1 }).lean(),
       siteEvents()
     ]);
     res.json({
       events: Object.fromEntries(events.map(event => [event.id, event.name])),
+      eventRules: Object.fromEntries(events.map(event => [event.id, { min: event.minGroupSize, max: event.maxGroupSize, active: event.active }])),
       participants: rows.map(row => ({
-        _id: row._id, fullName: row.name, email: row.email, mobile: row.phone, whatsapp: row.whatsapp,
+        _id: row._id, registrationId: row.registrationId, paymentStatus: row.paymentStatus,
+        eventTeams: (row.eventTeams || []).map(({ eventId, teamName, teamKey, teamSize, role, status }) => ({ eventId, teamName, teamKey, teamSize, role, status })),
+        fullName: row.name, email: row.email, mobile: row.phone, whatsapp: row.whatsapp,
         gender: row.gender, college: row.institute, degree: row.degree, branch: row.branch,
         teamName: row.teamName, teamNameKey: row.teamNameKey || normalizeTeam(row.teamName),
         participationType: row.customAnswers?.participationType || (row.teamName ? 'group' : 'individual'),
