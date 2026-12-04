@@ -125,7 +125,7 @@ function Portal({ onClose }) {
     }
   };
 
-  const updateEvent = async (eventId, unregister) => {
+  const updateEvent = async (eventId, unregister, details = {}) => {
     if (!unregister && user.paymentStatus !== 'paid') {
       setError('Payment is required before registering for any event.');
       document.getElementById('participant-payment')?.scrollIntoView({ block: 'nearest' });
@@ -134,14 +134,9 @@ function Portal({ onClose }) {
     setChangingEvent(true);
     setError('');
     try {
-      const form = eventForms[eventId] || {};
       const response = unregister
         ? await api.delete('/portal/events/register', { ...auth, data: { eventId } })
-        : await api.post('/portal/events/register', {
-          eventId,
-          mode: form.mode === 'group' ? 'group' : 'individual',
-          teamName: form.mode === 'group' ? (form.teamName || '').trim() : ''
-        }, auth);
+        : await api.post('/portal/events/register', { eventId, ...details }, auth);
       setUser(current => current ? { ...current, events: response.data.events, eventTeams: response.data.eventTeams || [] } : current);
     } catch (err) {
       setError(err.response?.data?.message || 'Could not update event registration.');
@@ -264,32 +259,55 @@ function Portal({ onClose }) {
                       const registered = user.events?.includes(event.id);
                       const team = user.eventTeams?.find(entry => entry.eventId === event.id);
                       const form = eventForms[event.id] || {};
-                      const teamsAllowed = event.maxGroupSize > 1;
+                      const max = event.maxGroupSize || 1;
+                      const min = Math.min(event.minGroupSize || 1, max);
+                      const teamsAllowed = max > 1;
+                      const soloAllowed = min <= 1;
+                      const smallest = Math.max(2, min);
+                      const mode = form.mode || (soloAllowed || !teamsAllowed ? 'individual' : 'create');
+                      const teamName = (form.teamName || '').trim();
+                      const teamSize = Number(form.teamSize) || smallest;
+                      const rule = !teamsAllowed ? '' : soloAllowed
+                        ? `Individual or team of up to ${max}`
+                        : (smallest === max ? `Teams of ${max}` : `Teams of ${smallest}–${max}`);
                       return <>
                         <span>
                           {event.name}
                           {registered
-                            ? <small className="gv-event-team">{team ? `Team: ${team.teamName}` : 'Registered individually'}</small>
-                            : teamsAllowed && <small className="gv-event-team">Individual or team of up to {event.maxGroupSize}</small>}
+                            ? <small className="gv-event-team">{team
+                              ? `Team: ${team.teamName}${team.teamSize ? ` · ${team.members ?? 1}/${team.teamSize} joined` : ''}${team.role === 'leader' ? ' · created by you' : ''}`
+                              : 'Registered individually'}</small>
+                            : rule && <small className="gv-event-team">{rule}</small>}
                         </span>
                         {registered ? (
                           <button disabled={changingEvent} onClick={() => updateEvent(event.id, true)}>Unregister</button>
                         ) : (
                           <div className="gv-event-join">
                             {teamsAllowed && (
-                              <select aria-label={`How to join ${event.name}`} value={form.mode || 'individual'}
+                              <select aria-label={`How to join ${event.name}`} value={mode}
                                 onChange={e => setEventForm(event.id, { mode: e.target.value })}>
-                                <option value="individual">Individual</option>
-                                <option value="group">As a team</option>
+                                {soloAllowed && <option value="individual">Individual</option>}
+                                <option value="create">Create a team</option>
+                                <option value="join">Join a team</option>
                               </select>
                             )}
-                            {teamsAllowed && form.mode === 'group' && (
-                              <input aria-label="Team name" maxLength={100} placeholder="Team name"
+                            {teamsAllowed && mode !== 'individual' && (
+                              <input aria-label="Team name" maxLength={100} placeholder={mode === 'create' ? 'New team name' : 'Team name'}
                                 value={form.teamName || ''} onChange={e => setEventForm(event.id, { teamName: e.target.value })} />
                             )}
+                            {teamsAllowed && mode === 'create' && smallest < max && (
+                              <select aria-label="Team size" value={teamSize}
+                                onChange={e => setEventForm(event.id, { teamSize: Number(e.target.value) })}>
+                                {Array.from({ length: max - smallest + 1 }, (_, i) => smallest + i).map(n => (
+                                  <option key={n} value={n}>{n} members</option>
+                                ))}
+                              </select>
+                            )}
                             <button
-                              disabled={changingEvent || (teamsAllowed && form.mode === 'group' && !(form.teamName || '').trim())}
-                              onClick={() => updateEvent(event.id, false)}
+                              disabled={changingEvent || (mode !== 'individual' && !teamName)}
+                              onClick={() => updateEvent(event.id, false, mode === 'individual'
+                                ? { mode }
+                                : { mode, teamName, ...(mode === 'create' && { teamSize }) })}
                             >
                               Register
                             </button>
@@ -300,7 +318,7 @@ function Portal({ onClose }) {
                   </div>
                 ))}
                 {config.events.some(event => event.maxGroupSize > 1) && (
-                  <p className="gv-portal-muted">For a team entry, each member registers for the event from their own dashboard using the same team name.</p>
+                  <p className="gv-portal-muted">For a team entry, one member chooses "Create a team" and sets the team size. The other members choose "Join a team" and enter the same team name.</p>
                 )}
                 {!config.events.length && !user.events?.length && <p>No events published yet.</p>}
               </article>
