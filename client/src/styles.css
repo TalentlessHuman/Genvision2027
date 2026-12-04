@@ -3778,3 +3778,6 @@ p,
 .gv-team-group-title{font-family:Georgia,serif;font-weight:500;font-size:clamp(26px,3.4vw,38px);letter-spacing:-.03em;margin:0 0 4px;display:flex;align-items:baseline;gap:12px}
 .gv-team-group-title span{font:600 13px 'DM Sans',system-ui,sans-serif;letter-spacing:.08em;color:var(--mu)}
 .avatar.gv-avatar-initials{display:grid;place-items:center;background:linear-gradient(135deg,#1f3b37,#2c5a52);color:#e6f3ee;font-size:38px;font-weight:800;letter-spacing:.02em}
+
+/* Phone menu: readable text on the dark teal buttons */
+.side-menu .menu-link.c2{color:#eaf6f2}
