@@ -69,6 +69,7 @@ function EventPage({ events, slug, registerLabel, loading, onBack, onOpenEvent }
         [Hourglass, 'Duration', event.duration],
         [GraduationCap, 'Eligibility', event.eligibility],
         [Users, 'Capacity', event.capacity],
+        [Users, 'Team size', Number(event.maxGroupSize) > 1 ? `Individual or team of up to ${Number(event.maxGroupSize)}` : ''],
         [Ticket, 'Fee', event.fee]
     ].filter(([, , value]) => value && String(value).trim());
     const quick = facts.filter(([, label]) => ['Date', 'Time', 'Venue'].includes(label));
