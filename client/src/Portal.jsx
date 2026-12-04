@@ -31,6 +31,24 @@ function Portal({ onClose }) {
     }
   }, []);
 
+  // After payment, point the participant to event registration.
+  const showEventsAfterPayment = () => {
+    setError('Payment received. You can now register for events below.');
+    setTimeout(() => document.getElementById('participant-events')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
+  };
+
+  useEffect(() => {
+    if (user?.paymentStatus !== 'paid') return;
+    try {
+      if (sessionStorage.getItem('gv_after_payment')) {
+        sessionStorage.removeItem('gv_after_payment');
+        showEventsAfterPayment();
+      }
+    } catch {
+      // sessionStorage unavailable
+    }
+  }, [user?.paymentStatus]);
+
   const selectedEvent = config?.events.find(event => event.id === selectedEventId);
   const registrationUrl = new URL(REGISTRATION_URL, window.location.origin);
   if (selectedEvent) registrationUrl.searchParams.set('event', selectedEvent.id);
@@ -107,7 +125,7 @@ function Portal({ onClose }) {
             await api.post('/portal/payment/verify', response, auth);
             const me = await api.get('/portal/me', auth);
             setUser(me.data.user);
-            setError('Payment verified successfully. Your receipt is ready.');
+            showEventsAfterPayment();
           } catch (err) {
             setError(err.response?.data?.message || 'Payment verification failed. Contact the event team.');
           }
@@ -259,7 +277,7 @@ function Portal({ onClose }) {
                 </>}
               </article>
 
-              <article>
+              <article id="participant-events">
                 <small>EVENT REGISTRATIONS</small>
                 {user.paymentStatus !== 'paid' && config.events.length > 0 && (
                   <p className="gv-payment-notice">Payment is required before registering for any event.</p>
