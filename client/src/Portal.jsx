@@ -15,7 +15,13 @@ function Portal({ onClose }) {
   const [changingEvent, setChangingEvent] = useState(false);
   // Per-event choice of individual or team entry: { [eventId]: { mode, teamName } }
   const [eventForms, setEventForms] = useState({});
-  const setEventForm = (eventId, patch) => setEventForms(forms => ({ ...forms, [eventId]: { ...forms[eventId], ...patch } }));
+  // Message shown right under an event row: why a registration didn't go through, or what happened.
+  const [eventNotes, setEventNotes] = useState({});
+  const noteEvent = (eventId, text, ok = false) => setEventNotes(notes => ({ ...notes, [eventId]: text ? { text, ok } : null }));
+  const setEventForm = (eventId, patch) => {
+    setEventForms(forms => ({ ...forms, [eventId]: { ...forms[eventId], ...patch } }));
+    noteEvent(eventId, '');
+  };
 
   useEffect(() => {
     api.get('/portal/config')
@@ -145,12 +151,13 @@ function Portal({ onClose }) {
 
   const answerRequest = async (eventId, participantId, action) => {
     setChangingEvent(true);
-    setError('');
+    noteEvent(eventId, '');
     try {
       const response = await api.post('/portal/events/team-requests', { eventId, participantId, action }, auth);
       setUser(current => current ? { ...current, events: response.data.events, eventTeams: response.data.eventTeams || [] } : current);
+      noteEvent(eventId, action === 'approve' ? 'Request accepted. They are now in your team.' : 'Request declined.', true);
     } catch (err) {
-      setError(err.response?.data?.message || 'Could not update the join request.');
+      noteEvent(eventId, err.response?.data?.message || (err.response ? 'Could not update the join request.' : 'Could not reach the server. Check your internet connection and try again.'));
     } finally {
       setChangingEvent(false);
     }
@@ -158,19 +165,27 @@ function Portal({ onClose }) {
 
   const updateEvent = async (eventId, unregister, details = {}) => {
     if (!unregister && user.paymentStatus !== 'paid') {
-      setError('Payment is required before registering for any event.');
-      document.getElementById('participant-payment')?.scrollIntoView({ block: 'nearest' });
+      noteEvent(eventId, user.paymentStatus === 'created'
+        ? 'Your registration payment is still pending. Complete it in Payment Status above, then register for events.'
+        : 'Pay the registration fee in Payment Status above before registering for events.');
+      return;
+    }
+    if (!unregister && details.mode && details.mode !== 'individual' && !details.teamName) {
+      noteEvent(eventId, details.mode === 'create' ? 'Enter a name for your new team.' : 'Enter the name of the team you want to join, exactly as its creator spelled it.');
       return;
     }
     setChangingEvent(true);
-    setError('');
+    noteEvent(eventId, '');
     try {
       const response = unregister
         ? await api.delete('/portal/events/register', { ...auth, data: { eventId } })
         : await api.post('/portal/events/register', { eventId, ...details }, auth);
       setUser(current => current ? { ...current, events: response.data.events, eventTeams: response.data.eventTeams || [] } : current);
+      noteEvent(eventId, unregister ? 'Done.' : details.mode === 'create'
+        ? `Team created. Ask your teammates to choose "Join a team" and enter "${details.teamName}".`
+        : details.mode === 'join' ? 'Request sent. You will be registered once the team creator accepts it.' : 'Registered.', true);
     } catch (err) {
-      setError(err.response?.data?.message || 'Could not update event registration.');
+      noteEvent(eventId, err.response?.data?.message || (err.response ? 'Could not update event registration. Please try again.' : 'Could not reach the server. Check your internet connection and try again.'));
     } finally {
       setChangingEvent(false);
     }
@@ -340,7 +355,7 @@ function Portal({ onClose }) {
                               </select>
                             )}
                             <button
-                              disabled={changingEvent || (mode !== 'individual' && !teamName)}
+                              disabled={changingEvent}
                               onClick={() => updateEvent(event.id, false, mode === 'individual'
                                 ? { mode }
                                 : { mode, teamName, ...(mode === 'create' && { teamSize }) })}
@@ -348,6 +363,11 @@ function Portal({ onClose }) {
                               Register
                             </button>
                           </div>
+                        )}
+                        {eventNotes[event.id] && (
+                          <p className={`gv-event-note${eventNotes[event.id].ok ? ' ok' : ''}`} role={eventNotes[event.id].ok ? 'status' : 'alert'}>
+                            {eventNotes[event.id].text}
+                          </p>
                         )}
                         {registered && team && (team.memberNames?.length > 0 || team.requests?.length > 0) && (
                           <div className="gv-team-panel">
