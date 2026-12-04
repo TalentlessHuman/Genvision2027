@@ -277,9 +277,13 @@ function Portal({ onClose }) {
                   </button>
                 ) : (
                   user.paymentDetailsComplete ? (
+                    config.paymentsPaused ? (
+                      <p className="gv-payment-notice" role="status"><strong>Payments are paused.</strong> {config.paymentsPausedMessage}</p>
+                    ) : (
                     <button className="gv-portal-primary" disabled={busy} onClick={pay}>
                       {busy ? 'Please wait…' : `Pay ₹${config.fee} with Razorpay`}
                     </button>
+                    )
                   ) : (
                     <form className="gv-portal-form" onSubmit={saveDetails}>
                       {isSchoolStudent(user) ? <>
