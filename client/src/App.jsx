@@ -521,6 +521,52 @@ function normalizeSchedule(schedule = {}) {
 }
 
 
+// Builds a white version of the Genvision emblem from the round colour logo,
+// for the phone footer (on larger screens the emblem is part of the footer artwork).
+function useWhiteEmblem(src) {
+    const [url, setUrl] = useState('');
+    useEffect(() => {
+        let alive = true;
+        const img = new window.Image();
+        img.onload = () => {
+            const S = 360;
+            const c = document.createElement('canvas');
+            c.width = S; c.height = S;
+            const ctx = c.getContext('2d', { willReadFrequently: true });
+            ctx.drawImage(img, 0, 0, S, S);
+            const d = ctx.getImageData(0, 0, S, S);
+            const p = d.data;
+            let minX = S, minY = S, maxX = 0, maxY = 0;
+            for (let y = 0; y < S; y++) {
+                for (let x = 0; x < S; x++) {
+                    const i = (y * S + x) * 4;
+                    const inside = Math.hypot(x - S / 2, y - S / 2) < S * 0.455;
+                    const lum = (p[i] + p[i + 1] + p[i + 2]) / 3;
+                    const a = inside ? Math.max(0, Math.min(1, (110 - lum) / 70)) : 0;
+                    p[i] = p[i + 1] = p[i + 2] = 255;
+                    p[i + 3] = Math.round(a * 255);
+                    if (a > 0.08) {
+                        if (x < minX) minX = x;
+                        if (x > maxX) maxX = x;
+                        if (y < minY) minY = y;
+                        if (y > maxY) maxY = y;
+                    }
+                }
+            }
+            if (maxX <= minX) return;
+            ctx.putImageData(d, 0, 0);
+            const w = maxX - minX + 3, h = maxY - minY + 3;
+            const out = document.createElement('canvas');
+            out.width = w; out.height = h;
+            out.getContext('2d').drawImage(c, minX - 1, minY - 1, w, h, 0, 0, w, h);
+            if (alive) setUrl(out.toDataURL('image/png'));
+        };
+        img.src = src;
+        return () => { alive = false; };
+    }, [src]);
+    return url;
+}
+
 function App() {
 
     const [data, setData] = useState(() => editableContent({}));
@@ -546,6 +592,7 @@ setAnnouncements(res.data);
 
     const [page, setPage] = useState(pageFromPath);
     const [eventSlugState, setEventSlugState] = useState(currentEventSlug);
+    const footerEmblem = useWhiteEmblem('/genvision-logo.png');
     const [heroOut, setHeroOut] = useState(false);
 
     useEffect(() => {
@@ -1676,6 +1723,17 @@ setAnnouncements(res.data);
 
     {/* Footer Overlay */}
     <div className="footer-overlay">
+
+        {/* Logo + title as real elements (shown on phones; on larger screens they are part of the artwork) */}
+        <div className="footer-brand" role="img" aria-label="Symbiotek council presents Genvision 2027 BioVinci">
+            {footerEmblem && <img src={footerEmblem} alt="" className="footer-brand-logo" />}
+            <span className="footer-brand-divider" aria-hidden="true" />
+            <span className="footer-brand-text" aria-hidden="true">
+                <span className="footer-brand-title">Genvision <b>2027</b></span>
+                <span className="footer-brand-theme">BioVinci</span>
+                <svg className="footer-brand-swoosh" viewBox="0 0 120 10" preserveAspectRatio="none"><path d="M2 8 C 38 2, 82 1, 118 4" stroke="currentColor" strokeWidth="3.2" fill="none" strokeLinecap="round" /></svg>
+            </span>
+        </div>
 
         <div className="footer-content">
 
