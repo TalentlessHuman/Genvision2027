@@ -1211,27 +1211,31 @@ body:has(.admin-page) {
     color: var(--forest-dark) !important;
 }
 
-/* Home events: on phones show the first 3 events, with a Show more button for the rest */
-.botanical-show-more {
+/* Home page on phones: only the first 3 featured events, and the first About paragraph with Read more */
+.botanical-read-more {
     display: none;
 }
 
 @media (max-width: 640px) {
-    .botanical-event-grid.is-collapsed article:nth-child(n + 4) {
+    .botanical-event-grid article:nth-child(n + 4) {
         display: none;
     }
 
-    .botanical-show-more {
-        display: block;
-        width: 100%;
-        margin-top: 14px;
-        padding: 12px 16px;
+    .botanical-about-copy:not(.is-open) p:nth-of-type(n + 2) {
+        display: none;
+    }
+
+    .botanical-read-more {
+        display: inline-flex;
+        margin-top: 4px;
+        padding: 0;
         border: 0;
-        border-radius: 999px;
-        background: var(--cream, #f4ead9);
-        color: var(--forest-dark, #052b26);
+        background: none;
+        color: inherit;
         font: inherit;
         font-weight: 700;
+        text-decoration: underline;
+        text-underline-offset: 4px;
         cursor: pointer;
     }
 }
