@@ -1337,3 +1337,18 @@ body:has(.admin-page) {
 
     .botanical-testimonial-list blockquote { font-size: .98rem; }
 }
+
+/* Feedback page: same cards as the home page, on the dark page background */
+.gv-feedback-list figure {
+    color: var(--ink);
+}
+
+@media (max-width: 640px) {
+    .botanical-testimonial-list.gv-feedback-list {
+        display: grid;
+        grid-template-columns: 1fr;
+        overflow: visible;
+        margin-inline: 0;
+        padding: 0;
+    }
+}
