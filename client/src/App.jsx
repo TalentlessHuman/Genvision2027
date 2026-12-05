@@ -48,6 +48,46 @@ const REGISTRATION_URL =
 import AnnouncementAdmin from './AnnouncementAdmin';
 import Countdown from "./Countdown";
 
+// Home page helpers (dates line, About paragraphs, event card facts).
+const formatEventDates = dates => {
+    const valid = (dates || []).filter(d => d?.day && d?.month && d?.year);
+    if (!valid.length) return '';
+    const first = valid[0], last = valid[valid.length - 1];
+    const day = d => String(Number(d.day) || d.day);
+    if (valid.length === 1) return `${day(first)} ${first.month} ${first.year}`;
+    if (first.month === last.month && first.year === last.year) return `${day(first)}–${day(last)} ${first.month} ${first.year}`;
+    return `${day(first)} ${first.month} – ${day(last)} ${last.month} ${last.year}`;
+};
+// Keeps the editor's own line breaks; a long single block is split into short paragraphs at sentence ends.
+const splitParagraphs = text => {
+    const clean = String(text || '').trim();
+    if (!clean) return [];
+    const lines = clean.split(/\n\s*\n|\n/).map(line => line.trim()).filter(Boolean);
+    if (lines.length > 1 || clean.length < 420) return lines;
+    const sentences = clean.match(/[^.!?]+(?:[.!?]+["'”’)]*|$)\s*/g) || [clean];
+    const paragraphs = [];
+    let current = '';
+    for (const sentence of sentences) {
+        if (current && (current + sentence).length > 340) { paragraphs.push(current.trim()); current = ''; }
+        current += sentence;
+    }
+    if (current.trim()) paragraphs.push(current.trim());
+    return paragraphs;
+};
+const eventSummaryLine = event => {
+    const text = String(event.desc || event.details || '').replace(/\s+/g, ' ').trim();
+    if (!text) return '';
+    const sentence = text.match(/^.+?[.!?](?=\s|$)/)?.[0] || text;
+    return sentence.length > 150 ? `${sentence.slice(0, 147).trimEnd()}…` : sentence;
+};
+const teamSizeText = event => {
+    const max = Math.max(1, Number(event.maxGroupSize) || 1);
+    const min = Math.min(Math.max(1, Number(event.minGroupSize) || 1), max);
+    if (max === 1) return 'Individual';
+    if (min === 1) return `Solo or team of up to ${max}`;
+    return min === max ? `Teams of ${max}` : `Teams of ${min}–${max}`;
+};
+
 const SECTIONS = [
     'home',
     'events',
@@ -507,6 +547,7 @@ function App() {
             starterEventDescriptions.get(event.name) !== event.desc)
     );
     const featuredEvents = publicEvents.filter(event => event.featured !== false).slice(0, 6);
+    const heroWhen = formatEventDates(data.home?.dates);
     const galleryPhotos = data.gallery.items.filter(photo => photo.img);
     const aboutPhoto = siteImage(data.home.aboutImage);
     const [announcements, setAnnouncements] = useState([]);
@@ -1116,6 +1157,12 @@ setAnnouncements(res.data);
                                     <p className="botanical-kicker">{data.home.presenter}</p>
                                     <h1>{data.home.title} <span>{data.home.year}</span></h1>
                                     <p className="botanical-tagline">{data.home.tagline}</p>
+                                    {heroWhen && (
+                                        <p className="botanical-when">
+                                            <span><CalendarDays size={17} aria-hidden="true" /> {heroWhen}</span>
+                                            <span><MapPin size={17} aria-hidden="true" /> IIT Bombay, Mumbai</span>
+                                        </p>
+                                    )}
                                     <div className="botanical-hero-actions">
                                         <a className="botanical-button" href={participantLoggedIn ? '/participant' : REGISTRATION_URL}>
                                             {participantLoggedIn ? data.home.joinButton : 'Register now'} <ArrowUpRight size={17} aria-hidden="true" />
@@ -1125,7 +1172,10 @@ setAnnouncements(res.data);
                                         </a>
                                     </div>
                                     {Number.isFinite(Date.parse(data.home.countdownDate)) && (
-                                        <Countdown key={data.home.countdownDate} date={data.home.countdownDate} />
+                                        <div className="botanical-countdown">
+                                            <p className="botanical-countdown-label">Countdown to {data.home.title ? `${data.home.title.charAt(0)}${data.home.title.slice(1).toLowerCase()}` : 'Genvision'} {data.home.year}</p>
+                                            <Countdown key={data.home.countdownDate} date={data.home.countdownDate} />
+                                        </div>
                                     )}
                                 </div>
                                 {galleryPhotos.length > 0 && <GallerySlideshow photos={galleryPhotos} />}
@@ -1141,7 +1191,7 @@ setAnnouncements(res.data);
 
             <div className="announcement-divider" />
 
-            <div className="announcement-ticker">
+            <div className={`announcement-ticker${announcements.length === 1 ? ' is-static' : ''}`}>
                 <div className="announcement-track">
 
                     {announcements.map((item, index) => (
@@ -1170,7 +1220,8 @@ setAnnouncements(res.data);
                                 <div>
                                     <h2>{/^about biovinci$/i.test(data.home.aboutTitle?.trim()) ? homeDefaults.aboutTitle : data.home.aboutTitle}</h2>
                                     {[data.home.aboutText, data.home.researchText, data.home.audienceText]
-                                        .map((line, index) => line && <p key={index}>{line}</p>)}
+                                        .flatMap(text => splitParagraphs(text))
+                                        .map((line, index) => <p key={index}>{line}</p>)}
                                 </div>
                             </div>
                         </section>
@@ -1192,6 +1243,12 @@ setAnnouncements(res.data);
                                                 <h3><button type="button" onClick={() => openEvent(event)}>
                                                     {event.name} <ArrowUpRight size={17} aria-hidden="true" />
                                                 </button></h3>
+                                                {eventSummaryLine(event) && <p className="botanical-event-summary">{eventSummaryLine(event)}</p>}
+                                                <ul className="botanical-event-facts">
+                                                    <li><Users size={14} aria-hidden="true" /> {teamSizeText(event)}</li>
+                                                    {event.eligibility?.trim() && <li>{event.eligibility.trim()}</li>}
+                                                    {event.capacity?.trim() && <li>{event.capacity.trim()}</li>}
+                                                </ul>
                                             </div>
                                         </article>
                                     ))}
