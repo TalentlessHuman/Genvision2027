@@ -1382,3 +1382,64 @@ body:has(.admin-page) {
 .botanical-home > .botanical-testimonials {
     padding-block: clamp(50px, 7vw, 96px);
 }
+
+/* Home photo carousel: no control bar. Laptops get arrow buttons on each side; phones swipe. */
+.botanical-slide-frame {
+    touch-action: pan-y;
+}
+
+.botanical-slide-arrow {
+    position: absolute;
+    top: 50%;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(244, 234, 217, .9);
+    color: var(--ink);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, .25);
+    cursor: pointer;
+    transform: translateY(-50%);
+}
+
+.botanical-slide-arrow:hover {
+    background: var(--cream);
+}
+
+.botanical-slide-arrow.prev {
+    left: 12px;
+}
+
+.botanical-slide-arrow.next {
+    right: 12px;
+}
+
+@media (max-width: 640px), (hover: none) {
+    .botanical-slide-arrow {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .botanical-slide-frame img.slide-next {
+        animation: botanical-slide-next 420ms ease-out both;
+    }
+
+    .botanical-slide-frame img.slide-prev {
+        animation: botanical-slide-prev 420ms ease-out both;
+    }
+}
+
+@keyframes botanical-slide-next {
+    from { opacity: .3; transform: translateX(12%); }
+    to { opacity: 1; transform: none; }
+}
+
+@keyframes botanical-slide-prev {
+    from { opacity: .3; transform: translateX(-12%); }
+    to { opacity: 1; transform: none; }
+}
