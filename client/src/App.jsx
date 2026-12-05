@@ -540,6 +540,8 @@ function App() {
             starterEventDescriptions.get(event.name) !== event.desc)
     );
     const featuredEvents = publicEvents.filter(event => event.featured !== false).slice(0, 6);
+    // Phones show the first 3 home-page events, with a Show more button for the rest.
+    const [showAllEvents, setShowAllEvents] = useState(false);
     const heroWhen = formatEventDates(data.home?.dates);
     const galleryPhotos = data.gallery.items.filter(photo => photo.img);
     const aboutPhoto = siteImage(data.home.aboutImage);
@@ -1253,7 +1255,7 @@ setAnnouncements(res.data);
                                         View all events <ArrowUpRight size={16} aria-hidden="true" />
                                     </a>
                                 </div>
-                                <div className="botanical-event-grid">
+                                <div className={`botanical-event-grid${showAllEvents ? '' : ' is-collapsed'}`} id="home-events">
                                     {featuredEvents.map(event => (
                                         <article key={event.portalId || event.name}>
                                             {event.img && <Image src={event.img} className="botanical-event-image" />}
@@ -1272,6 +1274,12 @@ setAnnouncements(res.data);
                                         </article>
                                     ))}
                                 </div>
+                                {featuredEvents.length > 3 && (
+                                    <button type="button" className="botanical-show-more" aria-controls="home-events" aria-expanded={showAllEvents}
+                                        onClick={() => setShowAllEvents(value => !value)}>
+                                        {showAllEvents ? 'Show fewer events' : `Show ${featuredEvents.length - 3} more events`}
+                                    </button>
+                                )}
                             </div>
                         </section>}
 
