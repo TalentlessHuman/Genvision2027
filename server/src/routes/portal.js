@@ -39,7 +39,7 @@ const upload=multer({storage:multer.memoryStorage(),limits:{fileSize:1024*1024},
 const defaults=[
  {key:'name',label:'Full Name',type:'text',required:true},{key:'email',label:'Email ID',type:'email',required:true},{key:'phone',label:'Mobile Number',type:'tel',required:true},{key:'whatsapp',label:'WhatsApp Number',type:'tel',required:true},{key:'gender',label:'Gender',type:'radio',required:true,options:['Male','Female','Other']},{key:'studyingInMumbai',label:'Are you studying in college present in Mumbai?',type:'radio',required:true,options:['Yes','No']},{key:'collegeId',label:'College ID',type:'file',required:true,accept:'image/*,.pdf'},{key:'governmentId',label:'Aadhaar ID or Valid Government ID Card',type:'file',required:true,accept:'image/*,.pdf'},{key:'institute',label:'College name (as written on student ID)',type:'college',required:true},{key:'instituteAddress',label:'Institute Address',type:'textarea',required:true},{key:'district',label:'District',type:'text',required:true},{key:'degree',label:'Degree',type:'radio',required:true,options:['B.Sc.','BTech','M.Sc','MTech','PhD','Other']},{key:'branch',label:'Branch/Specialization',type:'text',required:true},{key:'teamName',label:'For Group Registration: common team name',type:'text',required:false}
 ];
-async function config(){let c=await PortalConfig.findOne({key:'main'});if(!c)c=await PortalConfig.create({key:'main',fee:defaultRegistrationFee,overallAccommodationCap:500,otherCap:0,colleges:[],formFields:defaults,events:[]});if(!c.formFields?.length){c.formFields=defaults;await c.save()} await CapacityCounter.updateOne({key:'overall'},{$setOnInsert:{cap:c.overallAccommodationCap,reserved:0}},{upsert:true}); await CapacityCounter.updateOne({key:'other'},{$setOnInsert:{cap:c.otherCap,reserved:0}},{upsert:true}); for(const x of c.colleges) await CapacityCounter.updateOne({key:`college:${x.key}`},{$setOnInsert:{cap:x.cap,reserved:0}},{upsert:true}); await ensureGenderCounters(c); c.fee=registrationFee(); return c;}
+async function config(){let c=await PortalConfig.findOne({key:'main'});if(!c)c=await PortalConfig.create({key:'main',fee:defaultRegistrationFee,overallAccommodationCap:500,otherCap:0,colleges:[],formFields:defaults,events:[]});if(!c.formFields?.length){c.formFields=defaults;await c.save()} await CapacityCounter.updateOne({key:'overall'},{$setOnInsert:{cap:c.overallAccommodationCap,reserved:0}},{upsert:true}); await CapacityCounter.updateOne({key:'other'},{$setOnInsert:{cap:c.otherCap,reserved:0}},{upsert:true}); for(const x of c.colleges) await CapacityCounter.updateOne({key:`college:${x.key}`},{$setOnInsert:{cap:x.cap,reserved:0}},{upsert:true}); await ensureGenderCounters(c); await releaseUnallottedHolds(); c.fee=registrationFee(); return c;}
 const participantToken = r => jwt.sign({ role: 'participant', sub: String(r._id) }, process.env.JWT_SECRET);
 const activeAccounts = { status: { $ne: 'deleted' } };
 // Class 11 and Class 12 (school) students are not offered accommodation.
@@ -52,6 +52,24 @@ async function ensureGenderCounters(c) {
     const reserved = await Registration.countDocuments({ ...activeAccounts, accommodationCapacityReserved: true, gender: new RegExp(`^${key.slice(7)}$`, 'i') });
     await CapacityCounter.updateOne({ key }, { $setOnInsert: { cap, reserved } }, { upsert: true });
   }
+}
+// Rooms count against the male/female limits only once allotted. Earlier, starting a payment held a room for every
+// request; this frees those holds once per server start and recounts each limit from actual allotments.
+let unallottedHoldsReleased = null;
+function releaseUnallottedHolds() {
+  if (!unallottedHoldsReleased) unallottedHoldsReleased = (async () => {
+    await Registration.updateMany(
+      { accommodationCapacityReserved: true, accommodationStatus: { $ne: 'allotted' } },
+      { $set: { accommodationCapacityReserved: false }, $unset: { accommodationCapacityKeys: '' } }
+    );
+    for (const key of ['gender:male', 'gender:female']) {
+      const reserved = await Registration.countDocuments({
+        ...activeAccounts, accommodationCapacityReserved: true, accommodationStatus: 'allotted', gender: new RegExp(`^${key.slice(7)}$`, 'i')
+      });
+      await CapacityCounter.updateOne({ key }, { $set: { reserved } });
+    }
+  })().catch(error => { unallottedHoldsReleased = null; console.error('Could not release unallotted room holds:', error.message); });
+  return unallottedHoldsReleased;
 }
 const isSchoolStudent = r => /^(class|std\.?|grade)?\s*1[12](th)?$/i.test(String(r?.degree || '').trim());
 const schoolAccommodationMessage = 'Accommodation is not available for Class 11 and Class 12 students.';
@@ -425,9 +443,9 @@ router.post('/payment/order', requireParticipant, async (req, res) => {
         await session.withTransaction(async () => {
           payment = await Registration.findOne({ _id: user._id, ...activeAccounts }).session(session);
           if (!payment || payment.paymentStatus === 'paid' || payment.lateRazorpayPayments?.length) return;
-          if (payment.accommodationRequested && !payment.accommodationCapacityReserved) {
+          // A room request waits as 'pending'; a room is only taken from the male/female limit when an admin allots it.
+          if (payment.accommodationRequested && !payment.accommodationCapacityReserved && payment.accommodationStatus !== 'allotted') {
             payment.accommodationStatus = 'pending';
-            await reserveAccommodation(payment, session);
           }
           if (order && payment.razorpayOrderId === user.razorpayOrderId && (!payment.razorpayOrderId || payment.amount !== fee)) {
             if (payment.razorpayOrderId) payment.replacedRazorpayOrders.addToSet(payment.razorpayOrderId);
@@ -811,7 +829,7 @@ const sendCollegeId = async (req, res, next) => {
 };
 router.get('/admin/participants/:id/college-id', requireAdmin, sendCollegeId);
 router.get('/external/participants/:id/college-id', requireBridge, sendCollegeId);
-const updateAccommodation = async(req,res)=>{const {status,location}=req.body||{};if(!['pending','allotted','cancelled'].includes(status))return res.status(400).json({message:'Invalid accommodation status.'});const r=await Registration.findOne({ _id: req.params.id, ...activeAccounts });if(!r)return res.status(404).json({message:'Participant not found.'});if(['pending','allotted'].includes(status)&&isSchoolStudent(r))return res.status(400).json({message:schoolAccommodationMessage});if(['pending','allotted'].includes(status)&&r.paymentStatus!=='paid')return res.status(403).json({message:'Confirm payment before assigning accommodation.'});if(!r.accommodationRequested&&status!=='allotted')return res.status(400).json({message:'Participant did not request accommodation.'});if(status==='allotted'&&!String(location||'').trim())return res.status(400).json({message:'Enter hostel name and room number.'});const wasActive=['pending','allotted'].includes(r.accommodationStatus);const willActive=['pending','allotted'].includes(status);if(wasActive&&!willActive&&r.accommodationCapacityReserved){await releaseAccommodation(r);r.accommodationCapacityReserved=false;r.accommodationCapacityKeys=undefined;}if(status==='allotted'&&!r.accommodationCapacityReserved){await config();if(!await reserveAccommodation(r)){const g=genderCapacityKey(r);return res.status(409).json({message:g?`All ${g.slice(7)} rooms are taken. Raise the ${g.slice(7)} capacity to allot more.`:'No accommodation capacity is available.'});}}if(status==='allotted')r.accommodationRequested=true;r.accommodationStatus=status;r.accommodationLocation=status==='allotted'?String(location).trim().slice(0,160):'';await r.save();res.json({message:'Accommodation updated.',accommodation:{requested:r.accommodationRequested,status:r.accommodationStatus,location:r.accommodationLocation||''}});};
+const updateAccommodation = async(req,res)=>{const {status,location}=req.body||{};if(!['pending','allotted','cancelled'].includes(status))return res.status(400).json({message:'Invalid accommodation status.'});const r=await Registration.findOne({ _id: req.params.id, ...activeAccounts });if(!r)return res.status(404).json({message:'Participant not found.'});if(['pending','allotted'].includes(status)&&isSchoolStudent(r))return res.status(400).json({message:schoolAccommodationMessage});if(['pending','allotted'].includes(status)&&r.paymentStatus!=='paid')return res.status(403).json({message:'Confirm payment before assigning accommodation.'});if(!r.accommodationRequested&&status!=='allotted')return res.status(400).json({message:'Participant did not request accommodation.'});if(status==='allotted'&&!String(location||'').trim())return res.status(400).json({message:'Enter hostel name and room number.'});const wasActive=['pending','allotted'].includes(r.accommodationStatus);const willActive=['pending','allotted'].includes(status);if(status!=='allotted'&&r.accommodationCapacityReserved){await releaseAccommodation(r);r.accommodationCapacityReserved=false;r.accommodationCapacityKeys=undefined;}if(status==='allotted'&&!r.accommodationCapacityReserved){await config();if(!await reserveAccommodation(r)){const g=genderCapacityKey(r);return res.status(409).json({message:g?`All ${g.slice(7)} rooms are taken. Raise the ${g.slice(7)} capacity to allot more.`:'No accommodation capacity is available.'});}}if(status==='allotted')r.accommodationRequested=true;r.accommodationStatus=status;r.accommodationLocation=status==='allotted'?String(location).trim().slice(0,160):'';await r.save();res.json({message:'Accommodation updated.',accommodation:{requested:r.accommodationRequested,status:r.accommodationStatus,location:r.accommodationLocation||''}});};
 router.patch('/admin/participants/:id/accommodation',requireAdmin,updateAccommodation);
 router.patch('/external/participants/:id/accommodation',requireBridge,updateAccommodation);
 async function setGenderCaps(c, body) {
