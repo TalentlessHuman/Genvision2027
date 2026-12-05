@@ -1441,6 +1441,27 @@ setAnnouncements(res.data);
                             </div>
                         </section>}
 
+                        <section className="botanical-schedule">
+                            <div className="botanical-inner botanical-schedule-grid">
+                                <div>
+                                    <h2>{data.home.scheduleTitle}</h2>
+                                    <a href="/schedule" className="botanical-button">{data.home.scheduleLink} <ArrowUpRight size={17} aria-hidden="true" /></a>
+                                </div>
+                                <div className="botanical-dates">
+                                    {data.home.dates.map((date, index) => (
+                                        <article key={index}>
+                                            <CalendarDays size={24} aria-hidden="true" />
+                                            <div>
+                                                <span className="botanical-kicker">{date.label}</span>
+                                                <h3>{date.day} {date.month} {date.year}</h3>
+                                                <p>{date.description}</p>
+                                            </div>
+                                        </article>
+                                    ))}
+                                </div>
+                            </div>
+                        </section>
+
                         {homeFeedback.length > 0 && (
                             <section className="botanical-testimonials">
                                 <div className="botanical-inner">
@@ -1464,27 +1485,6 @@ setAnnouncements(res.data);
                                 </div>
                             </section>
                         )}
-
-                        <section className="botanical-schedule">
-                            <div className="botanical-inner botanical-schedule-grid">
-                                <div>
-                                    <h2>{data.home.scheduleTitle}</h2>
-                                    <a href="/schedule" className="botanical-button">{data.home.scheduleLink} <ArrowUpRight size={17} aria-hidden="true" /></a>
-                                </div>
-                                <div className="botanical-dates">
-                                    {data.home.dates.map((date, index) => (
-                                        <article key={index}>
-                                            <CalendarDays size={24} aria-hidden="true" />
-                                            <div>
-                                                <span className="botanical-kicker">{date.label}</span>
-                                                <h3>{date.day} {date.month} {date.year}</h3>
-                                                <p>{date.description}</p>
-                                            </div>
-                                        </article>
-                                    ))}
-                                </div>
-                            </div>
-                        </section>
                     </>
                 )}
 
