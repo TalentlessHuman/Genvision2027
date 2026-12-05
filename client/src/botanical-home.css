@@ -1506,3 +1506,9 @@ body:has(.admin-page) {
     background: #e7a12d;
     color: var(--ink);
 }
+
+/* Header logo: quick repeated taps on phones count as taps, not a double-tap zoom (5 taps open the admin) */
+.header .brand {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
