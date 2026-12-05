@@ -541,25 +541,29 @@ const games = [
         id: 'cat',
         name: 'Cell Catcher',
         unit: '',
-        high: true
+        high: true,
+        rules: 'Drag your cell to eat the green dots (+1 each) and dodge the outlined amber ones. You have 3 lives, and the dots speed up as your score grows.'
     },
     {
         id: 'mem',
         name: 'Memory Match',
         unit: ' moves',
-        high: false
+        high: false,
+        rules: 'Flip two cards at a time to find all 6 matching pairs. Fewest moves wins.'
     },
     {
         id: 'quiz',
         name: 'Nature Quiz',
         unit: '/5',
-        high: true
+        high: true,
+        rules: 'Answer 5 questions on nature-inspired science. One try per question; most correct answers wins.'
     },
     {
         id: 'rx',
         name: 'Reflex',
         unit: ' ms',
-        high: false
+        high: false,
+        rules: 'Tap to start, wait for the box to turn green, then tap as fast as you can. Tapping early doesn\'t count. Lowest time wins.'
     }
 ];
 
@@ -3100,6 +3104,8 @@ function Games({ content }) {
 
             </div>
 
+
+            <p className="game-rules"><b>How to play:</b> {games.find(g => g.id === game).rules}</p>
 
             <div className="game-stage">
 
