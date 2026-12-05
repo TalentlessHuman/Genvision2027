@@ -1239,3 +1239,24 @@ body:has(.admin-page) {
         cursor: pointer;
     }
 }
+
+/* Games corner: leaderboard beside the game on wider screens */
+@media (min-width: 860px) {
+    .game-wrap {
+        display: grid;
+        grid-template-columns: minmax(0, 460px) minmax(260px, 340px);
+        gap: 0 28px;
+        align-items: start;
+        max-width: 830px;
+    }
+
+    .game-wrap > .tabs {
+        grid-column: 1 / -1;
+    }
+
+    .game-wrap > .leaderboard {
+        margin: 0;
+        position: sticky;
+        top: 96px;
+    }
+}
