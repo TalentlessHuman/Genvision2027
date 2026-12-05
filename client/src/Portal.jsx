@@ -339,6 +339,9 @@ function Portal({ onClose }) {
                         </select>
                       </label>
                       <p className="gv-portal-muted">Accommodation is offered only to outstation students (studying outside Mumbai), subject to availability.</p>
+                      {config.accommodationFull?.[String(user.gender || '').trim().toLowerCase()] && (
+                        <p className="gv-payment-notice" role="status"><strong>Accommodation is currently full.</strong> If you choose Yes, you'll be put on the waitlist and we'll email you if a room becomes available.</p>
+                      )}
                       </>}
                       <label>College ID Card
                         <input name="collegeId" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" required />
@@ -359,6 +362,9 @@ function Portal({ onClose }) {
                 {user.accommodationStatus === 'cancelled' ? <>
                   <b>Accommodation is full</b>
                   <p>Sorry, all rooms are taken, so we couldn't offer you accommodation.</p>
+                </> : user.accommodationStatus === 'waitlisted' ? <>
+                  <b>Waitlisted</b>
+                  <p>Accommodation is currently full. You're on the waitlist, and we'll email you if a room becomes available.</p>
                 </> : <>
                 <b>{user.accommodationRequested && user.accommodationStatus === 'pending' && user.paymentStatus !== 'paid'
                   ? 'Pending — registration payment not completed'
