@@ -3198,7 +3198,7 @@ function CellCatcher({ onScore }) {
     const ref = useRef(null);
 
     const [status, setStatus] = useState(
-        'Drag to move. Eat teal, dodge outlined orange. Tap to start'
+        'Drag to move. Eat green, dodge outlined amber. Tap to start'
     );
 
 
@@ -3263,7 +3263,7 @@ function CellCatcher({ onScore }) {
 
             x.fillStyle = document.documentElement.dataset.theme === 'dark'
                 ? '#0b101b'
-                : '#fff';
+                : '#fffaf1';
 
             x.fillRect(0, 0, W, H);
 
@@ -3335,8 +3335,8 @@ function CellCatcher({ onScore }) {
             items.forEach(q => {
 
                 x.fillStyle = q.bad
-                    ? '#d99e82'
-                    : '#81d8d0';
+                    ? '#e7a12d'
+                    : '#3f8f5f';
 
                 x.beginPath();
 
@@ -3353,7 +3353,7 @@ function CellCatcher({ onScore }) {
 
                 if (q.bad) {
 
-                    x.strokeStyle = '#1d1b1a';
+                    x.strokeStyle = '#15382d';
                     x.lineWidth = 2;
 
                     x.stroke();
@@ -3363,7 +3363,7 @@ function CellCatcher({ onScore }) {
             });
 
 
-            x.fillStyle = '#ae82d9';
+            x.fillStyle = '#073831';
 
             x.beginPath();
 
