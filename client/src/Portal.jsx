@@ -271,6 +271,7 @@ function Portal({ onClose }) {
                     <small className="gv-fee-breakdown"> (₹{config.baseFee} + ₹{config.platformCharge} platform charges)</small>
                   )}
                 </p>
+                <p className="gv-portal-muted">The registration fee is non-refundable.</p>
                 {user.paymentStatus === 'paid' ? (
                   <button className="gv-portal-primary" onClick={downloadReceipt}>
                     Download receipt (PDF)
