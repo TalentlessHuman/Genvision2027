@@ -397,20 +397,16 @@ function Portal({ onClose }) {
                       const mode = form.mode || 'individual';
                       const teamName = (form.teamName || '').trim();
                       const teamSize = Number(form.teamSize) || smallest;
-                      const rule = !teamsAllowed ? '' : !pairedSolo
-                        ? `Individual or team of up to ${max}`
-                        : `${smallest === max ? `Teams of ${max}` : `Teams of ${smallest}–${max}`} · solo entries are teamed up by the organisers`;
                       return <>
                         <span>
                           {event.name}
                           {registered
                             ? <small className="gv-event-team">{team
-                              ? `Team: ${team.teamName}${team.teamSize ? ` · ${team.members ?? 1}/${team.teamSize} joined` : ''}${team.role === 'leader' ? ' · created by you' : ''}`
+                              ? `Team: ${team.teamName}${team.teamSize ? ` · ${team.members ?? 1} joined` : ''}${team.role === 'leader' ? ' · created by you' : ''}`
                               : pairedSolo ? 'Registered individually · the organisers will place you in a team' : 'Registered individually'}</small>
                             : team?.status === 'pending'
                               ? <small className="gv-event-team">Request sent to join team {team.teamName} · waiting for the team creator to accept</small>
                               : <>
-                                {rule && <small className="gv-event-team">{rule}</small>}
                                 {eligibleLevels(event.eligibility) && <small className="gv-event-team">Eligibility: {event.eligibility}</small>}
                               </>}
                         </span>
