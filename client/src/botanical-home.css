@@ -1260,3 +1260,80 @@ body:has(.admin-page) {
         top: 96px;
     }
 }
+
+/* Home page: participant testimonials. Phones scroll the cards sideways instead of stacking them. */
+.botanical-testimonials {
+    padding-block: clamp(50px, 7vw, 96px);
+    background: var(--cream);
+    color: var(--ink);
+}
+
+.botanical-testimonials .botanical-section-heading p {
+    margin: 0;
+    opacity: .75;
+}
+
+.botanical-testimonial-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 17px;
+}
+
+.botanical-testimonial-list figure {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 18px;
+    margin: 0;
+    padding: 22px;
+    border-radius: 18px;
+    background: #fffaf1;
+}
+
+.botanical-testimonial-list blockquote {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: 1.05rem;
+    line-height: 1.55;
+}
+
+.botanical-testimonial-list blockquote::before {
+    content: '\201C';
+}
+
+.botanical-testimonial-list blockquote::after {
+    content: '\201D';
+}
+
+.botanical-testimonial-list figcaption {
+    display: grid;
+    gap: 2px;
+    font-size: .88rem;
+}
+
+.botanical-testimonial-list figcaption span {
+    opacity: .7;
+}
+
+@media (max-width: 1000px) {
+    .botanical-testimonial-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 640px) {
+    .botanical-testimonial-list {
+        display: flex;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        gap: 12px;
+        margin-inline: -20px;
+        padding: 0 20px 8px;
+    }
+
+    .botanical-testimonial-list figure {
+        flex: 0 0 85%;
+        scroll-snap-align: center;
+        padding: 18px;
+    }
+
+    .botanical-testimonial-list blockquote { font-size: .98rem; }
+}
