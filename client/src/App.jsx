@@ -577,11 +577,15 @@ setAnnouncements(res.data);
             if (!groups.has(key)) groups.set(key, { key, title, people: [] });
             if (!groups.get(key).people.includes(person)) groups.get(key).people.push(person);
         };
+        const teamName = person => teamOf(person.role).split(' · ')[0].trim();
+        const singleTeams = new Set(people.map(teamName).filter(name => name && !name.includes('/')).map(name => name.toLowerCase()));
         for (const person of people) {
             if (teamRank(person.role) === 0) { groups.get('oc').people.push(person); continue; }
-            const team = teamOf(person.role).split(' · ')[0].trim();
-            // "Design/Social Media" puts the person in both the Design and the Social Media group.
-            const names = team ? team.split('/').map(name => name.trim()).filter(Boolean) : [];
+            const team = teamName(person);
+            // "Design/Social Media" puts the person in both the Design and the Social Media group, because both teams
+            // exist on their own. A name like "Web/Technical" whose parts aren't separate teams stays one group.
+            const parts = team ? team.split('/').map(name => name.trim()).filter(Boolean) : [];
+            const names = parts.length > 1 && parts.every(name => singleTeams.has(name.toLowerCase())) ? parts : team ? [team] : [];
             if (!names.length) add('Team', person);
             names.forEach(name => add(name, person));
         }
