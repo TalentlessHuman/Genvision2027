@@ -46,10 +46,10 @@ export default function PortalAdmin() {
     ...c,
     colleges: [...c.colleges, { name: 'New College', key: `college-${Date.now()}`, cap: 30, active: true }]
   }));
-  const updatePayment = async (r, status) => {
-    if (status === 'paid' && !window.confirm(`Confirm that ₹${cfg.fee} was received in cash from ${r.name}?${r.razorpayOrderId ? ' Ask the participant to close any open online checkout.' : ''}`)) return;
+  const updatePayment = async (r, status, method = 'cash') => {
+    if (status === 'paid' && method === 'cash' && !window.confirm(`Confirm that ₹${cfg.fee} was received in cash from ${r.name}?${r.razorpayOrderId ? ' Ask the participant to close any open online checkout.' : ''}`)) return;
     try {
-      const response = await api.patch(`/portal/admin/participants/${r._id}/payment`, { status });
+      const response = await api.patch(`/portal/admin/participants/${r._id}/payment`, { status, method });
       setRows(current => current.map(x => x._id === r._id
         ? { ...x, ...response.data.participant }
         : x));
@@ -197,9 +197,10 @@ export default function PortalAdmin() {
                 <span>Payment: {r.paymentStatus}{r.paymentMethod ? ` (${r.paymentMethod})` : ''} · Accommodation: {accommodationLabel(r)}</span>
                 {r.paymentStatus === 'paid' && r.paymentMethod === 'cash' ? (
                   <button type="button" onClick={() => updatePayment(r, 'unpaid')} disabled={['pending', 'allotted'].includes(r.accommodationStatus)}>Mark unpaid</button>
-                ) : r.paymentStatus !== 'paid' && !r.razorpayPaymentId ? (
+                ) : r.paymentStatus !== 'paid' && !r.razorpayPaymentId && !r.lateRazorpayPayments?.length ? (<>
+                  {r.razorpayOrderId && <button type="button" onClick={() => updatePayment(r, 'paid', 'razorpay')}>Confirm Razorpay payment</button>}
                   <button type="button" onClick={() => updatePayment(r, 'paid')}>{r.razorpayOrderId ? 'Check Razorpay and record cash' : 'Record cash payment'}</button>
-                ) : null}
+                </>) : null}
                 {!!r.lateRazorpayPayments?.length && <small>Online payment after cash confirmation: {r.lateRazorpayPayments.join(', ')}</small>}
                 {r.paymentStatus === 'paid' && r.paymentMethod === 'razorpay' && <small>Payment verified by Razorpay.</small>}
                 {r.collegeIdMime && <button type="button" onClick={() => downloadCollegeId(r)}>Download College ID Card</button>}
