@@ -957,6 +957,36 @@ router.post('/external/broadcast', requireBridge, async (req, res, next) => {
     next(error);
   }
 });
+// Email log for the registration admin: Brevo's delivery events for the past days, one row per email sent.
+const LOG_RANK = { requests: 1, deferred: 2, delivered: 3, loadedByProxy: 4, opened: 4, clicks: 5, unsubscribed: 6, softBounces: 7, hardBounces: 8, bounces: 8, invalid: 8, blocked: 8, spam: 8, error: 8 };
+router.get('/external/email-log', requireBridge, async (req, res, next) => {
+  try {
+    const apiKey = process.env.BREVO_API_KEY;
+    if (!apiKey) return res.status(503).json({ message: 'Email is not configured.' });
+    const days = Math.min(30, Math.max(1, parseInt(req.query.days, 10) || 7));
+    const params = new URLSearchParams({ days: String(days), limit: '2500', sort: 'desc' });
+    const email = String(req.query.email || '').trim().toLowerCase();
+    if (email) params.set('email', email);
+    const response = await fetch(`https://api.brevo.com/v3/smtp/statistics/events?${params}`, { headers: { accept: 'application/json', 'api-key': apiKey } });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) return res.status(502).json({ message: `Brevo could not return the email log${data.message ? `: ${data.message}` : '.'}` });
+    const messages = new Map();
+    for (const e of data.events || []) {
+      const key = e.messageId || `${e.email}|${e.date}`;
+      const row = messages.get(key) || { messageId: key, email: e.email, subject: '', sentAt: e.date, status: 'requests', reason: '', events: [] };
+      if (e.subject && !row.subject) row.subject = e.subject;
+      if (new Date(e.date) < new Date(row.sentAt)) row.sentAt = e.date;
+      if ((LOG_RANK[e.event] || 0) > (LOG_RANK[row.status] || 0)) { row.status = e.event; if (e.reason) row.reason = e.reason; }
+      if (e.reason && !row.reason) row.reason = e.reason;
+      row.events.push({ event: e.event, date: e.date });
+      messages.set(key, row);
+    }
+    const rows = [...messages.values()].sort((a, b) => new Date(b.sentAt) - new Date(a.sentAt)).slice(0, 500);
+    res.json({ days, rows });
+  } catch (error) {
+    next(error);
+  }
+});
 router.get('/external/broadcast/:id', requireBridge, (req, res) => {
   const job = broadcastJobs.get(String(req.params.id));
   if (!job) return res.status(404).json({ message: 'That email job was not found. The server may have restarted.' });
