@@ -1434,13 +1434,13 @@ setAnnouncements(res.data);
 
                         {!(data.team.items || []).length && <p className="gv-coming-soon">Our coordinators will be announced soon. Stay tuned!</p>}
                         {/* Hierarchy: Overall Coordinators, then Managers, then Coordinators (by the start of each role). */}
-                        {teamLevels.map(({ title, people }) => people.length > 0 && (
-                            <div className="gv-team-group" key={title}>
+                        {teamLevels.map(({ title, people }, level) => people.length > 0 && (
+                            <div className={`gv-team-group gv-team-level-${level}`} key={title}>
                                 <h2 className="gv-team-group-title">{title} <span>{people.length}</span></h2>
                                 <div className="grid people-grid">
                                     {people.map((e, i) => (
                                         <article
-                                            className={`person-card c${i % 4} interactive-card`}
+                                            className="person-card gv-team-card interactive-card"
                                             key={`${e.name}-${i}`}
                                             role="button"
                                             tabIndex={0}
