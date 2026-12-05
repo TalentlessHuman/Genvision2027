@@ -2758,13 +2758,20 @@ function Games({ content }) {
 
     const [scores, setScores] = useState([]);
 
-    // After each game over, the player is asked for their name before the score is saved and the game restarts.
-    const [pendingScore, setPendingScore] = useState(null);
+    // The player enters their name on the game screen before every game. The score is saved under that name
+    // when the game ends, and the name screen comes back before the next game.
+    const [playing, setPlaying] = useState(false);
+
+    const [lastScore, setLastScore] = useState(null);
+
+    const [round, setRound] = useState(0);
 
 
     useEffect(() => {
 
-        setPendingScore(null);
+        setPlaying(false);
+
+        setLastScore(null);
 
         api.get(`/scores/${game}`)
             .then(r => setScores(r.data))
@@ -2773,19 +2780,35 @@ function Games({ content }) {
     }, [game]);
 
 
-    const saveScore = async event => {
+    const startGame = event => {
 
         event.preventDefault();
 
-        const score = pendingScore;
+        const player = name.trim().slice(0, 16);
 
-        setPendingScore(null);
+        if (!player) return;
 
-        if (score === null) return;
-
-        const player = (name.trim() || 'Player').slice(0, 16);
+        setName(player);
 
         localStorage.setItem('gv_player', player);
+
+        setRound(r => r + 1);
+
+        setPlaying(true);
+
+    };
+
+
+    const saveScore = async score => {
+
+        setLastScore({ score, player: name.trim() || 'Player' });
+
+        setPlaying(false);
+
+        // Cell Catcher never saved zero scores; the name screen still comes back before the next game.
+        if (game === 'cat' && !(score > 0)) return;
+
+        const player = (name.trim() || 'Player').slice(0, 16);
 
         try {
 
@@ -2829,25 +2852,25 @@ function Games({ content }) {
 
             {game === 'cat'
 
-                ? <CellCatcher onScore={setPendingScore} />
+                ? <CellCatcher key={round} onScore={saveScore} />
 
                 : game === 'mem'
 
-                    ? <MemoryGame onScore={setPendingScore} />
+                    ? <MemoryGame key={round} onScore={saveScore} />
 
                     : game === 'quiz'
 
-                        ? <NatureQuiz onScore={setPendingScore} />
+                        ? <NatureQuiz key={round} onScore={saveScore} />
 
-                        : <ReflexGame onScore={setPendingScore} />
+                        : <ReflexGame key={round} onScore={saveScore} />
 
             }
 
-            {pendingScore !== null && (
+            {!playing && (
 
-                <form className="game-name-prompt" onSubmit={saveScore}>
+                <form className="game-name-prompt" onSubmit={startGame}>
 
-                    <b>Game over · {pendingScore}{games.find(g => g.id === game).unit}</b>
+                    {lastScore !== null && <b>Game over · {lastScore.score}{games.find(g => g.id === game).unit}{game === 'cat' && !(lastScore.score > 0) ? '' : ` saved for ${lastScore.player}`}</b>}
 
                     <label>
                         Your name for the leaderboard
@@ -2863,9 +2886,7 @@ function Games({ content }) {
                         />
                     </label>
 
-                    <button className="btn" type="submit">Save score</button>
-
-                    <button className="text-button" type="button" onClick={() => setPendingScore(null)}>Skip</button>
+                    <button className="btn" type="submit">{lastScore !== null ? 'Play again' : 'Start game'}</button>
 
                 </form>
 
@@ -3045,9 +3066,7 @@ function CellCatcher({ onScore }) {
                         `Game over: ${score}. Tap to play again`
                     );
 
-                    if (score > 0) {
-                        onScore(score);
-                    }
+                    onScore(score);
 
                 } else {
 
