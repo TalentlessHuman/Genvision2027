@@ -80,13 +80,6 @@ const eventSummaryLine = event => {
     const sentence = text.match(/^.+?[.!?](?=\s|$)/)?.[0] || text;
     return sentence.length > 150 ? `${sentence.slice(0, 147).trimEnd()}…` : sentence;
 };
-const teamSizeText = event => {
-    const max = Math.max(1, Number(event.maxGroupSize) || 1);
-    const min = Math.min(Math.max(1, Number(event.minGroupSize) || 1), max);
-    if (max === 1) return 'Individual';
-    if (min === 1) return `Solo or team of up to ${max}`;
-    return min === max ? `Teams of ${max}` : `Teams of ${min}–${max}`;
-};
 
 const SECTIONS = [
     'home',
@@ -2021,7 +2014,6 @@ setAnnouncements(res.data);
                                         ['Venue', activeCard.item.venue],
                                         ['Duration', activeCard.item.duration],
                                         ['Eligibility', activeCard.item.eligibility],
-                                        ['Capacity', activeCard.item.capacity],
                                         ['Fee', activeCard.item.fee]
                                     ]
 
