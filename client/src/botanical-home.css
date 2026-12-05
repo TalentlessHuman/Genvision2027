@@ -1151,3 +1151,15 @@ body:has(.admin-page) {
     .botanical-event-facts li { font-size: .72rem; padding: 2px 8px; }
     .botanical-when { font-size: .95rem; margin-bottom: 20px; }
 }
+
+/* Phone menu: one readable style for every link */
+.side-menu:has(.menu-link) .menu-link:is(.c0, .c1, .c2, .c3) {
+    background: #15483d;
+    color: var(--cream);
+}
+
+.side-menu:has(.menu-link) .menu-link:is(.c0, .c1, .c2, .c3).active {
+    background: var(--cream);
+    color: var(--forest-dark);
+    outline: none;
+}
