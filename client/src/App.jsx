@@ -842,7 +842,7 @@ setAnnouncements(res.data);
         const now = Date.now();
 
         brandClickTimes.current = brandClickTimes.current.filter(
-            t => now - t <= 3000
+            t => now - t <= 5000
         );
 
         brandClickTimes.current.push(now);
