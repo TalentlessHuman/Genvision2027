@@ -318,15 +318,18 @@ function Portal({ onClose }) {
                     Download receipt (PDF)
                   </button>
                 ) : (
-                  user.paymentDetailsComplete ? (
-                    config.paymentsPaused ? (
+                  user.paymentDetailsComplete ? (<>
+                    {user.accommodationStatus === 'awaiting_payment' && config.accommodationFull?.[String(user.gender || '').trim().toLowerCase()] && (
+                      <p className="gv-payment-notice" role="status"><strong>Accommodation is currently full.</strong> If you pay now, your accommodation request will be put on the waitlist. Accommodation is not guaranteed for waitlisted students.</p>
+                    )}
+                    {config.paymentsPaused ? (
                       <p className="gv-payment-notice" role="status"><strong>Payments are paused.</strong> {config.paymentsPausedMessage}</p>
                     ) : (
                     <button className="gv-portal-primary" disabled={busy} onClick={pay}>
                       {busy ? 'Please wait…' : `Pay ₹${config.fee} with Razorpay`}
                     </button>
-                    )
-                  ) : (
+                    )}
+                  </>) : (
                     <form className="gv-portal-form" onSubmit={saveDetails}>
                       {isSchoolStudent(user) ? <>
                         <input type="hidden" name="accommodationRequested" value="no" />
@@ -369,7 +372,9 @@ function Portal({ onClose }) {
                 <b>{user.accommodationStatus === 'awaiting_payment' || (user.accommodationRequested && user.accommodationStatus === 'pending' && user.paymentStatus !== 'paid')
                   ? 'Awaiting payment'
                   : user.accommodationStatus?.replace('_', ' ')}</b>
-                <p>{user.accommodationLocation || (user.accommodationStatus === 'awaiting_payment'
+                <p>{user.accommodationLocation || (user.accommodationStatus === 'awaiting_payment' && config.accommodationFull?.[String(user.gender || '').trim().toLowerCase()]
+                  ? <><strong>Accommodation is currently full.</strong> If you pay now, your accommodation request will be put on the waitlist. Accommodation is not guaranteed for waitlisted students.</>
+                  : user.accommodationStatus === 'awaiting_payment'
                   ? 'Your accommodation request is considered only after you pay the registration fee. Rooms are given only to outstation students, subject to availability.'
                   : user.accommodationRequested && user.accommodationStatus === 'pending'
                   ? 'Rooms are given only to outstation students, subject to availability.' : '')}</p>
