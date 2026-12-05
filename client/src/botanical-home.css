@@ -1199,3 +1199,14 @@ body:has(.admin-page) {
 .game-stage:has(.game-name-prompt) {
     min-height: 330px;
 }
+
+/* Our Team page: team tabs */
+.gv-team-tabs {
+    margin: 0 0 26px;
+}
+
+.gv-team-tabs button.selected {
+    background: var(--cream) !important;
+    border-color: var(--cream) !important;
+    color: var(--forest-dark) !important;
+}
