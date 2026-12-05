@@ -24,10 +24,14 @@ function registrationFee() {
 }
 const feeDetails = () => ({ fee: registrationFee(), baseFee: REGISTRATION_BASE_FEE, platformCharge: PLATFORM_CHARGE });
 
-async function canReplaceOrder(razorpay, orderId) {
-  const [order, payments] = await Promise.all([
+function fetchOrderWithPayments(razorpay, orderId) {
+  return Promise.all([
     razorpay.orders.fetch(orderId), razorpay.orders.fetchPayments(orderId)
   ]);
+}
+
+async function canReplaceOrder(razorpay, orderId) {
+  const [order, payments] = await fetchOrderWithPayments(razorpay, orderId);
   return ['created', 'attempted'].includes(order.status) && order.amount_paid === 0
     && Array.isArray(payments.items) && payments.items.every(payment => ['failed', 'refunded'].includes(payment.status));
 }
@@ -642,8 +646,11 @@ router.put('/admin/config',requireAdmin,async(req,res)=>{const body=req.body||{}
 router.get('/admin/participants',requireAdmin,async(_req,res)=>{const rows=await Registration.find(activeAccounts).select('-passwordHash -razorpaySignature -collegeIdDoc -governmentIdDoc').sort({createdAt:-1}).lean();res.json(rows)});
 router.patch('/admin/participants/:id/payment', requireAdmin, async (req, res, next) => {
   try {
-    const { status } = req.body || {};
+    const { status, method = 'cash' } = req.body || {};
     if (!['paid', 'unpaid', 'failed'].includes(status)) return res.status(400).json({ message: 'Invalid payment status.' });
+    if (!['cash', 'razorpay'].includes(method) || (method === 'razorpay' && status !== 'paid')) {
+      return res.status(400).json({ message: 'Invalid payment method for this status.' });
+    }
     const user = await Registration.findOne({ _id: req.params.id, ...activeAccounts });
     if (!user) return res.status(404).json({ message: 'Participant not found.' });
     if (user.razorpayPaymentId || user.lateRazorpayPayments?.length) {
@@ -658,18 +665,38 @@ router.patch('/admin/participants/:id/payment', requireAdmin, async (req, res, n
     let update;
     if (status === 'paid') {
       if (user.paymentStatus === 'paid') return res.status(409).json({ message: 'Payment is already recorded.' });
+      if (method === 'razorpay' && !user.razorpayOrderId) {
+        return res.status(409).json({ message: 'This registration has no Razorpay order.' });
+      }
+      const amount = method === 'razorpay' ? user.amount : registrationFee();
+      const payment = { paymentStatus: 'paid', paymentMethod: method, amount, paidAt: new Date(), receiptNumber: `GV27-C-${user.registrationId}` };
       if (user.razorpayOrderId) {
         try {
           const razorpay = new Razorpay({ key_id: process.env.RAZORPAY_KEY_ID, key_secret: process.env.RAZORPAY_KEY_SECRET });
-          if (!await canReplaceOrder(razorpay, user.razorpayOrderId)) {
-            return res.status(409).json({ message: 'Razorpay shows a payment or a pending transaction for this order. Review it in Razorpay before accepting cash.' });
+          if (method === 'razorpay') {
+            const [order, payments] = await fetchOrderWithPayments(razorpay, user.razorpayOrderId);
+            if (order.status !== 'paid') {
+              return res.status(409).json({ message: 'Razorpay has yet to capture payment for this order. Check its status in Razorpay and retry once it is captured.' });
+            }
+            const captured = payments.items?.filter(item =>
+              item.id && item.order_id === user.razorpayOrderId && item.status === 'captured'
+              && item.currency === 'INR' && item.amount === amount * 100 && item.amount_refunded === 0
+            );
+            if (order.currency !== 'INR' || order.amount !== amount * 100 || order.amount_paid !== amount * 100 || captured?.length !== 1) {
+              return res.status(409).json({ message: 'Razorpay did not return a single captured payment matching the full registration amount. Review the order and any refunds in Razorpay.' });
+            }
+            filter.amount = amount;
+            payment.razorpayPaymentId = captured[0].id;
+            payment.receiptNumber = `GV27-R-${user.registrationId}`;
+          } else if (!await canReplaceOrder(razorpay, user.razorpayOrderId)) {
+            return res.status(409).json({ message: 'This Razorpay order has a payment or pending transaction. Use Confirm Razorpay payment to check whether it was captured.' });
           }
         } catch (error) {
           console.error('Razorpay order check failed:', error.message);
-          return res.status(502).json({ message: 'Could not check this order with Razorpay. Try again before recording cash.' });
+          return res.status(502).json({ message: 'Could not check this order with Razorpay. Try again.' });
         }
       }
-      update = { $set: { paymentStatus: 'paid', paymentMethod: 'cash', amount: registrationFee(), paidAt: new Date(), receiptNumber: `GV27-C-${user.registrationId}` } };
+      update = { $set: payment };
     } else {
       if (user.paymentStatus === 'created') {
         return res.status(409).json({ message: 'Check the Razorpay order before changing its status.' });
@@ -684,7 +711,8 @@ router.patch('/admin/participants/:id/payment', requireAdmin, async (req, res, n
     const updated = await Registration.findOneAndUpdate(filter, update, { new: true })
       .select('paymentStatus paymentMethod amount paidAt receiptNumber');
     if (!updated) return res.status(409).json({ message: 'Payment changed while you were editing. Reload and try again.' });
-    res.json({ message: status === 'paid' ? 'Cash payment recorded.' : `Payment marked ${status}.`, participant: updated });
+    const message = method === 'razorpay' ? 'Razorpay payment confirmed.' : status === 'paid' ? 'Cash payment recorded.' : `Payment marked ${status}.`;
+    res.json({ message, participant: updated });
   } catch (error) {
     next(error);
   }
