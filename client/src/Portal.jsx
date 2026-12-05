@@ -290,12 +290,13 @@ function Portal({ onClose }) {
                         <input type="hidden" name="accommodationRequested" value="no" />
                         <p className="gv-portal-muted">Accommodation is not available for Class 11 and Class 12 students.</p>
                       </> : <>
-                      <label>I'd like accommodation (subject to availability).
+                      <label>Accommodation (only for outstation students, subject to availability)
                         <select name="accommodationRequested" required>
                           <option value="">Select Yes or No</option>
-                          <option value="yes">Yes</option><option value="no">No</option>
+                          <option value="yes">Yes, I'm an outstation student and need accommodation</option><option value="no">No</option>
                         </select>
                       </label>
+                      <p className="gv-portal-muted">Accommodation is offered only to outstation students (studying outside Mumbai), subject to availability.</p>
                       {(() => {
                         const g = String(user.gender || '').trim().toLowerCase();
                         const left = config.genderRemaining?.[g];
@@ -326,7 +327,8 @@ function Portal({ onClose }) {
                 <b>{user.accommodationRequested && user.accommodationStatus === 'pending' && user.paymentStatus !== 'paid'
                   ? 'Pending — registration payment not completed'
                   : user.accommodationStatus?.replace('_', ' ')}</b>
-                <p>{user.accommodationLocation || ''}</p>
+                <p>{user.accommodationLocation || (user.accommodationRequested && user.accommodationStatus === 'pending'
+                  ? 'Rooms are given only to outstation students, subject to availability.' : '')}</p>
                 </>}
                 </>}
               </article>
