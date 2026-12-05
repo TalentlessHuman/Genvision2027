@@ -26,8 +26,6 @@ import {
     ArrowUpRight,
     ChevronLeft,
     ChevronRight,
-    Pause,
-    Play,
 
     // Hero navigation icons
     CalendarDays,
@@ -630,16 +628,29 @@ const initials = name => String(name || '').trim().split(/\s+/).slice(0, 2).map(
 
 function GallerySlideshow({ photos }) {
     const [index, setIndex] = useState(0);
-    const [playing, setPlaying] = useState(() => !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const [playing] = useState(() => !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     const [hovered, setHovered] = useState(false);
     const [focused, setFocused] = useState(false);
+    // Direction of the last change, so the new photo slides in from the right (next) or the left (previous).
+    const [direction, setDirection] = useState(1);
+    const touchStart = useRef(null);
     const current = index % photos.length;
     const photo = photos[current];
-    const move = direction => setIndex(value => (value + direction + photos.length) % photos.length);
+    const move = step => { setDirection(step); setIndex(value => (value + step + photos.length) % photos.length); };
+    // Phones: swipe left or right on the photo to change it.
+    const onTouchStart = event => { const t = event.touches[0]; touchStart.current = { x: t.clientX, y: t.clientY }; };
+    const onTouchEnd = event => {
+        const start = touchStart.current;
+        touchStart.current = null;
+        if (!start || photos.length < 2) return;
+        const t = event.changedTouches[0];
+        const dx = t.clientX - start.x;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(t.clientY - start.y)) move(dx < 0 ? 1 : -1);
+    };
 
     useEffect(() => {
         if (!playing || hovered || focused || photos.length < 2) return;
-        const timer = window.setTimeout(() => setIndex(value => (value + 1) % photos.length), 5000);
+        const timer = window.setTimeout(() => { setDirection(1); setIndex(value => (value + 1) % photos.length); }, 5000);
         return () => window.clearTimeout(timer);
     }, [index, playing, hovered, focused, photos.length]);
 
@@ -648,17 +659,13 @@ function GallerySlideshow({ photos }) {
             onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
             onFocus={() => setFocused(true)}
             onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}>
-            <div className="botanical-slide-frame">
-                <img key={photo.img} src={photo.img} alt={photo.caption || 'Photo from the Genvision gallery'} fetchPriority={current === 0 ? 'high' : 'auto'} />
-                {photos.length > 1 && (
-                    <div className="botanical-slide-controls">
-                        <button type="button" aria-label="Previous gallery photo" onClick={() => move(-1)}><ChevronLeft size={18} /></button>
-                        <button type="button" aria-label={playing ? 'Pause slideshow' : 'Play slideshow'} onClick={() => setPlaying(value => !value)}>
-                            {playing ? <Pause size={16} /> : <Play size={16} />}
-                        </button>
-                        <button type="button" aria-label="Next gallery photo" onClick={() => move(1)}><ChevronRight size={18} /></button>
-                    </div>
-                )}
+            <div className="botanical-slide-frame" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+                <img key={photo.img} className={direction < 0 ? 'slide-prev' : 'slide-next'} src={photo.img} alt={photo.caption || 'Photo from the Genvision gallery'} fetchPriority={current === 0 ? 'high' : 'auto'} draggable="false" />
+                {photos.length > 1 && <>
+                    {/* Laptops: arrow buttons on each side. Phones swipe instead, so the arrows are hidden there. */}
+                    <button type="button" className="botanical-slide-arrow prev" aria-label="Previous gallery photo" onClick={() => move(-1)}><ChevronLeft size={22} /></button>
+                    <button type="button" className="botanical-slide-arrow next" aria-label="Next gallery photo" onClick={() => move(1)}><ChevronRight size={22} /></button>
+                </>}
             </div>
             <figcaption>
                 <a href="/gallery">View gallery <ArrowUpRight size={16} aria-hidden="true" /></a>
