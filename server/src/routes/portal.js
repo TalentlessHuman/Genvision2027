@@ -757,7 +757,7 @@ router.get('/external/participants', requireBridge, async (_req, res, next) => {
   try {
     const [rows, events] = await Promise.all([
       Registration.find(activeAccounts)
-        .select('registrationId name email phone whatsapp gender institute degree branch teamName teamNameKey customAnswers.participationType createdAt events eventTeams paymentStatus accommodationRequested accommodationStatus accommodationLocation collegeIdMime')
+        .select('registrationId name email phone whatsapp gender institute degree branch teamName teamNameKey customAnswers.participationType createdAt events eventTeams paymentStatus paymentMethod amount paidAt receiptNumber razorpayOrderId razorpayPaymentId accommodationRequested accommodationStatus accommodationLocation collegeIdMime')
         .sort({ createdAt: -1 }).lean(),
       siteEvents()
     ]);
@@ -773,6 +773,7 @@ router.get('/external/participants', requireBridge, async (_req, res, next) => {
         _id: row._id, registrationId: row.registrationId, paymentStatus: row.paymentStatus,
         accommodation: { requested: !!row.accommodationRequested, status: row.accommodationStatus || 'not_requested', location: row.accommodationLocation || '' },
         collegeId: row.collegeIdMime ? { type: row.collegeIdMime } : null,
+        payment: { method: row.paymentMethod || '', transactionId: row.razorpayPaymentId || '', orderId: row.razorpayOrderId || '', amount: row.amount || null, paidAt: row.paidAt || null, receipt: row.receiptNumber || '' },
         eventTeams: (row.eventTeams || []).map(({ eventId, teamName, teamKey, teamSize, role, status }) => ({ eventId, teamName, teamKey, teamSize, role, status })),
         fullName: row.name, email: row.email, mobile: row.phone, whatsapp: row.whatsapp,
         gender: row.gender, college: row.institute, degree: row.degree, branch: row.branch,
