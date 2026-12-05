@@ -4,7 +4,7 @@
     --cream: #f4ead9;
     --sage: #d8e3d2;
     --ink: #15382d;
-    --serif: Georgia, 'Times New Roman', serif;
+    --serif: 'Gelasio', Georgia, 'Times New Roman', serif;
 }
 
 body:has(.botanical-header) {
@@ -1003,4 +1003,151 @@ body:has(.admin-page) {
 @keyframes botanical-photo-in {
     from { opacity: .65; }
     to { opacity: 1; }
+}
+
+/* ---- Home page clarity fixes (dates in hero, still announcement, readable About, informative event cards) ---- */
+.botanical-when {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 22px;
+    margin: -6px 0 24px;
+    color: var(--cream);
+    font-size: 1.02rem;
+    font-weight: 600;
+}
+
+.botanical-when span {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.botanical-when svg {
+    color: var(--sage);
+    flex: none;
+}
+
+.botanical-countdown {
+    margin-top: 34px;
+}
+
+#root .botanical-hero .botanical-countdown .gv-countdown {
+    margin-top: 0 !important;
+}
+
+.botanical-countdown-label {
+    margin: 0 0 10px;
+    color: var(--sage);
+    font-size: .74rem;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+}
+
+.announcement-ticker.is-static .announcement-track {
+    width: 100%;
+    animation: none !important;
+    transform: none !important;
+}
+
+.announcement-ticker.is-static,
+.announcement-ticker.is-static .announcement-track,
+.announcement-ticker.is-static .announcement-item {
+    white-space: normal;
+}
+
+.announcement-ticker.is-static .announcement-item {
+    padding-inline: 0;
+    text-align: left;
+}
+
+/* Header on phones: keep the brand and the Register/Login button side by side without overlapping. */
+@media (max-width: 480px) {
+    #root > .botanical-header .nav { gap: 8px; }
+    #root > .botanical-header .brand { gap: 8px; min-width: 0; }
+    #root > .botanical-header .brand img { width: 34px; height: 34px; }
+    #root > .botanical-header .brand span { font-size: 17px !important; white-space: nowrap; }
+    #root > .botanical-header .register-top { padding: 7px 11px !important; font-size: .76rem !important; white-space: nowrap; }
+}
+
+@media (max-width: 360px) {
+    #root > .botanical-header .brand span { display: none; }
+}
+
+.botanical-home .botanical-about p {
+    max-width: 68ch;
+    text-align: left !important;
+    hyphens: manual;
+    line-height: 1.7;
+}
+
+.botanical-event-grid {
+    --event-columns: 3;
+}
+
+.botanical-event-info {
+    align-content: start;
+    text-align: left;
+    gap: 8px;
+}
+
+.botanical-event-info button {
+    justify-content: space-between;
+    text-align: left;
+}
+
+.botanical-event-summary {
+    display: -webkit-box;
+    margin: 0;
+    overflow: hidden;
+    font-size: .92rem;
+    line-height: 1.5;
+    opacity: .85;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.botanical-event-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 2px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.botanical-event-facts li {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: #07383114;
+    font-size: .78rem;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+@media (max-width: 1000px) {
+    .botanical-event-grid { --event-columns: 2; }
+}
+
+/* Phones: compact cards with a small photo beside the text, so all events fit in about two screens. */
+@media (max-width: 640px) {
+    .botanical-event-grid { --event-columns: 1; gap: 12px; }
+    .botanical-event-grid article {
+        display: grid;
+        grid-template-columns: 96px 1fr;
+        min-height: 0;
+    }
+    .botanical-event-image {
+        width: 96px;
+        height: 100%;
+        min-height: 118px;
+    }
+    .botanical-event-grid article:not(:has(.botanical-event-image)) { grid-template-columns: 1fr; }
+    .botanical-event-info { padding: 12px 14px; gap: 6px; }
+    .botanical-event-info h3 { font-size: 1.15rem; }
+    .botanical-event-summary { font-size: .84rem; -webkit-line-clamp: 2; }
+    .botanical-event-facts li { font-size: .72rem; padding: 2px 8px; }
+    .botanical-when { font-size: .95rem; margin-bottom: 20px; }
 }
