@@ -1443,3 +1443,66 @@ body:has(.admin-page) {
     from { opacity: .3; transform: translateX(-12%); }
     to { opacity: 1; transform: none; }
 }
+
+/* Bio-Arcade: game colours in the site's forest green, cream and sage */
+.game-wrap .tabs button.selected {
+    background: var(--forest) !important;
+    border-color: var(--forest) !important;
+    color: var(--cream) !important;
+}
+
+.game-wrap .catcher {
+    border-color: var(--bd);
+    background: #fffaf1;
+}
+
+.game-wrap .memory-card {
+    border-color: transparent;
+    background: var(--forest);
+    color: var(--cream);
+}
+
+.game-wrap .memory-card.flipped {
+    border-color: var(--sage);
+    background: #fffaf1;
+    color: var(--ink);
+}
+
+.game-wrap .memory-card.matched {
+    border-color: var(--sage);
+    background: var(--sage);
+    color: var(--ink);
+}
+
+.game-wrap .quiz > button.correct {
+    border-color: #3f8f5f;
+    background: #cfe3c9;
+    color: var(--ink);
+}
+
+.game-wrap .quiz > button.incorrect {
+    border-color: #c9862b;
+    background: #f6e2c4;
+    color: var(--ink);
+}
+
+.game-wrap .reflex {
+    border-color: transparent;
+    background: var(--forest);
+    color: var(--cream);
+}
+
+.game-wrap .reflex.go {
+    background: #3f8f5f;
+    color: #fff;
+}
+
+.game-wrap .reflex.done {
+    background: var(--sage);
+    color: var(--ink);
+}
+
+.game-wrap .reflex.early {
+    background: #e7a12d;
+    color: var(--ink);
+}
