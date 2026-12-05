@@ -3781,3 +3781,9 @@ p,
 
 /* Phone menu: readable text on the dark teal buttons */
 .side-menu .menu-link.c2{color:#eaf6f2}
+
+/* Team page: one background per group (Overall Coordinators, Managers, Coordinators). */
+.gv-team-group.gv-team-level-0 .person-card.gv-team-card{background:rgba(3,35,32,.9)!important;border-color:rgba(0,220,210,.3)!important}
+.gv-team-group.gv-team-level-1 .person-card.gv-team-card{background:#101e35!important;border-color:rgba(80,145,220,.3)!important}
+.gv-team-group.gv-team-level-2 .person-card.gv-team-card,.gv-team-group.gv-team-level-3 .person-card.gv-team-card{background:#1c1533!important;border-color:rgba(174,130,217,.3)!important}
+.gv-team-group .person-card.gv-team-card:hover,.gv-team-group .person-card.gv-team-card:focus-visible{border-color:var(--acid)!important}
