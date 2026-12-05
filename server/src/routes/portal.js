@@ -644,7 +644,7 @@ router.delete('/events/register', requireParticipant, async (req, res, next) => 
 router.get('/admin/config',requireAdmin,async(_req,res)=>{const c=await config();res.json({...c.toObject(),events:await siteEvents(c)});});
 router.put('/admin/config',requireAdmin,async(req,res)=>{const body=req.body||{};if(body.fee!==undefined&&Number(body.fee)!==registrationFee())return res.status(400).json({message:'The registration fee is fixed at ₹510 (₹500 + ₹10 platform charges).'});const c=await config();for(const k of ['overallAccommodationCap','otherCap','colleges','formFields'])if(body[k]!==undefined)c[k]=body[k];c.fee=registrationFee();await c.save();await CapacityCounter.updateOne({key:'overall'},{$set:{cap:c.overallAccommodationCap}},{upsert:true});await CapacityCounter.updateOne({key:'other'},{$set:{cap:c.otherCap}},{upsert:true});for(const x of c.colleges)await CapacityCounter.updateOne({key:`college:${x.key}`},{$set:{cap:x.cap}},{upsert:true});res.json({...c.toObject(),events:await siteEvents(c)});});
 router.get('/admin/participants',requireAdmin,async(_req,res)=>{const rows=await Registration.find(activeAccounts).select('-passwordHash -razorpaySignature -collegeIdDoc -governmentIdDoc').sort({createdAt:-1}).lean();res.json(rows)});
-router.patch('/admin/participants/:id/payment', requireAdmin, async (req, res, next) => {
+async function updatePayment(req, res, next) {
   try {
     const { status, method = 'cash' } = req.body || {};
     if (!['paid', 'unpaid', 'failed'].includes(status)) return res.status(400).json({ message: 'Invalid payment status.' });
@@ -709,13 +709,21 @@ router.patch('/admin/participants/:id/payment', requireAdmin, async (req, res, n
       update = { $set: { paymentStatus: status }, $unset: { paymentMethod: '', paidAt: '', receiptNumber: '' } };
     }
     const updated = await Registration.findOneAndUpdate(filter, update, { new: true })
-      .select('paymentStatus paymentMethod amount paidAt receiptNumber');
+      .select('paymentStatus paymentMethod amount paidAt receiptNumber razorpayOrderId razorpayPaymentId');
     if (!updated) return res.status(409).json({ message: 'Payment changed while you were editing. Reload and try again.' });
     const message = method === 'razorpay' ? 'Razorpay payment confirmed.' : status === 'paid' ? 'Cash payment recorded.' : `Payment marked ${status}.`;
     res.json({ message, participant: updated });
   } catch (error) {
     next(error);
   }
+}
+router.patch('/admin/participants/:id/payment', requireAdmin, updatePayment);
+// Registration admin: confirm a pending Razorpay payment (e.g. the student closed the checkout window before
+// the site could verify it). It is marked paid only if Razorpay shows one captured payment of the full fee.
+router.post('/external/participants/:id/confirm-razorpay', requireBridge, (req, res, next) => {
+  if (!/^[a-f0-9]{24}$/i.test(req.params.id)) return res.status(400).json({ message: 'Invalid participant ID.' });
+  req.body = { status: 'paid', method: 'razorpay' };
+  return updatePayment(req, res, next);
 });
 async function deleteParticipant(req, res, next) {
   if (!/^[a-f0-9]{24}$/i.test(req.params.id)) return res.status(400).json({ message: 'Invalid participant ID.' });
