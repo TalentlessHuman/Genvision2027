@@ -1244,11 +1244,11 @@ setAnnouncements(res.data);
                                                     {event.name} <ArrowUpRight size={17} aria-hidden="true" />
                                                 </button></h3>
                                                 {eventSummaryLine(event) && <p className="botanical-event-summary">{eventSummaryLine(event)}</p>}
-                                                <ul className="botanical-event-facts">
-                                                    <li><Users size={14} aria-hidden="true" /> {teamSizeText(event)}</li>
-                                                    {event.eligibility?.trim() && <li>{event.eligibility.trim()}</li>}
-                                                    {event.capacity?.trim() && <li>{event.capacity.trim()}</li>}
-                                                </ul>
+                                                {event.eligibility?.trim() && (
+                                                    <ul className="botanical-event-facts">
+                                                        <li>{event.eligibility.trim()}</li>
+                                                    </ul>
+                                                )}
                                             </div>
                                         </article>
                                     ))}
