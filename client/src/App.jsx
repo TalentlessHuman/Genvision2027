@@ -318,6 +318,44 @@ const initial = {
         scoresLabel: 'Shared scores'
     },
 
+    testimonials: {
+        title: 'What participants said',
+        sub: 'From the Genvision 2026 feedback form',
+
+        items: [
+            {
+                quote: "Genvision 2026 was such a vibe! What I loved most was the perfect blend of innovation and learning. Every event felt fresh and inspiring, and the coordinators were dedicated throughout.",
+                name: "Liza",
+                institute: "The Institute of Science, Mumbai"
+            },
+            {
+                quote: "The lab visits were organised very systematically, and the interaction with PhD scholars was a learning experience. The talks by experts were excellent, and the entire Genvision team, especially the volunteers, was very helpful.",
+                name: "Dr. Preetha Achary",
+                institute: "Reena Mehta College, Mumbai"
+            },
+            {
+                quote: "The best part was the Genvision team and coordinators. They were calm, humble and supportive, and solved our problems without any complaints. For me, it was the best event of the new year.",
+                name: "Taniya",
+                institute: "The Institute of Science, Mumbai"
+            },
+            {
+                quote: "All the lectures and talks were well conducted, and Event X, the quiz, the debate and the lab visits were smoothly organised. As my first visit to IIT Bombay, the whole experience was truly memorable and inspiring.",
+                name: "Piyusha",
+                institute: "Amity University, Mumbai"
+            },
+            {
+                quote: "Event X is the best event, and Genvision is the best event I've ever attended. Amazing management, food and events, and every volunteer helped us a lot.",
+                name: "Swasti",
+                institute: "School of Applied Science and Technology, GTU"
+            },
+            {
+                quote: "I'm thankful to every coordinator for answering all our questions about events, IIT and internships. Each team member was down to earth. I really want to attend Genvision again.",
+                name: "Khushi",
+                institute: "School of Applied Science and Technology, GTU"
+            }
+        ]
+    },
+
     faq: {
         title: 'FAQs',
         sub: '',
@@ -387,6 +425,7 @@ const contentItemTemplates = {
     'speakers.items': { name: '', role: '', contact: '', bio: '', img: '' },
     'gallery.items': { img: '', caption: '' },
     'faq.items': { q: '', a: '' },
+    'testimonials.items': { quote: '', name: '', institute: '' },
     'home.dates': { label: '', day: '', month: '', year: '', description: '' }
 };
 
@@ -1285,6 +1324,28 @@ setAnnouncements(res.data);
                                 </div>
                             </div>
                         </section>}
+
+                        {(data.testimonials?.items || []).some(item => item.quote?.trim()) && (
+                            <section className="botanical-testimonials">
+                                <div className="botanical-inner">
+                                    <div className="botanical-section-heading">
+                                        <h2>{data.testimonials.title}</h2>
+                                        {data.testimonials.sub && <p>{data.testimonials.sub}</p>}
+                                    </div>
+                                    <div className="botanical-testimonial-list">
+                                        {data.testimonials.items.filter(item => item.quote?.trim()).map((item, index) => (
+                                            <figure key={index}>
+                                                <blockquote>{item.quote.trim()}</blockquote>
+                                                <figcaption>
+                                                    {item.name && <b>{item.name}</b>}
+                                                    {item.institute && <span>{item.institute}</span>}
+                                                </figcaption>
+                                            </figure>
+                                        ))}
+                                    </div>
+                                </div>
+                            </section>
+                        )}
 
                         <section className="botanical-schedule">
                             <div className="botanical-inner botanical-schedule-grid">
@@ -3652,6 +3713,12 @@ function AdminEditor({
         ],
 
         [
+            'testimonials',
+            'Testimonials',
+            'Participant feedback shown on the home page'
+        ],
+
+        [
             'faq',
             'FAQs',
             'Frequently asked questions'
@@ -3936,7 +4003,7 @@ function AdminEditor({
 
 
                     {String(val ?? '').length > 90 ||
-                        ['text', 'bio', 'desc', 'details', 'address', 'question'].includes(key)
+                        ['text', 'bio', 'desc', 'details', 'address', 'question', 'quote'].includes(key)
 
                         ? (
 
