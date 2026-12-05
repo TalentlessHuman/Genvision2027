@@ -2758,8 +2758,13 @@ function Games({ content }) {
 
     const [scores, setScores] = useState([]);
 
+    // After each game over, the player is asked for their name before the score is saved and the game restarts.
+    const [pendingScore, setPendingScore] = useState(null);
+
 
     useEffect(() => {
+
+        setPendingScore(null);
 
         api.get(`/scores/${game}`)
             .then(r => setScores(r.data))
@@ -2768,7 +2773,15 @@ function Games({ content }) {
     }, [game]);
 
 
-    const post = async score => {
+    const saveScore = async event => {
+
+        event.preventDefault();
+
+        const score = pendingScore;
+
+        setPendingScore(null);
+
+        if (score === null) return;
 
         const player = (name.trim() || 'Player').slice(0, 16);
 
@@ -2795,15 +2808,6 @@ function Games({ content }) {
 
         <div className="game-wrap">
 
-            <input
-                className="player-name"
-                maxLength="16"
-                placeholder={content.playerPlaceholder}
-                value={name}
-                onChange={e => setName(e.target.value)}
-            />
-
-
             <div className="tabs">
 
                 {games.map(g => (
@@ -2821,21 +2825,53 @@ function Games({ content }) {
             </div>
 
 
+            <div className="game-stage">
+
             {game === 'cat'
 
-                ? <CellCatcher onScore={post} />
+                ? <CellCatcher onScore={setPendingScore} />
 
                 : game === 'mem'
 
-                    ? <MemoryGame onScore={post} />
+                    ? <MemoryGame onScore={setPendingScore} />
 
                     : game === 'quiz'
 
-                        ? <NatureQuiz onScore={post} />
+                        ? <NatureQuiz onScore={setPendingScore} />
 
-                        : <ReflexGame onScore={post} />
+                        : <ReflexGame onScore={setPendingScore} />
 
             }
+
+            {pendingScore !== null && (
+
+                <form className="game-name-prompt" onSubmit={saveScore}>
+
+                    <b>Game over · {pendingScore}{games.find(g => g.id === game).unit}</b>
+
+                    <label>
+                        Your name for the leaderboard
+                        <input
+                            className="player-name"
+                            maxLength="16"
+                            autoFocus
+                            required
+                            placeholder={content.playerPlaceholder}
+                            value={name}
+                            onFocus={e => e.target.select()}
+                            onChange={e => setName(e.target.value)}
+                        />
+                    </label>
+
+                    <button className="btn" type="submit">Save score</button>
+
+                    <button className="text-button" type="button" onClick={() => setPendingScore(null)}>Skip</button>
+
+                </form>
+
+            )}
+
+            </div>
 
 
             <div className="leaderboard">
