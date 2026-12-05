@@ -540,8 +540,8 @@ function App() {
             starterEventDescriptions.get(event.name) !== event.desc)
     );
     const featuredEvents = publicEvents.filter(event => event.featured !== false).slice(0, 6);
-    // Phones show the first 3 home-page events, with a Show more button for the rest.
-    const [showAllEvents, setShowAllEvents] = useState(false);
+    // Phones show the first paragraph of the About text, with Read more for the rest.
+    const [aboutOpen, setAboutOpen] = useState(false);
     const heroWhen = formatEventDates(data.home?.dates);
     const galleryPhotos = data.gallery.items.filter(photo => photo.img);
     const aboutPhoto = siteImage(data.home.aboutImage);
@@ -1238,12 +1238,21 @@ setAnnouncements(res.data);
                         <section className="botanical-about">
                             <div className={`botanical-inner botanical-about-grid${aboutPhoto ? ' has-photo' : ''}`}>
                                 {aboutPhoto && <img src={aboutPhoto} alt="" loading="lazy" />}
-                                <div>
-                                    <h2>{/^about biovinci$/i.test(data.home.aboutTitle?.trim()) ? homeDefaults.aboutTitle : data.home.aboutTitle}</h2>
-                                    {[data.home.aboutText, data.home.researchText, data.home.audienceText]
-                                        .flatMap(text => splitParagraphs(text))
-                                        .map((line, index) => <p key={index}>{line}</p>)}
-                                </div>
+                                {(() => {
+                                    const aboutParagraphs = [data.home.aboutText, data.home.researchText, data.home.audienceText].flatMap(text => splitParagraphs(text));
+                                    return (
+                                        <div className={`botanical-about-copy${aboutOpen ? ' is-open' : ''}`} id="home-about-copy">
+                                            <h2>{/^about biovinci$/i.test(data.home.aboutTitle?.trim()) ? homeDefaults.aboutTitle : data.home.aboutTitle}</h2>
+                                            {aboutParagraphs.map((line, index) => <p key={index}>{line}</p>)}
+                                            {aboutParagraphs.length > 1 && (
+                                                <button type="button" className="botanical-read-more" aria-controls="home-about-copy" aria-expanded={aboutOpen}
+                                                    onClick={() => setAboutOpen(value => !value)}>
+                                                    {aboutOpen ? 'Read less' : 'Read more'}
+                                                </button>
+                                            )}
+                                        </div>
+                                    );
+                                })()}
                             </div>
                         </section>
 
@@ -1255,7 +1264,7 @@ setAnnouncements(res.data);
                                         View all events <ArrowUpRight size={16} aria-hidden="true" />
                                     </a>
                                 </div>
-                                <div className={`botanical-event-grid${showAllEvents ? '' : ' is-collapsed'}`} id="home-events">
+                                <div className="botanical-event-grid">
                                     {featuredEvents.map(event => (
                                         <article key={event.portalId || event.name}>
                                             {event.img && <Image src={event.img} className="botanical-event-image" />}
@@ -1274,12 +1283,6 @@ setAnnouncements(res.data);
                                         </article>
                                     ))}
                                 </div>
-                                {featuredEvents.length > 3 && (
-                                    <button type="button" className="botanical-show-more" aria-controls="home-events" aria-expanded={showAllEvents}
-                                        onClick={() => setShowAllEvents(value => !value)}>
-                                        {showAllEvents ? 'Show fewer events' : `Show ${featuredEvents.length - 3} more events`}
-                                    </button>
-                                )}
                             </div>
                         </section>}
 
