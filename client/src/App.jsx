@@ -1445,7 +1445,7 @@ setAnnouncements(res.data);
                             <section className="botanical-testimonials">
                                 <div className="botanical-inner">
                                     <div className="botanical-section-heading">
-                                        <h2>What participants said</h2>
+                                        <h2>{data.testimonials.title}</h2>
                                         <a className="botanical-text-link" href={ROUTES.testimonials} onClick={event => { event.preventDefault(); navigate('testimonials'); }}>
                                             View all feedback <ArrowUpRight size={16} aria-hidden="true" />
                                         </a>
