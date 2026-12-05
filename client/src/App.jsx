@@ -247,7 +247,7 @@ const initial = {
     },
 
     team: {
-        title: 'Coordinators',
+        title: 'Our Team',
         sub: 'The people behind Genvision 2027',
 
         items: [
@@ -564,14 +564,36 @@ setAnnouncements(res.data);
 
     const [page, setPage] = useState(pageFromPath);
     const [eventSlugState, setEventSlugState] = useState(currentEventSlug);
-    const teamLevels = useMemo(() => {
+    // Our Team page: one group per team (all event teams together under "Events"), plus a group for the Overall
+    // Coordinators. Only one group is shown at a time. In each group, managers come first, then coordinators.
+    const teamGroups = useMemo(() => {
         const people = (data?.team?.items || []).filter(person => person.name && person.name !== 'Name');
         // Members with an Order number come first (lowest first); everyone else is listed Z to A.
         const rankOf = person => { const n = parseFloat(person.order); return Number.isFinite(n) ? n : Infinity; };
-        const byTeam = (a, b) => (rankOf(a) - rankOf(b) || 0) || b.name.trim().localeCompare(a.name.trim(), undefined, { sensitivity: 'base' });
-        return [['Overall Coordinators', 0], ['Managers', 1], ['Coordinators', 2], ['Team', 3]]
-            .map(([title, rank]) => ({ title, people: people.filter(person => teamRank(person.role) === rank).sort(byTeam) }));
+        const byTeam = (a, b) => (teamRank(a.role) - teamRank(b.role)) || (rankOf(a) - rankOf(b) || 0) || b.name.trim().localeCompare(a.name.trim(), undefined, { sensitivity: 'base' });
+        const groups = new Map([['oc', { key: 'oc', title: 'Overall Coordinators', people: [] }]]);
+        const add = (title, person) => {
+            const key = title.toLowerCase();
+            if (!groups.has(key)) groups.set(key, { key, title, people: [] });
+            if (!groups.get(key).people.includes(person)) groups.get(key).people.push(person);
+        };
+        for (const person of people) {
+            if (teamRank(person.role) === 0) { groups.get('oc').people.push(person); continue; }
+            const team = teamOf(person.role).split(' · ')[0].trim();
+            // "Design/Social Media" puts the person in both the Design and the Social Media group.
+            const names = team ? team.split('/').map(name => name.trim()).filter(Boolean) : [];
+            if (!names.length) add('Team', person);
+            names.forEach(name => add(name, person));
+        }
+        return [...groups.values()].filter(group => group.people.length).map(group => ({ ...group, people: group.people.sort(byTeam) }));
     }, [data?.team?.items]);
+    const [teamTab, setTeamTab] = useState('oc');
+    const activeTeam = teamGroups.find(group => group.key === teamTab) || teamGroups[0];
+    // Card label: "Overall Coordinator", or "Manager" / "Coordinator", plus the event for event teams.
+    const teamCardRole = person => {
+        const parts = String(person.role || '').split(' · ').map(part => part.trim()).filter(Boolean);
+        return [parts[0], ...parts.slice(2)].filter(Boolean).join(' · ');
+    };
     const [menu, setMenu] = useState(false);
     const [regOpen, setRegOpen] = useState(false);
     const [activeCard, setActiveCard] = useState(null);
@@ -1471,9 +1493,20 @@ setAnnouncements(res.data);
                         {pageHeader('team')}
 
                         {!(data.team.items || []).length && <p className="gv-coming-soon">Our coordinators will be announced soon. Stay tuned!</p>}
-                        {/* Hierarchy: Overall Coordinators, then Managers, then Coordinators (by the start of each role). */}
-                        {teamLevels.map(({ title, people }, level) => people.length > 0 && (
-                            <div className={`gv-team-group gv-team-level-${level}`} key={title}>
+                        {teamGroups.length > 1 && (
+                            <div className="tabs gv-team-tabs" role="tablist" aria-label="Teams">
+                                {teamGroups.map(group => (
+                                    <button type="button" role="tab" key={group.key}
+                                        aria-selected={group.key === activeTeam?.key}
+                                        className={group.key === activeTeam?.key ? 'selected' : ''}
+                                        onClick={() => setTeamTab(group.key)}>
+                                        {group.title}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+                        {activeTeam && [activeTeam].map(({ key, title, people }) => (
+                            <div className={`gv-team-group gv-team-level-${key === 'oc' ? 0 : 1}`} key={key} role="tabpanel">
                                 <h2 className="gv-team-group-title">{title} <span>{people.length}</span></h2>
                                 <div className="grid people-grid">
                                     {people.map((e, i) => (
@@ -1494,7 +1527,7 @@ setAnnouncements(res.data);
                                                 ? <Image src={e.img} className="avatar" />
                                                 : <span className="avatar gv-avatar-initials" aria-hidden="true">{initials(e.name)}</span>}
                                             <h3>{e.name}</h3>
-                                            <b>{teamOf(e.role) || e.role}</b>
+                                            <b>{teamCardRole(e)}</b>
                                             <p>{e.contact || ''}</p>
                                             <span className="card-open-hint">
                                                 {data.navigation.profile} ↗
