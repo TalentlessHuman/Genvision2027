@@ -506,7 +506,7 @@ function Portal({ onClose }) {
                 <p className="gv-portal-muted">Enter your login ID or the email you registered with. We'll email you a link to set a new password.</p>
                 <label>
                   Login ID or email
-                  <input name="identifier" placeholder="BIK3531 or you@example.com" required />
+                  <input name="identifier" placeholder="Your login ID or registered email" required />
                 </label>
                 {notice && <p className="gv-portal-message" role="status">{notice}</p>}
                 <button className="gv-portal-primary" disabled={busy}>
@@ -520,11 +520,11 @@ function Portal({ onClose }) {
               <form className="gv-portal-form" onSubmit={login}>
                 <label>
                   Login ID
-                  <input name="loginId" placeholder="BIK3531" required />
+                  <input name="loginId" placeholder="Login ID from your welcome email" required />
                 </label>
                 <label>
                   Password
-                  <input name="password" type="password" required />
+                  <input name="password" type="password" placeholder="Your password" required />
                 </label>
                 <button className="gv-portal-primary" disabled={busy}>
                   {busy ? 'Signing in…' : 'Log in'}
