@@ -317,6 +317,55 @@ router.post('/external/register', requireBridge, async (req, res) => {
 });
 router.post('/login',async(req,res)=>{const id=String(req.body?.loginId||'').trim().toUpperCase(),password=String(req.body?.password||'');const r=await Registration.findOne({registrationId:id}).select('+passwordHash');if(!r||!await bcrypt.compare(password,r.passwordHash))return res.status(401).json({message:'Invalid login ID or password.'});res.json({token:participantToken(r),user:publicUser(r)});});
 router.get('/me',requireParticipant,async(req,res)=>{const r=await Registration.findById(req.participantId);if(!r)return res.status(404).json({message:'Account not found.'});res.json({user:{...publicUser(r),eventTeams:await teamProgress(r)}});});
+// Forgot password: emails a one-time reset link (valid 30 minutes). The reply never says whether an account exists.
+const RESET_MINUTES = 30;
+const hashResetToken = token => crypto.createHash('sha256').update(String(token)).digest('hex');
+router.post('/password/forgot', async (req, res, next) => {
+  try {
+    const raw = String(req.body?.identifier || '').trim();
+    const generic = { message: `If that login ID or email is registered, a password reset link has been sent to its email address. The link works for ${RESET_MINUTES} minutes.` };
+    if (!raw || raw.length > 180) return res.status(400).json({ message: 'Enter your login ID or email address.' });
+    const filter = raw.includes('@') ? { email: raw.toLowerCase() } : { registrationId: raw.toUpperCase() };
+    const accounts = await Registration.find({ ...filter, ...activeAccounts }).select('+resetRequestedAt').limit(3);
+    const siteUrl = String(process.env.SITE_URL || 'https://genvision2027.onrender.com').replace(/\/$/, '');
+    for (const account of accounts) {
+      // At most one reset email per account every 2 minutes.
+      if (account.resetRequestedAt && Date.now() - account.resetRequestedAt.getTime() < 2 * 60 * 1000) continue;
+      const token = crypto.randomBytes(32).toString('hex');
+      await Registration.updateOne({ _id: account._id }, { $set: {
+        resetTokenHash: hashResetToken(token), resetTokenExpires: new Date(Date.now() + RESET_MINUTES * 60 * 1000), resetRequestedAt: new Date()
+      } });
+      const link = `${siteUrl}/participant#reset=${token}`;
+      const signature = emailSignature('', '');
+      sendMail({
+        to: account.email, subject: 'Reset your Genvision 2027 password',
+        html: `<p>Dear ${escapeHtml(account.name)},</p><p>We received a request to reset the password for your Genvision 2027 account (login ID <b>${escapeHtml(account.registrationId)}</b>).</p>`
+          + `<p><a href="${link}">Set a new password</a></p><p>This link works for ${RESET_MINUTES} minutes and can be used once. If you didn't ask for this, you can ignore this email; your password stays the same.</p>${signature.html}`,
+        text: `Dear ${account.name},\n\nWe received a request to reset the password for your Genvision 2027 account (login ID ${account.registrationId}).\n\nSet a new password: ${link}\n\nThis link works for ${RESET_MINUTES} minutes and can be used once. If you didn't ask for this, you can ignore this email; your password stays the same.\n\n${signature.text}`
+      }).catch(error => console.error('Password reset email failed:', account.registrationId, error.message));
+    }
+    res.json(generic);
+  } catch (error) {
+    next(error);
+  }
+});
+router.post('/password/reset', async (req, res, next) => {
+  try {
+    const token = String(req.body?.token || '');
+    const newPassword = String(req.body?.newPassword || '');
+    if (!/^[a-f0-9]{64}$/.test(token)) return res.status(400).json({ message: 'This reset link is not valid. Ask for a new one.' });
+    if (newPassword.length < 10) return res.status(400).json({ message: 'New password must contain at least 10 characters.' });
+    const r = await Registration.findOneAndUpdate(
+      { resetTokenHash: hashResetToken(token), resetTokenExpires: { $gt: new Date() }, ...activeAccounts },
+      { $set: { passwordHash: await bcrypt.hash(newPassword, 12) }, $unset: { resetTokenHash: '', resetTokenExpires: '' } },
+      { new: true }
+    );
+    if (!r) return res.status(400).json({ message: 'This reset link has expired or was already used. Ask for a new one.' });
+    res.json({ message: 'Password updated.', token: participantToken(r), user: publicUser(r) });
+  } catch (error) {
+    next(error);
+  }
+});
 router.post('/password',requireParticipant,async(req,res)=>{const {currentPassword,newPassword}=req.body||{};if(!newPassword||newPassword.length<10)return res.status(400).json({message:'New password must contain at least 10 characters.'});const r=await Registration.findById(req.participantId).select('+passwordHash');if(!await bcrypt.compare(currentPassword||'',r.passwordHash))return res.status(401).json({message:'Current password is incorrect.'});r.passwordHash=await bcrypt.hash(newPassword,12);await r.save();res.json({message:'Password updated.'});});
 const accommodationCounterKey = user => user.accommodationCollegeKey === 'other' ? 'other' : `college:${user.accommodationCollegeKey}`;
 // Rooms are capped separately for male and female participants (the only limit applied to new reservations).
