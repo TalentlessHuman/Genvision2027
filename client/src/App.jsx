@@ -1178,6 +1178,13 @@ setAnnouncements(res.data);
 
             {crawlerEnabled && <CursorCrawler />}
 
+            {/* Branded loading screen on a first visit, until the website content arrives (styles in index.html). */}
+            {loading && !hadCachedContent && (
+                <div className="gv-loader" role="status" aria-label="Loading Genvision 2027">
+                    <img src={data.brand.logo || initial.brand.logo} alt="" />
+                </div>
+            )}
+
             <div className="hex-bg" />
 
             <header className="header botanical-header">
