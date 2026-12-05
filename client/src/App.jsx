@@ -629,8 +629,6 @@ const initials = name => String(name || '').trim().split(/\s+/).slice(0, 2).map(
 function GallerySlideshow({ photos }) {
     const [index, setIndex] = useState(0);
     const [playing] = useState(() => !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    const [hovered, setHovered] = useState(false);
-    const [focused, setFocused] = useState(false);
     // Direction of the last change, so the new photo slides in from the right (next) or the left (previous).
     const [direction, setDirection] = useState(1);
     const touchStart = useRef(null);
@@ -648,17 +646,16 @@ function GallerySlideshow({ photos }) {
         if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(t.clientY - start.y)) move(dx < 0 ? 1 : -1);
     };
 
+    // Auto-play every 5 seconds. It keeps running while the mouse is over the photo or after an arrow is clicked;
+    // a manual change just restarts the 5-second wait.
     useEffect(() => {
-        if (!playing || hovered || focused || photos.length < 2) return;
+        if (!playing || photos.length < 2) return;
         const timer = window.setTimeout(() => { setDirection(1); setIndex(value => (value + 1) % photos.length); }, 5000);
         return () => window.clearTimeout(timer);
-    }, [index, playing, hovered, focused, photos.length]);
+    }, [index, playing, photos.length]);
 
     return (
-        <figure className="botanical-slideshow" aria-label="Photos from the Genvision gallery"
-            onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
-            onFocus={() => setFocused(true)}
-            onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}>
+        <figure className="botanical-slideshow" aria-label="Photos from the Genvision gallery">
             <div className="botanical-slide-frame" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
                 <img key={photo.img} className={direction < 0 ? 'slide-prev' : 'slide-next'} src={photo.img} alt={photo.caption || 'Photo from the Genvision gallery'} fetchPriority={current === 0 ? 'high' : 'auto'} draggable="false" />
                 {photos.length > 1 && <>
