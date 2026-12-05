@@ -146,7 +146,7 @@ const starterEventDescriptions = new Map([
 
 const homeDefaults = {
     presenter: 'Symbiotek Presents',
-    title: 'GENVISION',
+    title: 'Genvision',
     year: '2027',
     institute: 'BSBE, IIT BOMBAY',
     theme: 'B I O V I N C I',
@@ -1880,7 +1880,7 @@ setAnnouncements(res.data);
                             <X />
                         </button>
                         <span className="gv-announcement-kicker">
-                            {activeCard.item.category || 'GENVISION UPDATE'}
+                            {activeCard.item.category || 'Genvision update'}
                         </span>
                         <h2>{activeCard.item.title || 'Announcement'}</h2>
                         <div className="gv-announcement-drawer-rule" />
@@ -1946,7 +1946,7 @@ setAnnouncements(res.data);
 
                                         <HeartPulse size={54} />
 
-                                        <span>GENVISION 2027</span>
+                                        <span>Genvision 2027</span>
 
                                     </div>
 
@@ -1958,7 +1958,7 @@ setAnnouncements(res.data);
                         <div className="card-focus-content">
 
                             <span className="eyebrow">
-                                {activeCard.kind.toUpperCase()} · GENVISION 2027
+                                {activeCard.kind} · Genvision 2027
                             </span>
 
 
