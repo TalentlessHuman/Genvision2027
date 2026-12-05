@@ -5,8 +5,8 @@ import api from './api';
 // Class 11 and Class 12 (school) students are not offered accommodation.
 const isSchoolStudent = r => /^(class|std\.?|grade)?\s*1[12](th)?$/i.test(String(r?.degree || '').trim());
 
-const accommodationLabel = row => row.accommodationStatus === 'pending' && row.paymentStatus !== 'paid'
-  ? 'Pending — registration payment not completed'
+const accommodationLabel = row => row.accommodationStatus === 'awaiting_payment' || (row.accommodationStatus === 'pending' && row.paymentStatus !== 'paid')
+  ? 'Awaiting payment'
   : row.accommodationStatus?.replace('_', ' ');
 
 export default function PortalAdmin() {
