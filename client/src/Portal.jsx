@@ -40,6 +40,10 @@ function Portal({ onClose }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [changingEvent, setChangingEvent] = useState(false);
+  // Login screen mode: 'login', 'forgot' (ask for a reset email) or 'reset' (set a new password from the emailed link).
+  const [resetToken] = useState(() => { try { return sessionStorage.getItem('gv_reset_token') || ''; } catch { return ''; } });
+  const [authMode, setAuthMode] = useState(() => (resetToken ? 'reset' : 'login'));
+  const [notice, setNotice] = useState('');
   // Per-event choice of individual or team entry: { [eventId]: { mode, teamName } }
   const [eventForms, setEventForms] = useState({});
   // Message shown right under an event row: why a registration didn't go through, or what happened.
@@ -85,6 +89,43 @@ function Portal({ onClose }) {
   const selectedEvent = config?.events.find(event => event.id === selectedEventId);
   const registrationUrl = new URL(REGISTRATION_URL, window.location.origin);
   if (selectedEvent) registrationUrl.searchParams.set('event', selectedEvent.id);
+
+  const forgot = async e => {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const f = new FormData(e.currentTarget);
+      const r = await api.post('/portal/password/forgot', { identifier: f.get('identifier') });
+      setNotice(r.data.message);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Could not send the reset email. Try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const resetPassword = async e => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const next = String(f.get('newPassword') || '');
+    if (next.length < 10) { setError('New password must contain at least 10 characters.'); return; }
+    if (next !== f.get('confirmPassword')) { setError('The two passwords do not match.'); return; }
+    setBusy(true);
+    setError('');
+    try {
+      const r = await api.post('/portal/password/reset', { token: resetToken, newPassword: next });
+      try { sessionStorage.removeItem('gv_reset_token'); } catch { /* ignore */ }
+      localStorage.setItem('gv_participant_token', r.data.token);
+      setUser(r.data.user);
+      setError('Your password has been changed and you are logged in.');
+    } catch (err) {
+      setError(err.response?.data?.message || 'Could not reset the password.');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const login = async e => {
     e.preventDefault();
@@ -437,20 +478,58 @@ function Portal({ onClose }) {
           </>
         ) : (
           <>
-            {selectedEvent && <p>Log in to register for <strong>{selectedEvent.name}</strong>.</p>}
-            <form className="gv-portal-form" onSubmit={login}>
-              <label>
-                Login ID
-                <input name="loginId" placeholder="BIK3531" required />
-              </label>
-              <label>
-                Password
-                <input name="password" type="password" required />
-              </label>
-              <button className="gv-portal-primary" disabled={busy}>
-                {busy ? 'Signing in…' : 'Log in'}
-              </button>
-            </form>
+            {selectedEvent && authMode === 'login' && <p>Log in to register for <strong>{selectedEvent.name}</strong>.</p>}
+            {authMode === 'reset' ? (
+              <form className="gv-portal-form" onSubmit={resetPassword}>
+                <p className="gv-portal-muted">Choose a new password (at least 10 characters).</p>
+                <label>
+                  New password
+                  <input name="newPassword" type="password" minLength={10} autoComplete="new-password" required />
+                </label>
+                <label>
+                  Confirm new password
+                  <input name="confirmPassword" type="password" minLength={10} autoComplete="new-password" required />
+                </label>
+                <button className="gv-portal-primary" disabled={busy}>
+                  {busy ? 'Saving…' : 'Set new password'}
+                </button>
+                <button type="button" className="gv-portal-text-btn" onClick={() => { try { sessionStorage.removeItem('gv_reset_token'); } catch { /* ignore */ } setError(''); setAuthMode('forgot'); }}>
+                  Link not working? Send a new one
+                </button>
+              </form>
+            ) : authMode === 'forgot' ? (
+              <form className="gv-portal-form" onSubmit={forgot}>
+                <p className="gv-portal-muted">Enter your login ID or the email you registered with. We'll email you a link to set a new password.</p>
+                <label>
+                  Login ID or email
+                  <input name="identifier" placeholder="BIK3531 or you@example.com" required />
+                </label>
+                {notice && <p className="gv-portal-message" role="status">{notice}</p>}
+                <button className="gv-portal-primary" disabled={busy}>
+                  {busy ? 'Sending…' : 'Email me a reset link'}
+                </button>
+                <button type="button" className="gv-portal-text-btn" onClick={() => { setError(''); setNotice(''); setAuthMode('login'); }}>
+                  Back to log in
+                </button>
+              </form>
+            ) : (
+              <form className="gv-portal-form" onSubmit={login}>
+                <label>
+                  Login ID
+                  <input name="loginId" placeholder="BIK3531" required />
+                </label>
+                <label>
+                  Password
+                  <input name="password" type="password" required />
+                </label>
+                <button className="gv-portal-primary" disabled={busy}>
+                  {busy ? 'Signing in…' : 'Log in'}
+                </button>
+                <button type="button" className="gv-portal-text-btn" onClick={() => { setError(''); setNotice(''); setAuthMode('forgot'); }}>
+                  Forgot password?
+                </button>
+              </form>
+            )}
             <p className="gv-portal-switch">
               New to Genvision 2027? <a className="gv-portal-register-link" href={registrationUrl.href}>Register now</a>
             </p>
