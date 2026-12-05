@@ -1352,3 +1352,28 @@ body:has(.admin-page) {
         padding: 0;
     }
 }
+
+/* Home testimonials sit on the dark band after Featured Events, so the Schedule section's rounded corner meets
+   dark green as designed, and the band spans the full width like the other home sections. */
+.botanical-home > .botanical-testimonials {
+    width: 100%;
+    max-width: none;
+    margin-inline: 0;
+    padding-block: 0 clamp(50px, 7vw, 96px);
+    background: var(--forest);
+    color: var(--cream);
+}
+
+.botanical-home .botanical-testimonials h2::before {
+    display: block;
+    width: 42px;
+    height: 2px;
+    margin-bottom: 15px;
+    background: currentColor;
+    opacity: .55;
+    content: '';
+}
+
+.botanical-testimonial-list figure {
+    color: var(--ink);
+}
