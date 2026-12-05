@@ -95,7 +95,7 @@ const SECTIONS = [
 ];
 
 // Pages shown in the navbar (laptop) and in the phone menu.
-const NAV_PAGES = [...SECTIONS.slice(1, 6), 'game', 'contact'];
+const NAV_PAGES = [...SECTIONS.slice(1, 6), 'game', 'testimonials', 'contact'];
 
 const ROUTES = {
     home: '/',
@@ -107,6 +107,7 @@ const ROUTES = {
     gallery: '/gallery',
     game: '/game',
     faq: '/faq',
+    testimonials: '/feedback',
     contact: '/contact'
 };
 
@@ -169,7 +170,7 @@ const initial = {
     home: homeDefaults,
     navigation: {
         home: 'Home', events: 'Events', schedule: 'Schedule', team: 'Team', speakers: 'Speakers',
-        gallery: 'Gallery', about: 'About', game: 'Play Station', faq: 'FAQs', contact: 'Contact',
+        gallery: 'Gallery', about: 'About', game: 'Play Station', testimonials: 'Feedback', faq: 'FAQs', contact: 'Contact',
         join: 'Join us', register: 'Register now', registerEvent: 'Register for this event',
         eventDetails: 'View event details', profile: 'View profile', galleryDetails: 'View photo',
         dayMode: 'Switch to day mode', nightMode: 'Switch to night mode'
@@ -319,39 +320,136 @@ const initial = {
     },
 
     testimonials: {
-        title: 'What participants said',
-        sub: 'From the Genvision 2026 feedback form',
+        title: 'Feedback',
+        sub: 'What participants said about Genvision 2026',
 
+        // Leave "event" empty for general feedback (home page and the General tab), or enter the event name exactly.
         items: [
             {
                 quote: "Genvision 2026 was such a vibe! What I loved most was the perfect blend of innovation and learning. Every event felt fresh and inspiring, and the coordinators were dedicated throughout.",
                 name: "Liza",
-                institute: "The Institute of Science, Mumbai"
-            },
-            {
-                quote: "The lab visits were organised very systematically, and the interaction with PhD scholars was a learning experience. The talks by experts were excellent, and the entire Genvision team, especially the volunteers, was very helpful.",
-                name: "Dr. Preetha Achary",
-                institute: "Reena Mehta College, Mumbai"
+                institute: "The Institute of Science, Mumbai",
+                event: ""
             },
             {
                 quote: "The best part was the Genvision team and coordinators. They were calm, humble and supportive, and solved our problems without any complaints. For me, it was the best event of the new year.",
                 name: "Taniya",
-                institute: "The Institute of Science, Mumbai"
+                institute: "The Institute of Science, Mumbai",
+                event: ""
             },
             {
-                quote: "All the lectures and talks were well conducted, and Event X, the quiz, the debate and the lab visits were smoothly organised. As my first visit to IIT Bombay, the whole experience was truly memorable and inspiring.",
-                name: "Piyusha",
-                institute: "Amity University, Mumbai"
-            },
-            {
-                quote: "Event X is the best event, and Genvision is the best event I've ever attended. Amazing management, food and events, and every volunteer helped us a lot.",
+                quote: "Genvision is the best event I've ever attended. Amazing management, food and events, and every volunteer helped us a lot.",
                 name: "Swasti",
-                institute: "School of Applied Science and Technology, GTU"
+                institute: "School of Applied Science and Technology, GTU",
+                event: ""
+            },
+            {
+                quote: "All the lectures and talks were well conducted, and the overall coordination was excellent. As my first visit to IIT Bombay, the whole experience was truly memorable and inspiring.",
+                name: "Piyusha",
+                institute: "Amity University, Mumbai",
+                event: ""
             },
             {
                 quote: "I'm thankful to every coordinator for answering all our questions about events, IIT and internships. Each team member was down to earth. I really want to attend Genvision again.",
                 name: "Khushi",
-                institute: "School of Applied Science and Technology, GTU"
+                institute: "School of Applied Science and Technology, GTU",
+                event: ""
+            },
+            {
+                quote: "I liked every single thing about the event: the talks, the activities and the management. The whole Genvision team was amazing, and the campus tour was one of my favourite parts. Would love to come again!",
+                name: "Jayshree",
+                institute: "Gujarat Biotechnology University",
+                event: ""
+            },
+            {
+                quote: "My favourite moment from Genvision 2026 was Event X. I loved the way everything was planned!",
+                name: "Liza",
+                institute: "The Institute of Science, Mumbai",
+                event: "Event X"
+            },
+            {
+                quote: "I liked that it wasn't only about the intellectual part but also had fun elements. The murder mystery in Event X part 1 was very interesting.",
+                name: "Shreeteeka",
+                institute: "The Institute of Science, Mumbai",
+                event: "Event X"
+            },
+            {
+                quote: "Our spontaneous participation in Event X, and unexpectedly winning first prize in it!",
+                name: "Piyusha",
+                institute: "Amity University, Mumbai",
+                event: "Event X"
+            },
+            {
+                quote: "My favourite moment was Event X, where I got the chance to connect with so many minds.",
+                name: "Khushi",
+                institute: "School of Applied Science and Technology, GTU",
+                event: "Event X"
+            },
+            {
+                quote: "Event X was fun and we enjoyed it a lot. The quiz was also interesting.",
+                name: "Shree",
+                institute: "Gujarat Biotechnology University",
+                event: "Quiz"
+            },
+            {
+                quote: "Treasure Hunt was the most fun event to enjoy with friends, along with all the activities during the search.",
+                name: "Prapti",
+                institute: "Gujarat Biotechnology University",
+                event: "Treasure Hunt"
+            },
+            {
+                quote: "Winning first prize in the treasure hunt, and learning so many new things.",
+                name: "Sameera",
+                institute: "ZVM Unani Medical College",
+                event: "Treasure Hunt"
+            },
+            {
+                quote: "I really liked the concept of the treasure hunt.",
+                name: "Rea",
+                institute: "Reena Mehta College, Mumbai",
+                event: "Treasure Hunt"
+            },
+            {
+                quote: "One of our students won second place in the debate, which was a proud moment for us.",
+                name: "Dr. Preetha Achary",
+                institute: "Reena Mehta College, Mumbai",
+                event: "Debate Competition"
+            },
+            {
+                quote: "I liked the poster presentation because it gave us a platform to share our ideas, and it encouraged us.",
+                name: "Nikita",
+                institute: "The Institute of Science, Mumbai",
+                event: "Poster Presentation"
+            },
+            {
+                quote: "The best moment was when I presented my poster and my work was appreciated by Dr. Ram Karan.",
+                name: "Rea",
+                institute: "Reena Mehta College, Mumbai",
+                event: "Poster Presentation"
+            },
+            {
+                quote: "I really liked the poster presentation. The best moment was the prize distribution, because my group won second place.",
+                name: "Taniya",
+                institute: "The Institute of Science, Mumbai",
+                event: "Poster Presentation"
+            },
+            {
+                quote: "The lab visits were organised very systematically, and the interaction with PhD scholars was a learning experience. The talks by experts were excellent too.",
+                name: "Dr. Preetha Achary",
+                institute: "Reena Mehta College, Mumbai",
+                event: "Lab visit"
+            },
+            {
+                quote: "My favourite part was the lab visit, where I learned a lot of new things and we discussed research.",
+                name: "Aaliya",
+                institute: "Bhavan's College, Mumbai",
+                event: "Lab visit"
+            },
+            {
+                quote: "The lab visits and the talk sessions gave great insights!",
+                name: "Pratiksha",
+                institute: "Ramniranjan Jhunjhunwala College",
+                event: "Lab visit"
             }
         ]
     },
@@ -425,7 +523,7 @@ const contentItemTemplates = {
     'speakers.items': { name: '', role: '', contact: '', bio: '', img: '' },
     'gallery.items': { img: '', caption: '' },
     'faq.items': { q: '', a: '' },
-    'testimonials.items': { quote: '', name: '', institute: '' },
+    'testimonials.items': { quote: '', name: '', institute: '', event: '' },
     'home.dates': { label: '', day: '', month: '', year: '', description: '' }
 };
 
@@ -579,6 +677,24 @@ function App() {
             starterEventDescriptions.get(event.name) !== event.desc)
     );
     const featuredEvents = publicEvents.filter(event => event.featured !== false).slice(0, 6);
+    // Feedback: general quotes (no event) show on the home page (first 3) and the General tab of the Feedback page;
+    // quotes tagged with an event name get that event's tab.
+    const feedbackItems = (data.testimonials?.items || []).filter(item => item.quote?.trim());
+    const homeFeedback = feedbackItems.filter(item => !item.event?.trim()).slice(0, 3);
+    const feedbackGroups = (() => {
+        const groups = [{ key: 'general', title: 'General', items: feedbackItems.filter(item => !item.event?.trim()) }];
+        const eventOrder = data.events.items.map(event => event.name.trim().toLowerCase());
+        const tagged = feedbackItems.filter(item => item.event?.trim());
+        const keys = [...new Set(tagged.map(item => item.event.trim().toLowerCase()))]
+            .sort((a, b) => (eventOrder.indexOf(a) + 1 || 999) - (eventOrder.indexOf(b) + 1 || 999));
+        for (const key of keys) {
+            const named = data.events.items.find(event => event.name.trim().toLowerCase() === key);
+            groups.push({ key, title: named ? named.name.trim() : tagged.find(item => item.event.trim().toLowerCase() === key).event.trim(), items: tagged.filter(item => item.event.trim().toLowerCase() === key) });
+        }
+        return groups.filter(group => group.items.length);
+    })();
+    const [feedbackTab, setFeedbackTab] = useState('general');
+    const activeFeedback = feedbackGroups.find(group => group.key === feedbackTab) || feedbackGroups[0];
     // Phones show the first paragraph of the About text, with Read more for the rest.
     const [aboutOpen, setAboutOpen] = useState(false);
     const heroWhen = formatEventDates(data.home?.dates);
@@ -1325,15 +1441,17 @@ setAnnouncements(res.data);
                             </div>
                         </section>}
 
-                        {(data.testimonials?.items || []).some(item => item.quote?.trim()) && (
+                        {homeFeedback.length > 0 && (
                             <section className="botanical-testimonials">
                                 <div className="botanical-inner">
                                     <div className="botanical-section-heading">
-                                        <h2>{data.testimonials.title}</h2>
-                                        {data.testimonials.sub && <p>{data.testimonials.sub}</p>}
+                                        <h2>What participants said</h2>
+                                        <a className="botanical-text-link" href={ROUTES.testimonials} onClick={event => { event.preventDefault(); navigate('testimonials'); }}>
+                                            View all feedback <ArrowUpRight size={16} aria-hidden="true" />
+                                        </a>
                                     </div>
                                     <div className="botanical-testimonial-list">
-                                        {data.testimonials.items.filter(item => item.quote?.trim()).map((item, index) => (
+                                        {homeFeedback.map((item, index) => (
                                             <figure key={index}>
                                                 <blockquote>{item.quote.trim()}</blockquote>
                                                 <figcaption>
@@ -1734,6 +1852,44 @@ setAnnouncements(res.data);
                         {pageHeader('game')}
 
                         <Games content={data.game} />
+
+                    </section>
+
+                )}
+
+
+                {page === 'testimonials' && (
+
+                    <section className="page-section">
+
+                        {pageHeader('testimonials')}
+
+                        {!feedbackGroups.length && <p className="gv-coming-soon">Feedback will be shared soon.</p>}
+                        {feedbackGroups.length > 1 && (
+                            <div className="tabs gv-team-tabs" role="tablist" aria-label="Feedback by event">
+                                {feedbackGroups.map(group => (
+                                    <button type="button" role="tab" key={group.key}
+                                        aria-selected={group.key === activeFeedback?.key}
+                                        className={group.key === activeFeedback?.key ? 'selected' : ''}
+                                        onClick={() => setFeedbackTab(group.key)}>
+                                        {group.title}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+                        {activeFeedback && (
+                            <div className="botanical-testimonial-list gv-feedback-list" role="tabpanel">
+                                {activeFeedback.items.map((item, index) => (
+                                    <figure key={`${activeFeedback.key}-${index}`}>
+                                        <blockquote>{item.quote.trim()}</blockquote>
+                                        <figcaption>
+                                            {item.name && <b>{item.name}</b>}
+                                            {item.institute && <span>{item.institute}</span>}
+                                        </figcaption>
+                                    </figure>
+                                ))}
+                            </div>
+                        )}
 
                     </section>
 
