@@ -421,7 +421,7 @@ const initial = {
 
 const contentItemTemplates = {
     'events.items': { name: '', category: '', desc: '', details: '', date: '', time: '', venue: '', duration: '', eligibility: '', capacity: '', minGroupSize: 1, maxGroupSize: 1, fee: '', img: '', img2: '', img3: '', img4: '', videoUrl: '', documentUrl: '', active: true, featured: true, questionnaire: [] },
-    'team.items': { name: '', role: '', contact: '', bio: '', img: '' },
+    'team.items': { name: '', role: '', contact: '', bio: '', img: '', order: '' },
     'speakers.items': { name: '', role: '', contact: '', bio: '', img: '' },
     'gallery.items': { img: '', caption: '' },
     'faq.items': { q: '', a: '' },
@@ -603,7 +603,9 @@ setAnnouncements(res.data);
     const footerEmblem = useWhiteEmblem('/genvision-logo.png');
     const teamLevels = useMemo(() => {
         const people = (data?.team?.items || []).filter(person => person.name && person.name !== 'Name');
-        const byTeam = (a, b) => b.name.trim().localeCompare(a.name.trim(), undefined, { sensitivity: 'base' });
+        // Members with an Order number come first (lowest first); everyone else is listed Z to A.
+        const rankOf = person => { const n = parseFloat(person.order); return Number.isFinite(n) ? n : Infinity; };
+        const byTeam = (a, b) => (rankOf(a) - rankOf(b) || 0) || b.name.trim().localeCompare(a.name.trim(), undefined, { sensitivity: 'base' });
         return [['Overall Coordinators', 0], ['Managers', 1], ['Coordinators', 2], ['Team', 3]]
             .map(([title, rank]) => ({ title, people: people.filter(person => teamRank(person.role) === rank).sort(byTeam) }));
     }, [data?.team?.items]);
