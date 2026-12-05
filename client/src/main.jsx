@@ -9,6 +9,12 @@ import './portal.css';
 try {
   const handoff = new URLSearchParams(window.location.hash.slice(1));
   const session = handoff.get('gv_session');
+  // Password reset link from email (#reset=<token>): keep the token for the participant page, out of the address bar.
+  const reset = handoff.get('reset');
+  if (reset) {
+    sessionStorage.setItem('gv_reset_token', reset);
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+  }
   if (session) {
     localStorage.setItem('gv_participant_token', session);
     if (handoff.get('paid') === '1') sessionStorage.setItem('gv_after_payment', '1');
