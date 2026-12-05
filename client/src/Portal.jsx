@@ -366,10 +366,12 @@ function Portal({ onClose }) {
                   <b>Waitlisted</b>
                   <p>Accommodation is currently full. You're on the waitlist, and we'll email you if a room becomes available. Accommodation is not guaranteed for waitlisted students.</p>
                 </> : <>
-                <b>{user.accommodationRequested && user.accommodationStatus === 'pending' && user.paymentStatus !== 'paid'
-                  ? 'Pending — registration payment not completed'
+                <b>{user.accommodationStatus === 'awaiting_payment' || (user.accommodationRequested && user.accommodationStatus === 'pending' && user.paymentStatus !== 'paid')
+                  ? 'Awaiting payment'
                   : user.accommodationStatus?.replace('_', ' ')}</b>
-                <p>{user.accommodationLocation || (user.accommodationRequested && user.accommodationStatus === 'pending'
+                <p>{user.accommodationLocation || (user.accommodationStatus === 'awaiting_payment'
+                  ? 'Your accommodation request is considered only after you pay the registration fee. Rooms are given only to outstation students, subject to availability.'
+                  : user.accommodationRequested && user.accommodationStatus === 'pending'
                   ? 'Rooms are given only to outstation students, subject to availability.' : '')}</p>
                 </>}
                 </>}
