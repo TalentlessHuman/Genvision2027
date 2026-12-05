@@ -1833,10 +1833,13 @@ setAnnouncements(res.data);
 
                                     <Image src={e.img} />
 
-                                    <figcaption>
-                                        {e.caption}
-                                        <span> ↗</span>
-                                    </figcaption>
+                                    {/* The caption bar shows only for photos that have a caption; the whole photo is still clickable. */}
+                                    {e.caption?.trim() && (
+                                        <figcaption>
+                                            {e.caption}
+                                            <span> ↗</span>
+                                        </figcaption>
+                                    )}
 
                                 </figure>
 
