@@ -1377,3 +1377,8 @@ body:has(.admin-page) {
 .botanical-testimonial-list figure {
     color: var(--ink);
 }
+
+/* Voices now comes after Event Schedule on the home page */
+.botanical-home > .botanical-testimonials {
+    padding-block: clamp(50px, 7vw, 96px);
+}
