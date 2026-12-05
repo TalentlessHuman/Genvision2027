@@ -558,7 +558,7 @@ setAnnouncements(res.data);
             });
     }, []);
 
-    const participantLabel = participantLoggedIn ? 'Dashboard' : 'Login';
+    const participantLabel = participantLoggedIn ? 'Dashboard' : 'Register/Login';
 
     const [admin, setAdmin] = useState(
         !!localStorage.getItem('gv_admin_token')
