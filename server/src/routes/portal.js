@@ -1005,6 +1005,73 @@ router.get('/external/broadcast/:id', requireBridge, (req, res) => {
   if (!job) return res.status(404).json({ message: 'That email job was not found. The server may have restarted.' });
   res.json({ job: publicJob(job) });
 });
+// Registration admin: put solo entrants of an event into a team (new team, or add to an existing team by name).
+router.post('/external/events/:eventId/teams', requireBridge, async (req, res, next) => {
+  try {
+    const eventId = String(req.params.eventId || '');
+    const teamName = String(req.body?.teamName || '').trim().replace(/\s+/g, ' ');
+    const ids = Array.isArray(req.body?.participantIds) ? [...new Set(req.body.participantIds.map(String))].filter(id => /^[a-f0-9]{24}$/i.test(id)) : [];
+    if (!teamName || teamName.length > 100) return res.status(400).json({ message: 'Enter a team name of up to 100 characters.' });
+    if (!ids.length) return res.status(400).json({ message: 'Choose at least one participant.' });
+    const session = await Registration.startSession();
+    let result;
+    try {
+      result = await session.withTransaction(async () => {
+        // Same lock as student event registration, so a team can't be overfilled at the same moment.
+        const website = await SiteContent.findOneAndUpdate({ key: 'main' }, { $inc: { eventRevision: 1 } }, { session, timestamps: false }).lean();
+        const event = (await siteEvents(null, website)).find(e => e.id === eventId);
+        if (!event) return { status: 404, message: 'Event not found.' };
+        if (event.maxGroupSize < 2) return { status: 400, message: `${event.name} is for individual participants only.` };
+        const teamKey = normalizeTeam(teamName);
+        const existing = await Registration.find(approvedTeam(eventId, teamKey)).select('name eventTeams').session(session);
+        const people = await Registration.find({ _id: { $in: ids }, ...activeAccounts }).select('name paymentStatus events eventTeams').session(session);
+        if (people.length !== ids.length) return { status: 404, message: 'Some participants were not found. Refresh and try again.' };
+        for (const person of people) {
+          if (person.paymentStatus !== 'paid') return { status: 409, message: `${person.name} has not completed payment.` };
+          if (!person.events?.includes(eventId)) return { status: 409, message: `${person.name} is not registered for ${event.name}.` };
+          const current = person.eventTeams?.find(t => t.eventId === eventId && t.status !== 'pending');
+          if (current) return { status: 409, message: `${person.name} is already in team "${current.teamName}". Remove them from it first.` };
+        }
+        const total = existing.length + people.length;
+        if (total < 2) return { status: 400, message: 'A team needs at least 2 members.' };
+        if (total > event.maxGroupSize) return { status: 409, message: `${event.name} teams can have at most ${event.maxGroupSize} members; this would make ${total}.` };
+        const name = existing[0]?.eventTeams?.find(t => t.eventId === eventId && t.teamKey === teamKey)?.teamName || teamName;
+        const size = Math.max(total, existing[0]?.eventTeams?.find(t => t.eventId === eventId && t.teamKey === teamKey)?.teamSize || 0);
+        for (const [index, person] of people.entries()) {
+          await Registration.updateOne({ _id: person._id }, { $pull: { eventTeams: { eventId } } }, { session });
+          await Registration.updateOne({ _id: person._id }, { $push: { eventTeams: {
+            eventId, teamName: name, teamKey, teamSize: size, role: !existing.length && index === 0 ? 'leader' : 'member', status: 'approved'
+          } } }, { session });
+        }
+        // Keep everyone's recorded team size in step with the new member count.
+        await Registration.updateMany(approvedTeam(eventId, teamKey), { $set: { 'eventTeams.$[t].teamSize': size } }, { arrayFilters: [{ 't.eventId': eventId, 't.teamKey': teamKey }], session });
+        return { team: { name, size, members: total, added: people.length, created: !existing.length } };
+      });
+    } finally {
+      await session.endSession();
+    }
+    if (result.status) return res.status(result.status).json({ message: result.message });
+    res.json(result);
+  } catch (error) {
+    next(error);
+  }
+});
+// Registration admin: take a participant out of their team for an event (they stay registered as a solo entrant).
+router.post('/external/events/:eventId/teams/remove', requireBridge, async (req, res, next) => {
+  try {
+    const eventId = String(req.params.eventId || '');
+    const participantId = String(req.body?.participantId || '');
+    if (!/^[a-f0-9]{24}$/i.test(participantId)) return res.status(400).json({ message: 'Invalid participant.' });
+    const updated = await Registration.findOneAndUpdate(
+      { _id: participantId, ...activeAccounts, eventTeams: { $elemMatch: { eventId } } },
+      { $pull: { eventTeams: { eventId } } }, { new: true }
+    );
+    if (!updated) return res.status(404).json({ message: 'This participant is not in a team for this event.' });
+    res.json({ ok: true });
+  } catch (error) {
+    next(error);
+  }
+});
 router.put('/external/payments', requireBridge, async (req, res, next) => {
   try {
     const { paused, message } = req.body || {};
