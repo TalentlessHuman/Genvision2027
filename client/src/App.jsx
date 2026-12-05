@@ -182,7 +182,7 @@ const initial = {
         ticker: 'Biomimicry,Nature-inspired medicine,Biomedical engineering,Genvision 2027',
         date: 'Dates to be announced',
         venue: 'IIT Bombay, Powai, Mumbai',
-        logo: '/genvision-logo.png',
+        logo: 'https://res.cloudinary.com/nlzahcrj/image/upload/w_320/v1796512705/genvision2027/zwp3pauafpay79ouwiux.png',
         hero: '',
         btnText: 'Register now'
     },
@@ -673,7 +673,17 @@ function GallerySlideshow({ photos }) {
 
 function App() {
 
-    const [data, setData] = useState(() => editableContent({}));
+    // Show the last saved website content straight away (kept in this browser) instead of the starter
+    // placeholders, then replace it with fresh content from the server. On a first visit with nothing saved yet,
+    // the page body stays hidden until the content arrives, so placeholders never flash.
+    const [data, setData] = useState(() => {
+        try {
+            const cached = JSON.parse(localStorage.getItem('gv_content_cache') || 'null');
+            if (cached && typeof cached === 'object') return editableContent(cached);
+        } catch { /* ignore a broken cache */ }
+        return editableContent({});
+    });
+    const [hadCachedContent] = useState(() => { try { return !!localStorage.getItem('gv_content_cache'); } catch { return false; } });
     const [contentReady, setContentReady] = useState(false);
     const publicEvents = data.events.items.filter(event =>
         event.active !== false &&
@@ -849,6 +859,7 @@ setAnnouncements(res.data);
             .then(r => {
                 setData(editableContent(r.data));
                 setContentReady(true);
+                try { localStorage.setItem('gv_content_cache', JSON.stringify(r.data)); } catch { /* storage full or blocked */ }
             })
 
             .catch(() => setMessage(
@@ -1308,7 +1319,8 @@ setAnnouncements(res.data);
 
 
             <main className={page === 'home' ? 'botanical-home' : 'botanical-page'}
-                key={page === 'event' ? `event-${eventSlugState}` : page}>
+                key={page === 'event' ? `event-${eventSlugState}` : page}
+                style={loading && !hadCachedContent ? { visibility: 'hidden' } : undefined}>
 
                 {page === 'home' && (
 
