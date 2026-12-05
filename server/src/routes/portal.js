@@ -199,7 +199,7 @@ async function sendWelcomeEmail(rec, tempPassword, fee) {
         <b>Temporary password:</b> ${tempPassword}</p>
         <p>Please log in at <a href="${siteUrl}">${siteUrl}</a> (use <b>Join us</b>) and complete your ₹${fee} registration payment if you have not paid yet.
         Change your password after signing in.</p>
-        <p>Regards,<br/>Genvision 2027 Team</p>`
+        ${emailSignature('', '').html}`
     });
     await Registration.updateOne({ _id: rec._id, ...activeAccounts }, { $set: { welcomeEmailSent: true, emailDeliveryStatus: 'sent' } });
     console.log('Welcome email sent:', rec.email);
