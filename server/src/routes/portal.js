@@ -858,7 +858,7 @@ async function setGenderCaps(c, body) {
 const broadcastJobs = new Map();
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
 const messageHtml = message => String(message).trim().split(/\n\s*\n/).map(part => `<p>${escapeHtml(part).replace(/\n/g, '<br>')}</p>`).join('');
-const publicJob = job => ({ id: job.id, subject: job.subject, total: job.total, sent: job.sent, failed: job.failed, failedEmails: job.failedEmails.slice(0, 50), status: job.status, startedAt: job.startedAt, finishedAt: job.finishedAt || null });
+const publicJob = job => ({ id: job.id, subject: job.subject, total: job.total, sent: job.sent, failed: job.failed, failedEmails: job.failedEmails.slice(0, 50), errors: (job.errors || []).slice(0, 10), status: job.status, startedAt: job.startedAt, finishedAt: job.finishedAt || null });
 // Sign-off for admin emails: "Regards," + sender name and role (or "Genvision 2027 Team"), then the Symbiotek logo and council line.
 const SYMBIOTEK_LOGO = 'https://res.cloudinary.com/nlzahcrj/image/upload/w_320/v1796472657/genvision2027/dw5brtisis5zpiacerpl.png';
 function emailSignature(name, role) {
@@ -883,7 +883,7 @@ router.post('/external/broadcast', requireBridge, async (req, res, next) => {
     if ([...broadcastJobs.values()].some(job => job.status === 'sending')) return res.status(409).json({ message: 'Another email is still being sent. Wait for it to finish.' });
     const rows = await Registration.find({ _id: { $in: list }, ...activeAccounts }, 'email name').lean();
     if (!rows.length) return res.status(400).json({ message: 'None of the selected participants were found.' });
-    const job = { id: crypto.randomUUID(), subject: cleanSubject, total: rows.length, sent: 0, failed: 0, failedEmails: [], status: 'sending', startedAt: new Date() };
+    const job = { id: crypto.randomUUID(), subject: cleanSubject, total: rows.length, sent: 0, failed: 0, failedEmails: [], errors: [], status: 'sending', startedAt: new Date() };
     broadcastJobs.set(job.id, job);
     for (const old of [...broadcastJobs.keys()].slice(0, Math.max(0, broadcastJobs.size - 20))) broadcastJobs.delete(old);
     res.status(202).json({ job: publicJob(job) });
@@ -899,7 +899,7 @@ router.post('/external/broadcast', requireBridge, async (req, res, next) => {
         })));
         outcomes.forEach((outcome, index) => {
           if (outcome.status === 'fulfilled') job.sent += 1;
-          else { job.failed += 1; job.failedEmails.push(batch[index].email); }
+          else { job.failed += 1; job.failedEmails.push(batch[index].email); if (job.errors.length < 10) job.errors.push(`${batch[index].email}: ${String(outcome.reason?.message || 'Unknown error').slice(0, 200)}`); console.error('Email failed:', batch[index].email, outcome.reason?.message); }
         });
       }
       job.status = 'done';
