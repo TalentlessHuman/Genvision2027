@@ -7,7 +7,6 @@ import {
     MapPin,
     Hourglass,
     GraduationCap,
-    Users,
     Ticket,
     FileText,
     X
@@ -68,12 +67,6 @@ function EventPage({ events, slug, registerLabel, loading, onBack, onOpenEvent }
         [MapPin, 'Venue', event.venue],
         [Hourglass, 'Duration', event.duration],
         [GraduationCap, 'Eligibility', event.eligibility],
-        [Users, 'Capacity', event.capacity],
-        [Users, 'Team size', Number(event.maxGroupSize) > 1
-            ? (Number(event.minGroupSize) > 1
-                ? `Teams of ${Math.min(Math.max(2, Number(event.minGroupSize)), Number(event.maxGroupSize))}–${Number(event.maxGroupSize)} (or register solo and be teamed up)`
-                : `Individual or team of up to ${Number(event.maxGroupSize)}`)
-            : ''],
         [Ticket, 'Fee', event.fee]
     ].filter(([, , value]) => value && String(value).trim());
     const quick = facts.filter(([, label]) => ['Date', 'Time', 'Venue'].includes(label));
