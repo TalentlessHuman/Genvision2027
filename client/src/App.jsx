@@ -832,28 +832,13 @@ setAnnouncements(res.data);
         }
     }
 
-    const brandClickTimes = useRef([]);
 
 
+    // The header logo just goes to the home page (the admin is opened at /admin).
     const handleBrandClick = () => {
 
         navigate('home');
 
-        const now = Date.now();
-
-        brandClickTimes.current = brandClickTimes.current.filter(
-            t => now - t <= 5000
-        );
-
-        brandClickTimes.current.push(now);
-
-        if (brandClickTimes.current.length >= 5) {
-
-            brandClickTimes.current = [];
-
-            window.location.assign('/admin');
-            setMenu(false);
-        }
     };
 
 
