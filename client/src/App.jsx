@@ -182,7 +182,7 @@ const initial = {
         ticker: 'Biomimicry,Nature-inspired medicine,Biomedical engineering,Genvision 2027',
         date: 'Dates to be announced',
         venue: 'IIT Bombay, Powai, Mumbai',
-        logo: 'https://res.cloudinary.com/nlzahcrj/image/upload/w_320/v1796512705/genvision2027/zwp3pauafpay79ouwiux.png',
+        logo: 'https://res.cloudinary.com/nlzahcrj/image/upload/w_320/v1796513057/genvision2027/hpmilqzmw0ipouybpvds.png',
         hero: '',
         btnText: 'Register now'
     },
