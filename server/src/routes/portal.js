@@ -859,9 +859,21 @@ const broadcastJobs = new Map();
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
 const messageHtml = message => String(message).trim().split(/\n\s*\n/).map(part => `<p>${escapeHtml(part).replace(/\n/g, '<br>')}</p>`).join('');
 const publicJob = job => ({ id: job.id, subject: job.subject, total: job.total, sent: job.sent, failed: job.failed, failedEmails: job.failedEmails.slice(0, 50), status: job.status, startedAt: job.startedAt, finishedAt: job.finishedAt || null });
+// Sign-off for admin emails: "Regards," + sender name and role (or "Genvision 2027 Team"), then the Symbiotek logo and council line.
+const SYMBIOTEK_LOGO = 'https://res.cloudinary.com/nlzahcrj/image/upload/w_320/v1796472657/genvision2027/dw5brtisis5zpiacerpl.png';
+function emailSignature(name, role) {
+  const who = [name || 'Genvision 2027 Team', role].filter(Boolean);
+  return {
+    html: `<p>Regards,<br>${who.map(escapeHtml).join('<br>')}</p>`
+      + `<p style="margin:18px 0 4px"><img src="${SYMBIOTEK_LOGO}" alt="Symbiotek" width="150" style="display:block;width:150px;height:auto;border:0"></p>`
+      + `<p style="margin:4px 0 0;font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:16px;line-height:1.6;color:#333">Symbiotek Council 2026-27,<br>Biosciences and Bioengineering Dept., IIT Bombay.</p>`,
+    text: `Regards,\n${who.join('\n')}\n\nSymbiotek Council 2026-27,\nBiosciences and Bioengineering Dept., IIT Bombay.`
+  };
+}
 router.post('/external/broadcast', requireBridge, async (req, res, next) => {
   try {
-    const { ids, subject, message } = req.body || {};
+    const { ids, subject, message, signName, signRole } = req.body || {};
+    const cleanName = String(signName || '').trim().slice(0, 80), cleanRole = String(signRole || '').trim().slice(0, 80);
     const cleanSubject = String(subject || '').trim(), cleanMessage = String(message || '').trim();
     if (!cleanSubject || cleanSubject.length > 200) return res.status(400).json({ message: 'Enter a subject of up to 200 characters.' });
     if (!cleanMessage || cleanMessage.length > 10000) return res.status(400).json({ message: 'Enter a message of up to 10,000 characters.' });
@@ -876,13 +888,14 @@ router.post('/external/broadcast', requireBridge, async (req, res, next) => {
     for (const old of [...broadcastJobs.keys()].slice(0, Math.max(0, broadcastJobs.size - 20))) broadcastJobs.delete(old);
     res.status(202).json({ job: publicJob(job) });
     const body = messageHtml(cleanMessage);
+    const signature = emailSignature(cleanName, cleanRole);
     (async () => {
       for (let i = 0; i < rows.length; i += 10) {
         const batch = rows.slice(i, i + 10);
         const outcomes = await Promise.allSettled(batch.map(p => sendMail({
           to: p.email, subject: cleanSubject,
-          html: `<p>Dear ${escapeHtml(p.name)},</p>${body}<p>Genvision 2027 Team</p>`,
-          text: `Dear ${p.name},\n\n${cleanMessage}\n\nGenvision 2027 Team`
+          html: `<p>Dear ${escapeHtml(p.name)},</p>${body}${signature.html}`,
+          text: `Dear ${p.name},\n\n${cleanMessage}\n\n${signature.text}`
         })));
         outcomes.forEach((outcome, index) => {
           if (outcome.status === 'fulfilled') job.sent += 1;
