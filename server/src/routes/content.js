@@ -5,10 +5,32 @@ import Registration from '../models/Registration.js';
 import PortalConfig from '../models/PortalConfig.js';
 import requireAdmin from '../middleware/auth.js';
 const router = Router();
+const crawlerKey = 'cursor-crawler';
+
+router.get('/crawler', async (_req, res, next) => {
+  try {
+    const settings = await SiteContent.findOne({ key: crawlerKey }).lean();
+    res.set('Cache-Control', 'no-store').json({ enabled: settings?.content?.enabled === true });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.put('/crawler', requireAdmin, async (req, res, next) => {
+  const { enabled } = req.body || {};
+  if (typeof enabled !== 'boolean') return res.status(400).json({ message: 'Choose whether to enable the jellyfish cursor.' });
+  try {
+    await SiteContent.updateOne({ key: crawlerKey }, { $set: { content: { enabled } } }, { upsert: true });
+    res.json({ enabled });
+  } catch (error) {
+    next(error);
+  }
+});
+
 const defaults = {
  brand:{name:'Genvision 2027',tagline:'Nature’s solutions for human health: an interdisciplinary biomedical outreach event by BSBE, IIT Bombay',theme:'Biomimicry',ticker:'Biomimicry,Nature-inspired medicine,Biomedical engineering,Genvision 2027',date:'Dates to be announced',venue:'IIT Bombay, Powai, Mumbai',logo:'',hero:'',btnText:'Register now'},
  about:{title:'About',sub:'Theme: Biomimicry',text:'Nature has spent millions of years evolving solutions to complex problems: from how cells communicate and tissues regenerate to how organisms move, adapt, and survive. Biomimicry asks a compelling question: What if we could learn from these biological solutions to develop better technologies for human health?\n\nGenvision 2027 is an interdisciplinary technical outreach event that explores how principles observed in nature inspire innovations in biomedical engineering. Through talks and interactions with experts from academia, industry, healthcare, and research, the event will connect biological inspiration to practical applications in robotics, tissue engineering, artificial intelligence, drug discovery, pharmaceutical development, diagnostics, and clinical medicine.\n\nBy bringing together diverse perspectives, Genvision 2027 aims to help students understand how ideas drawn from living systems can translate into technologies that address real-world healthcare challenges.',topics:'Robotics,Tissue engineering,Artificial intelligence,Drug discovery,Pharmaceutical development,Diagnostics,Clinical medicine',img:''},
- events:{title:'Events',sub:'Explore workshops, talks and interactive experiences at Genvision 2027',items:[{name:'Expert Talks',category:'Talk',desc:'Meet researchers and industry experts exploring nature-inspired biomedical innovation.',details:'A focused session featuring invited experts, followed by an interactive audience discussion.',date:'To be announced',time:'To be announced',venue:'IIT Bombay',duration:'60 minutes',eligibility:'Open to all registered participants',capacity:'Limited seats',fee:'Included in event registration',img:'',active:true,questionnaire:[{question:'What is your current degree / programme?',type:'text',required:true,options:''},{question:'What do you hope to learn from this session?',type:'textarea',required:false,options:''}]},{name:'Panel Discussion',category:'Discussion',desc:'A cross-disciplinary conversation on emerging biomedical technologies.',details:'Panelists from academia, healthcare and industry discuss challenges and opportunities.',date:'To be announced',time:'To be announced',venue:'IIT Bombay',duration:'60 minutes',eligibility:'Open to all registered participants',capacity:'Limited seats',fee:'Included in event registration',img:'',active:true,questionnaire:[]},{name:'Interactive Sessions',category:'Interactive',desc:'Participate in hands-on activities and collaborative learning.',details:'More details will be announced soon.',date:'To be announced',time:'To be announced',venue:'IIT Bombay',duration:'To be announced',eligibility:'Open to all registered participants',capacity:'Limited seats',fee:'Included in event registration',img:'',active:true,questionnaire:[]},{name:'Workshops',category:'Workshop',desc:'Explore practical applications through guided workshops.',details:'Workshop topics and prerequisites will be announced soon.',date:'To be announced',time:'To be announced',venue:'IIT Bombay',duration:'To be announced',eligibility:'See workshop-specific requirements',capacity:'Limited seats',fee:'Included in event registration',img:'',active:true,questionnaire:[]}]},
+ events:{title:'Events',sub:'Explore workshops, talks and interactive experiences at Genvision 2027',items:[]},
  schedule:{title:'Schedule',sub:'Event timeline',items:[{time:'Day 1 · 10:00',title:'Inauguration',desc:'To be announced'},{time:'Day 1 · 14:00',title:'Talks begin',desc:'To be announced'},{time:'Day 2 · 10:00',title:'Sessions and closing',desc:'To be announced'}]},
  team:{title:'Coordinators',sub:'The people behind Genvision 2027',items:[{name:'Name',role:'Overall Coordinator',contact:'email or phone',img:''},{name:'Name',role:'Events Coordinator',contact:'email or phone',img:''},{name:'Name',role:'Design Coordinator',contact:'email or phone',img:''},{name:'Name',role:'Sponsorship Coordinator',contact:'email or phone',img:''}]},
  speakers:{title:'Speakers',sub:'Experts from academia, industry, healthcare and research',items:[{name:'To be announced',role:'Designation, Organisation',bio:'Speaker details coming soon.',img:''}]},

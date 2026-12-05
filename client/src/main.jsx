@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
 import './styles.css';
 import './portal.css';
+import './botanical-home.css';
 
 // Session handed over by the registration site (#gv_session=<token>&paid=1): log the participant in
 // on this site and take the token out of the address bar straight away.

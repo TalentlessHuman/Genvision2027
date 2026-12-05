@@ -23,8 +23,11 @@ import {
     Save,
     RotateCcw,
     Upload,
-    ChevronDown,
     ArrowUpRight,
+    ChevronLeft,
+    ChevronRight,
+    Pause,
+    Play,
 
     // Hero navigation icons
     CalendarDays,
@@ -93,6 +96,14 @@ function siteImage(url) {
     return url && !decorativeArtwork.has(url.replace(/^\//, '')) ? url : '';
 }
 
+// Older installations may still have the original sample cards saved in site content.
+const starterEventDescriptions = new Map([
+    ['Expert Talks', 'Meet researchers and industry experts exploring nature-inspired biomedical innovation.'],
+    ['Panel Discussion', 'A cross-disciplinary conversation on emerging biomedical technologies.'],
+    ['Interactive Sessions', 'Participate in hands-on activities and collaborative learning.'],
+    ['Workshops', 'Explore practical applications through guided workshops.'],
+]);
+
 const homeDefaults = {
     presenter: 'Symbiotek Presents',
     title: 'GENVISION',
@@ -106,7 +117,7 @@ const homeDefaults = {
     countdownDate: '2027-01-09T00:00:00+05:30',
     joinButton: 'Participant dashboard',
     intro: 'Meet researchers, join hands-on sessions, and explore how nature inspires better healthcare.',
-    aboutTitle: 'About BIOVINCI',
+    aboutTitle: 'About Genvision',
     aboutTheme: 'The Biomimicry Theme',
     aboutImage: '',
     aboutText: 'Nature has spent millions of years evolving solutions to complex problems — from how cells communicate and tissues regenerate to how organisms move, adapt, and survive. Biomimicry asks a compelling question: What if we could learn from these biological solutions to develop better technologies for human health?',
@@ -150,89 +161,7 @@ const initial = {
         title: 'Events',
         sub: 'Explore workshops, talks and interactive experiences at Genvision 2027',
 
-        items: [
-            {
-                name: 'Expert Talks',
-                category: 'Talk',
-                desc: 'Meet researchers and industry experts exploring nature-inspired biomedical innovation.',
-                details: 'A focused session featuring invited experts, followed by an interactive audience discussion.',
-                date: 'To be announced',
-                time: 'To be announced',
-                venue: 'IIT Bombay',
-                duration: '60 minutes',
-                eligibility: 'Open to all registered participants',
-                capacity: 'Limited seats',
-                fee: 'Included in event registration',
-                img: '',
-                active: true,
-
-                questionnaire: [
-                    {
-                        question: 'What is your current degree / programme?',
-                        type: 'text',
-                        required: true,
-                        options: ''
-                    },
-                    {
-                        question: 'What do you hope to learn from this session?',
-                        type: 'textarea',
-                        required: false,
-                        options: ''
-                    }
-                ]
-            },
-
-            {
-                name: 'Panel Discussion',
-                category: 'Discussion',
-                desc: 'A cross-disciplinary conversation on emerging biomedical technologies.',
-                details: 'Panelists from academia, healthcare and industry discuss challenges and opportunities.',
-                date: 'To be announced',
-                time: 'To be announced',
-                venue: 'IIT Bombay',
-                duration: '60 minutes',
-                eligibility: 'Open to all registered participants',
-                capacity: 'Limited seats',
-                fee: 'Included in event registration',
-                img: '',
-                active: true,
-                questionnaire: []
-            },
-
-            {
-                name: 'Interactive Sessions',
-                category: 'Interactive',
-                desc: 'Participate in hands-on activities and collaborative learning.',
-                details: 'More details will be announced soon.',
-                date: 'To be announced',
-                time: 'To be announced',
-                venue: 'IIT Bombay',
-                duration: 'To be announced',
-                eligibility: 'Open to all registered participants',
-                capacity: 'Limited seats',
-                fee: 'Included in event registration',
-                img: '',
-                active: true,
-                questionnaire: []
-            },
-
-            {
-                name: 'Workshops',
-                category: 'Workshop',
-                desc: 'Explore practical applications through guided workshops.',
-                details: 'Workshop topics and prerequisites will be announced soon.',
-                date: 'To be announced',
-                time: 'To be announced',
-                venue: 'IIT Bombay',
-                duration: 'To be announced',
-                eligibility: 'See workshop-specific requirements',
-                capacity: 'Limited seats',
-                fee: 'Included in event registration',
-                img: '',
-                active: true,
-                questionnaire: []
-            }
-        ]
+        items: []
     },
 
     schedule: {
@@ -524,61 +453,62 @@ function normalizeSchedule(schedule = {}) {
 }
 
 
-// Builds a white version of the Genvision emblem from the round colour logo,
-// for the phone footer (on larger screens the emblem is part of the footer artwork).
-function useWhiteEmblem(src) {
-    const [url, setUrl] = useState('');
-    useEffect(() => {
-        let alive = true;
-        const img = new window.Image();
-        img.onload = () => {
-            const S = 360;
-            const c = document.createElement('canvas');
-            c.width = S; c.height = S;
-            const ctx = c.getContext('2d', { willReadFrequently: true });
-            ctx.drawImage(img, 0, 0, S, S);
-            const d = ctx.getImageData(0, 0, S, S);
-            const p = d.data;
-            let minX = S, minY = S, maxX = 0, maxY = 0;
-            for (let y = 0; y < S; y++) {
-                for (let x = 0; x < S; x++) {
-                    const i = (y * S + x) * 4;
-                    const inside = Math.hypot(x - S / 2, y - S / 2) < S * 0.455;
-                    const lum = (p[i] + p[i + 1] + p[i + 2]) / 3;
-                    const a = inside ? Math.max(0, Math.min(1, (110 - lum) / 70)) : 0;
-                    p[i] = p[i + 1] = p[i + 2] = 255;
-                    p[i + 3] = Math.round(a * 255);
-                    if (a > 0.08) {
-                        if (x < minX) minX = x;
-                        if (x > maxX) maxX = x;
-                        if (y < minY) minY = y;
-                        if (y > maxY) maxY = y;
-                    }
-                }
-            }
-            if (maxX <= minX) return;
-            ctx.putImageData(d, 0, 0);
-            const w = maxX - minX + 3, h = maxY - minY + 3;
-            const out = document.createElement('canvas');
-            out.width = w; out.height = h;
-            out.getContext('2d').drawImage(c, minX - 1, minY - 1, w, h, 0, 0, w, h);
-            if (alive) setUrl(out.toDataURL('image/png'));
-        };
-        img.src = src;
-        return () => { alive = false; };
-    }, [src]);
-    return url;
-}
-
 // Team hierarchy: roles start with "Overall Coordinator", "Manager" or "Coordinator", optionally followed by " · <team>".
 const teamRank = role => /^\s*(overall|oc\b)/i.test(role || '') ? 0 : /^\s*manager/i.test(role || '') ? 1 : /^\s*coordinator/i.test(role || '') ? 2 : 3;
 const teamOf = role => String(role || '').split(' · ').slice(1).join(' · ');
 const initials = name => String(name || '').trim().split(/\s+/).slice(0, 2).map(part => part[0]?.toUpperCase() || '').join('');
 
+function GallerySlideshow({ photos }) {
+    const [index, setIndex] = useState(0);
+    const [playing, setPlaying] = useState(() => !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const [hovered, setHovered] = useState(false);
+    const [focused, setFocused] = useState(false);
+    const current = index % photos.length;
+    const photo = photos[current];
+    const move = direction => setIndex(value => (value + direction + photos.length) % photos.length);
+
+    useEffect(() => {
+        if (!playing || hovered || focused || photos.length < 2) return;
+        const timer = window.setTimeout(() => setIndex(value => (value + 1) % photos.length), 5000);
+        return () => window.clearTimeout(timer);
+    }, [index, playing, hovered, focused, photos.length]);
+
+    return (
+        <figure className="botanical-slideshow" aria-label="Photos from the Genvision gallery"
+            onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
+            onFocus={() => setFocused(true)}
+            onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}>
+            <div className="botanical-slide-frame">
+                <img key={photo.img} src={photo.img} alt={photo.caption || 'Photo from the Genvision gallery'} fetchPriority={current === 0 ? 'high' : 'auto'} />
+                {photos.length > 1 && (
+                    <div className="botanical-slide-controls">
+                        <button type="button" aria-label="Previous gallery photo" onClick={() => move(-1)}><ChevronLeft size={18} /></button>
+                        <button type="button" aria-label={playing ? 'Pause slideshow' : 'Play slideshow'} onClick={() => setPlaying(value => !value)}>
+                            {playing ? <Pause size={16} /> : <Play size={16} />}
+                        </button>
+                        <button type="button" aria-label="Next gallery photo" onClick={() => move(1)}><ChevronRight size={18} /></button>
+                    </div>
+                )}
+            </div>
+            <figcaption>
+                <a href="/gallery">View gallery <ArrowUpRight size={16} aria-hidden="true" /></a>
+            </figcaption>
+        </figure>
+    );
+}
+
 function App() {
 
     const [data, setData] = useState(() => editableContent({}));
     const [contentReady, setContentReady] = useState(false);
+    const publicEvents = data.events.items.filter(event =>
+        event.active !== false &&
+        (!starterEventDescriptions.has(event.name) || event.img || event.img2 || event.img3 || event.img4 || event.videoUrl ||
+            starterEventDescriptions.get(event.name) !== event.desc)
+    );
+    const featuredEvents = publicEvents.filter(event => event.featured !== false).slice(0, 6);
+    const galleryPhotos = data.gallery.items.filter(photo => photo.img);
+    const aboutPhoto = siteImage(data.home.aboutImage);
     const [announcements, setAnnouncements] = useState([]);
     useEffect(() => {
     const fetchAnnouncements = async () => {
@@ -600,7 +530,6 @@ setAnnouncements(res.data);
 
     const [page, setPage] = useState(pageFromPath);
     const [eventSlugState, setEventSlugState] = useState(currentEventSlug);
-    const footerEmblem = useWhiteEmblem('/genvision-logo.png');
     const teamLevels = useMemo(() => {
         const people = (data?.team?.items || []).filter(person => person.name && person.name !== 'Name');
         // Members with an Order number come first (lowest first); everyone else is listed Z to A.
@@ -609,15 +538,6 @@ setAnnouncements(res.data);
         return [['Overall Coordinators', 0], ['Managers', 1], ['Coordinators', 2], ['Team', 3]]
             .map(([title, rank]) => ({ title, people: people.filter(person => teamRank(person.role) === rank).sort(byTeam) }));
     }, [data?.team?.items]);
-    const [heroOut, setHeroOut] = useState(false);
-
-    useEffect(() => {
-        if (page !== 'home') { setHeroOut(false); return undefined; }
-        const onScroll = () => setHeroOut(window.scrollY > 12);
-        onScroll();
-        window.addEventListener('scroll', onScroll, { passive: true });
-        return () => window.removeEventListener('scroll', onScroll);
-    }, [page]);
     const [menu, setMenu] = useState(false);
     const [regOpen, setRegOpen] = useState(false);
     const [activeCard, setActiveCard] = useState(null);
@@ -648,11 +568,48 @@ setAnnouncements(res.data);
     const [adminTab, setAdminTab] = useState('content');
     const [message, setMessage] = useState('');
 
-    const [crawlerEnabled] = useState(
-        () => localStorage.getItem('gv_cursor_crawler') === 'on'
-    
-    );
+    const onAdminPage = window.location.pathname === '/admin';
+    const [crawlerEnabled, setCrawlerEnabled] = useState(null);
+    const [savingCrawler, setSavingCrawler] = useState(false);
 
+    useEffect(() => {
+        if (onAdminPage && !admin) return;
+        const controller = new AbortController();
+        let loadingSetting = false;
+        async function refreshCrawler() {
+            if (loadingSetting || document.hidden) return;
+            loadingSetting = true;
+            try {
+                const { data } = await api.get('/content/crawler', { signal: controller.signal });
+                if (!controller.signal.aborted) setCrawlerEnabled(data.enabled === true);
+            } catch {
+                // The public cursor stays off if the setting cannot be loaded.
+            } finally {
+                loadingSetting = false;
+            }
+        }
+        refreshCrawler();
+        const interval = onAdminPage ? null : window.setInterval(refreshCrawler, 30000);
+        if (!onAdminPage) document.addEventListener('visibilitychange', refreshCrawler);
+        return () => {
+            controller.abort();
+            if (interval !== null) window.clearInterval(interval);
+            document.removeEventListener('visibilitychange', refreshCrawler);
+        };
+    }, [onAdminPage, admin]);
+
+    async function updateCrawler(enabled) {
+        setSavingCrawler(true);
+        try {
+            const { data } = await api.put('/content/crawler', { enabled });
+            setCrawlerEnabled(data.enabled === true);
+            setMessage(data.enabled ? 'Jellyfish cursor enabled site-wide.' : 'Jellyfish cursor disabled site-wide.');
+        } catch (error) {
+            setMessage(error.response?.data?.message || 'The jellyfish cursor setting could not be saved.');
+        } finally {
+            setSavingCrawler(false);
+        }
+    }
 
     const brandClickTimes = useRef([]);
 
@@ -871,7 +828,10 @@ setAnnouncements(res.data);
 
 
     if (window.location.pathname === '/participant') {
-        return <Portal onClose={() => window.location.assign('/')} />;
+        return <>
+            <Portal onClose={() => window.location.assign('/')} />
+            {crawlerEnabled && <CursorCrawler />}
+        </>;
     }
     if (window.location.pathname === '/admin') {
         return (
@@ -897,6 +857,17 @@ setAnnouncements(res.data);
                                 </button>
                             ))}
                         </nav>
+                        {adminTab === 'content' && (
+                            <div className="admin-crawler-setting">
+                                <label>
+                                    <input type="checkbox" checked={crawlerEnabled === true}
+                                        disabled={crawlerEnabled === null || savingCrawler}
+                                        onChange={event => updateCrawler(event.target.checked)} />
+                                    Jellyfish cursor
+                                </label>
+                                <p>Applies site-wide on mouse and trackpad devices when reduced motion is off. Changes save immediately.</p>
+                            </div>
+                        )}
                         {adminTab === 'content' && (contentReady ? (
                             <AdminEditor data={data} setData={setData} onSave={saveContent} onMessage={setMessage} />
                         ) : <p>{loading ? 'Loading website content…' : 'Could not load website content. Reload before editing.'}</p>)}
@@ -988,11 +959,11 @@ setAnnouncements(res.data);
                 }
             `}</style>
 
-            {crawlerEnabled && window.matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)").matches && <CursorCrawler />}
+            {crawlerEnabled && <CursorCrawler />}
 
             <div className="hex-bg" />
 
-            <header className="header">
+            <header className="header botanical-header">
 
                 <div className="nav">
 
@@ -1130,7 +1101,8 @@ setAnnouncements(res.data);
             )}
 
 
-            <main key={page === 'event' ? `event-${eventSlugState}` : page}>
+            <main className={page === 'home' ? 'botanical-home' : 'botanical-page'}
+                key={page === 'event' ? `event-${eventSlugState}` : page}>
 
                 {page === 'home' && (
 
@@ -1138,21 +1110,26 @@ setAnnouncements(res.data);
 
                 
 
-                        <section className={`hero hero-editorial${heroOut ? ' gv-hero-out' : ''}`} style={{ "--home-hero-image": siteImage(data.home.hero || data.brand.hero) ? `url("${siteImage(data.home.hero || data.brand.hero)}")` : 'none' }}>
-                            <div className="gv-hero-content">
-                                <span className="gv-presented">{data.home.presenter}</span>
-                                <div className="gv-title-wrapper">
-                                    <h1 className="gv-main-title">{data.home.title}</h1>
-                                    <h2 className="gv-year">{data.home.year}</h2>
+                        <section className="botanical-hero">
+                            <div className={`botanical-inner botanical-hero-layout${galleryPhotos.length ? ' has-gallery' : ''}`}>
+                                <div className="botanical-hero-copy">
+                                    <p className="botanical-kicker">{data.home.presenter}</p>
+                                    <h1>{data.home.title} <span>{data.home.year}</span></h1>
+                                    <p className="botanical-tagline">{data.home.tagline}</p>
+                                    <div className="botanical-hero-actions">
+                                        <a className="botanical-button" href={participantLoggedIn ? '/participant' : REGISTRATION_URL}>
+                                            {participantLoggedIn ? data.home.joinButton : 'Register now'} <ArrowUpRight size={17} aria-hidden="true" />
+                                        </a>
+                                        <a className="botanical-text-link" href="/schedule">
+                                            {data.navigation.schedule} <ArrowUpRight size={16} aria-hidden="true" />
+                                        </a>
+                                    </div>
+                                    {Number.isFinite(Date.parse(data.home.countdownDate)) && (
+                                        <Countdown key={data.home.countdownDate} date={data.home.countdownDate} />
+                                    )}
                                 </div>
-                                {Number.isFinite(Date.parse(data.home.countdownDate)) && (
-                                    <Countdown key={data.home.countdownDate} date={data.home.countdownDate} />
-                                )}
+                                {galleryPhotos.length > 0 && <GallerySlideshow photos={galleryPhotos} />}
                             </div>
-                            <button type="button" className="gv-scroll-cue" aria-label="Scroll down"
-                                onClick={() => window.scrollTo({ top: window.innerHeight * 0.85, behavior: 'smooth' })}>
-                                <ChevronDown />
-                            </button>
                         </section>
 
 {/* ANNOUNCEMENTS BAR */}
@@ -1187,52 +1164,60 @@ setAnnouncements(res.data);
         </div>
     </section>
 )}
-                        <section className="biovinci-banner" style={{ backgroundImage: siteImage(data.home.aboutImage) ? `url("${siteImage(data.home.aboutImage)}")` : "none" }}>
-                            <div className="biovinci-banner-left">
-                                <h2>{data.home.aboutTitle}</h2>
-                            </div>
-                            <div className="biovinci-banner-right">
-                                {[data.home.aboutText, data.home.researchText, data.home.audienceText]
-                                    .map((line, index) => line && <p key={index}>{line}</p>)}
-                            </div>
-                        </section>
-
-                        <section className="gv-featured-events">
-                            <div className="gv-section-heading"><span /><h2>{data.home.featuredTitle}</h2><span /></div>
-                            <div className="gv-event-grid">
-                                {data.events.items.filter(event => event.active !== false && event.featured !== false).slice(0, 6).map(event => (
-                                    <article className="gv-event-card" key={event.portalId || event.name}>
-                                        {event.img && <Image src={event.img} className="gv-event-visual" />}
-                                        <div className="gv-event-info">
-                                            {event.category && <span className="gv-event-category">{event.category}</span>}
-                                            <h3><button type="button" className="gv-featured-event-button"
-                                                onClick={() => openEvent(event)}>
-                                                {event.name}
-                                            </button></h3>
-                                        </div>
-                                    </article>
-                                ))}
+                        <section className="botanical-about">
+                            <div className={`botanical-inner botanical-about-grid${aboutPhoto ? ' has-photo' : ''}`}>
+                                {aboutPhoto && <img src={aboutPhoto} alt="" loading="lazy" />}
+                                <div>
+                                    <h2>{/^about biovinci$/i.test(data.home.aboutTitle?.trim()) ? homeDefaults.aboutTitle : data.home.aboutTitle}</h2>
+                                    {[data.home.aboutText, data.home.researchText, data.home.audienceText]
+                                        .map((line, index) => line && <p key={index}>{line}</p>)}
+                                </div>
                             </div>
                         </section>
 
-                        <section className="gv-home-schedule">
-                            <div className="gv-section-heading"><span /><h2>{data.home.scheduleTitle}</h2><span /></div>
-                            <div className="gv-schedule-container">
-                                {data.home.dates.map((date, index) => (
-                                    <div className="gv-schedule-card" key={index}>
-                                        <div className="gv-schedule-top">
-                                            <span className="gv-day-label">{date.label}</span>
-                                            <span className="gv-schedule-status">{data.home.title} {data.home.year}</span>
-                                        </div>
-                                        <div className="gv-schedule-main">
-                                            <div className="gv-date-number">{date.day}</div>
-                                            <div className="gv-date-details"><h3>{date.month}</h3><p>{date.year}</p></div>
-                                        </div>
-                                        <div className="gv-schedule-bottom">{date.description}</div>
-                                    </div>
-                                ))}
+                        {featuredEvents.length > 0 && <section className="botanical-events">
+                            <div className="botanical-inner">
+                                <div className="botanical-section-heading">
+                                    <h2>{data.home.featuredTitle}</h2>
+                                    <a className="botanical-text-link" href="/events">
+                                        View all events <ArrowUpRight size={16} aria-hidden="true" />
+                                    </a>
+                                </div>
+                                <div className="botanical-event-grid">
+                                    {featuredEvents.map(event => (
+                                        <article key={event.portalId || event.name}>
+                                            {event.img && <Image src={event.img} className="botanical-event-image" />}
+                                            <div className="botanical-event-info">
+                                                {event.category && <span className="botanical-kicker">{event.category}</span>}
+                                                <h3><button type="button" onClick={() => openEvent(event)}>
+                                                    {event.name} <ArrowUpRight size={17} aria-hidden="true" />
+                                                </button></h3>
+                                            </div>
+                                        </article>
+                                    ))}
+                                </div>
                             </div>
-                            <a href="/schedule" className="gv-full-schedule-btn">{data.home.scheduleLink} <span>↗</span></a>
+                        </section>}
+
+                        <section className="botanical-schedule">
+                            <div className="botanical-inner botanical-schedule-grid">
+                                <div>
+                                    <h2>{data.home.scheduleTitle}</h2>
+                                    <a href="/schedule" className="botanical-button">{data.home.scheduleLink} <ArrowUpRight size={17} aria-hidden="true" /></a>
+                                </div>
+                                <div className="botanical-dates">
+                                    {data.home.dates.map((date, index) => (
+                                        <article key={index}>
+                                            <CalendarDays size={24} aria-hidden="true" />
+                                            <div>
+                                                <span className="botanical-kicker">{date.label}</span>
+                                                <h3>{date.day} {date.month} {date.year}</h3>
+                                                <p>{date.description}</p>
+                                            </div>
+                                        </article>
+                                    ))}
+                                </div>
+                            </div>
                         </section>
                     </>
                 )}
@@ -1248,7 +1233,7 @@ setAnnouncements(res.data);
 
                 {page === 'event' && (
                     <EventPage
-                        events={data.events.items}
+                        events={publicEvents}
                         slug={eventSlugState}
                         registerLabel={data.navigation.registerEvent}
                         loading={loading}
@@ -1263,11 +1248,14 @@ setAnnouncements(res.data);
 
                         {pageHeader('events')}
 
+                        {!publicEvents.length && (
+                            <p className="botanical-empty" role="status">
+                                {loading ? 'Loading events…' : contentReady ? 'No events have been published yet.' : 'Events could not be loaded.'}
+                            </p>
+                        )}
                         <div className="grid">
 
-                            {(data.events.items || [])
-                                .filter(e => e.active !== false)
-                                .map((e, i) => (
+                            {publicEvents.map((e, i) => (
 
                                     <article
                                         className={`card color-card c${i % 4} interactive-card`}
@@ -1711,25 +1699,32 @@ setAnnouncements(res.data);
 
             </main>
 
-<footer className="gv-footer-image">
+<footer className="gv-footer-image botanical-footer">
 
     <img src={siteImage(data.footer.backgroundImage) || '/footer-bg.png'} alt="" className="footer-background" />
 
     {/* Footer Overlay */}
     <div className="footer-overlay">
 
-        {/* Logo + title as real elements (shown on phones; on larger screens they are part of the artwork) */}
-        <div className="footer-brand" role="img" aria-label="Symbiotek council presents Genvision 2027 BioVinci">
-            {footerEmblem && <img src={footerEmblem} alt="" className="footer-brand-logo" />}
-            <span className="footer-brand-divider" aria-hidden="true" />
-            <span className="footer-brand-text" aria-hidden="true">
-                <span className="footer-brand-title">Genvision <b>2027</b></span>
-                <span className="footer-brand-theme">BioVinci</span>
-                <svg className="footer-brand-swoosh" viewBox="0 0 120 10" preserveAspectRatio="none"><path d="M2 8 C 38 2, 82 1, 118 4" stroke="currentColor" strokeWidth="3.2" fill="none" strokeLinecap="round" /></svg>
-            </span>
-        </div>
-
         <div className="footer-content">
+            <a href="/" className="botanical-footer-brand">
+                <svg viewBox="0 0 443 175" role="img" aria-label="Symbiotek Council presents Genvision 2027 BioVinci">
+                    <defs>
+                        <filter id="genvision-logo-cutout" colorInterpolationFilters="sRGB">
+                            <feColorMatrix in="SourceGraphic" type="luminanceToAlpha" />
+                            <feComponentTransfer result="logoAlpha">
+                                <feFuncA type="table" tableValues="0 0 .38 1 1" />
+                            </feComponentTransfer>
+                            <feComposite in="SourceGraphic" in2="logoAlpha" operator="in" />
+                        </filter>
+                        <clipPath id="genvision-logo-trim">
+                            <path d="M0 0h443v156H340v11H0Z" />
+                        </clipPath>
+                    </defs>
+                    <image href="/genvision-footer-logo.png" width="443" height="175"
+                        filter="url(#genvision-logo-cutout)" clipPath="url(#genvision-logo-trim)" />
+                </svg>
+            </a>
 
             {/* Social Media Icons */}
             <div className="footer-social">
@@ -2106,296 +2101,90 @@ setAnnouncements(res.data);
 
 
 function CursorCrawler() {
-
     const ref = useRef(null);
 
     useEffect(() => {
+        const jelly = ref.current;
+        const media = window.matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
+        let frame = 0;
+        let x, y, targetX, targetY;
+        let lastTime = 0;
 
-        const node = ref.current;
+        function tick(time) {
+            const elapsed = lastTime ? Math.min(40, time - lastTime) : 16;
+            lastTime = time;
+            const ease = 1 - Math.exp(-elapsed / 26);
+            const dx = targetX - x;
+            x += dx * ease;
+            y += (targetY - y) * ease;
+            const tilt = Math.max(-20, Math.min(20, dx * .42));
+            jelly.style.transform = `translate3d(${x}px,${y}px,0) rotate(${tilt}deg)`;
+            frame = Math.abs(targetX - x) + Math.abs(targetY - y) > .3 ? requestAnimationFrame(tick) : 0;
+        }
 
-        if (!node) return;
+        function hide() {
+            cancelAnimationFrame(frame);
+            frame = 0;
+            lastTime = 0;
+            x = undefined;
+            jelly.removeAttribute('data-visible');
+        }
 
-        let raf = 0;
-
-        let x = innerWidth * .5;
-        let y = innerHeight * .5;
-
-        let tx = x;
-        let ty = y;
-
-        let px = x;
-        let py = y;
-
-
-        const move = e => {
-
-            tx = e.clientX;
-            ty = e.clientY;
-
-            if (!raf) {
-                raf = requestAnimationFrame(tick);
+        function follow(event) {
+            if (!media.matches || event.pointerType === 'touch') return;
+            targetX = Math.max(0, Math.min(window.innerWidth - 52, event.clientX + (event.clientX > window.innerWidth - 64 ? -57 : 8)));
+            targetY = Math.max(0, Math.min(window.innerHeight - 68, event.clientY + (event.clientY > window.innerHeight - 75 ? -70 : 7)));
+            if (x === undefined) {
+                x = targetX;
+                y = targetY;
+                jelly.dataset.visible = '';
             }
-        };
+            if (!frame) frame = requestAnimationFrame(tick);
+        }
 
-
-        const tick = () => {
-
-            px = x;
-            py = y;
-
-            x += (tx - x) * .105;
-            y += (ty - y) * .105;
-
-            const dx = x - px;
-            const dy = y - py;
-
-            node.style.transform =
-                `translate3d(${x + 18}px,${y + 10}px,0) rotate(${Math.max(-18, Math.min(18, dx * .35 + dy * .7))}deg)`;
-
-            node.style.setProperty(
-                '--drift',
-                `${Math.max(-8, Math.min(8, dx * .9))}px`
-            );
-
-            raf = 0;
-
-            if (Math.abs(tx - x) + Math.abs(ty - y) > .25) {
-                raf = requestAnimationFrame(tick);
-            }
-        };
-
-
-        window.addEventListener(
-            'pointermove',
-            move,
-            { passive: true }
-        );
-
-
+        window.addEventListener('pointermove', follow, { passive: true });
+        document.documentElement.addEventListener('pointerleave', hide);
+        window.addEventListener('blur', hide);
+        media.addEventListener('change', hide);
         return () => {
-
-            window.removeEventListener('pointermove', move);
-
-            if (raf) {
-                cancelAnimationFrame(raf);
-            }
-
+            hide();
+            window.removeEventListener('pointermove', follow);
+            document.documentElement.removeEventListener('pointerleave', hide);
+            window.removeEventListener('blur', hide);
+            media.removeEventListener('change', hide);
         };
-
     }, []);
 
-
     return (
-
-        <div
-            className="cursor-crawler jelly-crawler"
-            ref={ref}
-            aria-hidden="true"
-        >
-
-            <svg viewBox="0 0 120 142">
-
+        <div className="botanical-jellyfish" ref={ref} aria-hidden="true">
+            <svg viewBox="0 0 64 80" fill="none">
                 <defs>
-
-                    <radialGradient
-                        id="jellyBell"
-                        cx="36%"
-                        cy="20%"
-                        r="80%"
-                    >
-                        <stop
-                            stopColor="#e5ffff"
-                            stopOpacity=".95"
-                        />
-
-                        <stop
-                            offset=".22"
-                            stopColor="#54caff"
-                            stopOpacity=".78"
-                        />
-
-                        <stop
-                            offset=".62"
-                            stopColor="#1558C9"
-                            stopOpacity=".62"
-                        />
-
-                        <stop
-                            offset="1"
-                            stopColor="#07172d"
-                            stopOpacity=".92"
-                        />
-
+                    <radialGradient id="jelly-mantle" cx="35%" cy="23%" r="78%">
+                        <stop stopColor="#e7eee1" />
+                        <stop offset=".54" stopColor="#8cb6a4" />
+                        <stop offset="1" stopColor="#385e57" />
                     </radialGradient>
-
-
-                    <linearGradient
-                        id="jellyEdge"
-                        x1="0"
-                        y1="0"
-                        x2="1"
-                        y2="1"
-                    >
-                        <stop stopColor="#D4FF24" />
-                        <stop offset=".45" stopColor="#57eaff" />
-                        <stop offset="1" stopColor="#1558C9" />
+                    <linearGradient id="jelly-tendrils" x2="0" y2="80" gradientUnits="userSpaceOnUse">
+                        <stop offset=".4" stopColor="#a4c0aa" />
+                        <stop offset="1" stopColor="#ded3a0" stopOpacity=".52" />
                     </linearGradient>
-
-
-                    <linearGradient
-                        id="jellyTentacle"
-                        x1="0"
-                        y1="0"
-                        x2="0"
-                        y2="1"
-                    >
-                        <stop
-                            stopColor="#b7faff"
-                            stopOpacity=".9"
-                        />
-
-                        <stop
-                            offset=".45"
-                            stopColor="#36bfff"
-                            stopOpacity=".72"
-                        />
-
-                        <stop
-                            offset="1"
-                            stopColor="#D4FF24"
-                            stopOpacity=".06"
-                        />
-
-                    </linearGradient>
-
-
-                    <filter id="jellyGlow">
-
-                        <feGaussianBlur
-                            stdDeviation="3"
-                            result="b"
-                        />
-
-                        <feMerge>
-                            <feMergeNode in="b" />
-                            <feMergeNode in="SourceGraphic" />
-                        </feMerge>
-
-                    </filter>
-
                 </defs>
-
-
-                <g
-                    className="jelly-tentacles"
-                    fill="none"
-                    strokeLinecap="round"
-                >
-
-                    <path
-                        d="M35 72 C23 91 31 106 17 127 C11 136 13 139 17 136"
-                        stroke="url(#jellyTentacle)"
-                        strokeWidth="3.2"
-                    />
-
-                    <path
-                        d="M46 75 C40 96 52 108 44 130 C40 139 43 141 47 136"
-                        stroke="url(#jellyTentacle)"
-                        strokeWidth="2.6"
-                    />
-
-                    <path
-                        d="M57 76 C58 97 68 110 62 133 C60 140 64 142 67 136"
-                        stroke="url(#jellyTentacle)"
-                        strokeWidth="3.5"
-                    />
-
-                    <path
-                        d="M69 75 C78 95 74 109 87 126 C92 133 91 139 87 137"
-                        stroke="url(#jellyTentacle)"
-                        strokeWidth="2.8"
-                    />
-
-                    <path
-                        d="M80 70 C97 88 93 105 107 116 C113 122 111 129 106 126"
-                        stroke="url(#jellyTentacle)"
-                        strokeWidth="2.2"
-                    />
-
-                    <path
-                        d="M28 70 C13 85 14 99 7 108"
-                        stroke="#4dd9ff"
-                        strokeOpacity=".5"
-                        strokeWidth="1.5"
-                    />
-
+                <g className="botanical-jelly-tentacles" strokeLinecap="round">
+                    <path stroke="url(#jelly-tendrils)" d="M13 33c2 10-10 12-6 23s-2 12-3 14M21 36c-7 11 3 16-1 26s-5 11-3 15M31 38c-7 10 7 15 4 24s-5 10-2 16M42 37c-1 10 10 13 7 22s-3 11 2 15M51 33c0 11 10 13 9 25" />
+                    <path stroke="#dbdfba" opacity=".6" strokeWidth="1.2" d="M25 37q-6 9 0 17t-1 16m13-33q-4 10 3 15t0 19" />
                 </g>
-
-
-                <path
-                    d="M17 62 C17 33 35 12 60 10 C85 12 103 33 103 62 C103 73 91 80 60 81 C29 80 17 73 17 62Z"
-                    fill="url(#jellyBell)"
-                    stroke="url(#jellyEdge)"
-                    strokeWidth="2.2"
-                    filter="url(#jellyGlow)"
-                />
-
-
-                <path
-                    d="M25 58 C30 33 43 22 60 21 C76 22 89 34 95 57"
-                    fill="none"
-                    stroke="#e9ffff"
-                    strokeOpacity=".78"
-                    strokeWidth="3.2"
-                    strokeLinecap="round"
-                />
-
-
-                <path
-                    d="M31 67 C43 77 77 78 89 67"
-                    fill="none"
-                    stroke="#D4FF24"
-                    strokeOpacity=".9"
-                    strokeWidth="2.2"
-                />
-
-
-                <ellipse
-                    cx="60"
-                    cy="55"
-                    rx="7"
-                    ry="14"
-                    fill="#D4FF24"
-                    opacity=".62"
-                    filter="url(#jellyGlow)"
-                />
-
-
-                <path
-                    d="M60 43 C53 50 54 61 60 68 C66 61 67 50 60 43Z"
-                    fill="#eaffff"
-                    opacity=".68"
-                />
-
-
-                <g fill="#e8ffff" opacity=".78">
-
-                    <circle cx="39" cy="39" r="2" />
-
-                    <circle cx="82" cy="34" r="1.5" />
-
-                    <circle cx="60" cy="29" r="1.5" />
-
+                <g className="botanical-jelly-bell">
+                    <path d="M4 30C3 19 12 9 21 6c7-3 18-3 26 2 11 6 15 17 13 23-3 7-10 10-17 9-6-1-8 3-14 2-5-1-6-3-11-3C11 40 5 36 4 30Z" fill="url(#jelly-mantle)" stroke="#355e51" strokeWidth="1.8" />
+                    <path d="M6 31q10-8 25-7 18-1 27 7c-4 5-10 9-17 8-5 0-8 3-13 1-5-2-8-2-12-2-4-1-8-3-10-7Z" fill="#4b766a" stroke="#bad0b9" strokeWidth="1.3" />
+                    <path d="M13 22q4-9 13-12m7-1h3" stroke="#f7efdc" strokeWidth="2.3" strokeLinecap="round" opacity=".85" />
+                    <path d="M19 29q4-5 8 0t8 0 8 0" stroke="#f1e5bf" strokeWidth="1.6" strokeLinecap="round" opacity=".85" />
+                    <ellipse cx="25" cy="20" rx="1.5" ry="2" fill="#f1e5bf" opacity=".65" />
+                    <ellipse cx="39" cy="19" rx="2" ry="2.6" fill="#f1e5bf" opacity=".55" />
                 </g>
-
             </svg>
-
         </div>
-
     );
-
 }
-
 
 function Logo({ src }) {
 
