@@ -82,6 +82,8 @@ async function accommodationFullFor(gender) {
   });
   return requests >= (counter.cap || 0);
 }
+const eventSeatsTaken = (eventId, session) => Registration.countDocuments({ ...activeAccounts, events: eventId }).session(session || null);
+const eventFullMessage = event => `${event.name} is full: all ${event.seats} seats are taken.`;
 const isSchoolStudent = r => /^(class|std\.?|grade)?\s*1[12](th)?$/i.test(String(r?.degree || '').trim());
 const schoolAccommodationMessage = 'Accommodation is not available for Class 11 and Class 12 students.';
 const normalizeTeam = name => String(name || '').trim().replace(/\s+/g, ' ').toLowerCase();
@@ -169,13 +171,15 @@ async function siteEvents(portalConfig, doc) {
       eligibility: String(event.eligibility || '').trim()
     });
   }
+  // Seat limit per event (students, not teams), set in the registration admin; 0 means no limit.
+  for (const event of events.values()) event.seats = Math.max(0, Number(c.eventSeats?.[event.id]) || 0);
   return [...events.values()];
 }
 
 const publicUser=r=>({registrationId:r.registrationId,name:r.name,email:r.email,phone:r.phone,whatsapp:r.whatsapp,gender:r.gender,institute:r.institute,collegeCategory:r.collegeCategory,degree:r.degree,branch:r.branch,paymentStatus:r.paymentStatus,paymentMethod:r.paymentMethod,amount:r.amount,paidAt:r.paidAt,receiptNumber:r.receiptNumber,accommodationRequested:r.accommodationRequested,accommodationStatus:r.accommodationStatus,accommodationLocation:r.accommodationLocation,paymentDetailsComplete:Boolean(r.collegeIdMime),events:r.events||[],eventTeams:r.eventTeams||[],createdAt:r.createdAt});
 const registrationsPausedText = c => String(c?.registrationsPausedMessage || '').trim() || 'Registrations are closed right now. Please check back later.';
 const paymentsPausedText = c => String(c?.paymentsPausedMessage || '').trim() || 'Payments are paused right now. Please check back later.';
-router.get('/config',async(_req,res)=>{const c=await config();const events=await siteEvents(c);const counters=await CapacityCounter.find({}).lean();const count=k=>counters.find(x=>x.key===k);res.json({...feeDetails(),overallAccommodationCap:c.overallAccommodationCap,overallRemaining:Math.max(0,(count('overall')?.cap??c.overallAccommodationCap)-(count('overall')?.reserved||0)),colleges:c.colleges.filter(x=>x.active).map(x=>({name:x.name,key:x.key,cap:x.cap,remaining:Math.max(0,(count(`college:${x.key}`)?.cap??x.cap)-(count(`college:${x.key}`)?.reserved||0))})),otherCap:c.otherCap,otherRemaining:Math.max(0,(count('other')?.cap??c.otherCap)-(count('other')?.reserved||0)),accommodationFull:{male:await accommodationFullFor('male'),female:await accommodationFullFor('female')},registrationsPaused:!!c.registrationsPaused,registrationsPausedMessage:c.registrationsPaused?registrationsPausedText(c):'',paymentsPaused:!!c.paymentsPaused,paymentsPausedMessage:c.paymentsPaused?paymentsPausedText(c):'',formFields:c.formFields,events:events.filter(x=>x.active),eventNames:Object.fromEntries(events.map(event=>[event.id,event.name]))});});
+router.get('/config',async(_req,res)=>{const c=await config();const events=await siteEvents(c);const counters=await CapacityCounter.find({}).lean();const count=k=>counters.find(x=>x.key===k);res.json({...feeDetails(),overallAccommodationCap:c.overallAccommodationCap,overallRemaining:Math.max(0,(count('overall')?.cap??c.overallAccommodationCap)-(count('overall')?.reserved||0)),colleges:c.colleges.filter(x=>x.active).map(x=>({name:x.name,key:x.key,cap:x.cap,remaining:Math.max(0,(count(`college:${x.key}`)?.cap??x.cap)-(count(`college:${x.key}`)?.reserved||0))})),otherCap:c.otherCap,otherRemaining:Math.max(0,(count('other')?.cap??c.otherCap)-(count('other')?.reserved||0)),accommodationFull:{male:await accommodationFullFor('male'),female:await accommodationFullFor('female')},registrationsPaused:!!c.registrationsPaused,registrationsPausedMessage:c.registrationsPaused?registrationsPausedText(c):'',paymentsPaused:!!c.paymentsPaused,paymentsPausedMessage:c.paymentsPaused?paymentsPausedText(c):'',formFields:c.formFields,events:await Promise.all(events.filter(x=>x.active).map(async x=>({...x,full:!!x.seats&&await eventSeatsTaken(x.id)>=x.seats}))),eventNames:Object.fromEntries(events.map(event=>[event.id,event.name]))});});
 router.post('/documents/:kind',requireParticipant,upload.single('file'),async(req,res)=>{if(!['collegeId','governmentId'].includes(req.params.kind))return res.status(400).json({message:'Invalid document type.'});if(!req.file)return res.status(400).json({message:'Upload a PDF or image up to 1 MB.'});try{const doc=await uploadPrivateDocument(req.file);res.status(201).json({document:{publicId:doc.publicId,cloud:doc.cloud,format:doc.format}});}catch(e){res.status(503).json({message:e.message})}});
 // Participant sign-up now lives on the separate registration site, which calls
 // /external/register below. The old in-site form endpoint is retired so nobody can bypass it.
@@ -597,8 +601,11 @@ router.post('/events/register', requireParticipant, async (req, res, next) => {
         const c = await PortalConfig.findOne({ key: 'main' }).session(session);
         const event = (await siteEvents(c, website)).find(e => e.active && (e.id === req.body?.eventId || e.name === req.body?.eventName));
         if (!event) return { status: 400, message: 'This event is not open for registration right now.' };
-        const applicant = await Registration.findOne({ _id: req.participantId, ...activeAccounts }).select('degree').session(session).lean();
+        const applicant = await Registration.findOne({ _id: req.participantId, ...activeAccounts }).select('degree events').session(session).lean();
         if (!isEligible(event.eligibility, applicant?.degree)) return { status: 403, message: notEligibleMessage(event, applicant?.degree) };
+        if (event.seats && !applicant?.events?.includes(event.id) && await eventSeatsTaken(event.id, session) >= event.seats) {
+          return { status: 409, message: eventFullMessage(event), eventFull: true };
+        }
         // Team entries: one member creates the team and chooses its size; the others join it by name.
         // Team names are unique per event, so two groups can never be merged by picking the same name.
         let team = null;
@@ -691,6 +698,7 @@ router.post('/events/team-requests', requireParticipant, async (req, res, next) 
           return { status: 409, message: `${target.name} is not eligible for ${event.name} (open to ${event.eligibility} students only).` };
         }
         if (target.paymentStatus !== 'paid') return { status: 409, message: `${target.name} has not completed payment yet.` };
+        if (event?.seats && await eventSeatsTaken(eventId, session) >= event.seats) return { status: 409, message: eventFullMessage(event) };
         const size = mine.teamSize || 20;
         const count = await Registration.countDocuments(approvedTeam(eventId, mine.teamKey)).session(session);
         if (count >= size) return { status: 409, message: `Your team is already full (${size} members).` };
@@ -858,7 +866,7 @@ router.get('/external/participants', requireBridge, async (_req, res, next) => {
     const counter = key => { const c = genderCounters.find(x => x.key === key); return { cap: c?.cap || 0, reserved: c?.reserved || 0 }; };
     res.json({
       events: Object.fromEntries(events.map(event => [event.id, event.name])),
-      eventRules: Object.fromEntries(events.map(event => [event.id, { min: event.minGroupSize, max: event.maxGroupSize, active: event.active }])),
+      eventRules: Object.fromEntries(events.map(event => [event.id, { min: event.minGroupSize, max: event.maxGroupSize, active: event.active, seats: event.seats }])),
       accommodationCapacity: { male: counter('gender:male'), female: counter('gender:female') },
       payments: { paused: !!settings.paymentsPaused, message: settings.paymentsPausedMessage || '' },
       registrations: { paused: !!settings.registrationsPaused, message: settings.registrationsPausedMessage || '' },
@@ -1068,6 +1076,23 @@ router.post('/external/events/:eventId/teams/remove', requireBridge, async (req,
     );
     if (!updated) return res.status(404).json({ message: 'This participant is not in a team for this event.' });
     res.json({ ok: true });
+  } catch (error) {
+    next(error);
+  }
+});
+// Registration admin: set an event's seat limit (number of students; 0 = no limit).
+router.put('/external/event-seats', requireBridge, async (req, res, next) => {
+  try {
+    const eventId = String(req.body?.eventId || '');
+    const seats = Number(req.body?.seats);
+    if (!Number.isInteger(seats) || seats < 0 || seats > 100000) return res.status(400).json({ message: 'Enter a whole number of seats (0 for no limit).' });
+    const c = await config();
+    const event = (await siteEvents(c)).find(e => e.id === eventId);
+    if (!event) return res.status(404).json({ message: 'Event not found.' });
+    c.eventSeats = { ...(c.eventSeats || {}), [eventId]: seats };
+    c.markModified('eventSeats');
+    await c.save();
+    res.json({ eventId, seats, taken: await eventSeatsTaken(eventId) });
   } catch (error) {
     next(error);
   }
