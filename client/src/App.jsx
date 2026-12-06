@@ -2168,6 +2168,12 @@ setAnnouncements(res.data);
                         <h2>{activeCard.item.title || 'Announcement'}</h2>
                         <div className="gv-announcement-drawer-rule" />
                         <p>{activeCard.item.description || activeCard.item.desc || 'More information will be announced soon.'}</p>
+                        {activeCard.item.linkUrl && (
+                            <a className="gv-announcement-link" href={activeCard.item.linkUrl}
+                                {...(/^https?:/i.test(activeCard.item.linkUrl) && !activeCard.item.linkUrl.startsWith(window.location.origin) ? { target: '_blank', rel: 'noreferrer' } : {})}>
+                                {activeCard.item.linkLabel || 'Open link'} <ArrowUpRight size={16} aria-hidden="true" />
+                            </a>
+                        )}
                         {(activeCard.item.publishDate || activeCard.item.createdAt) && (
                             <time>
                                 {new Date(activeCard.item.publishDate || activeCard.item.createdAt).toLocaleDateString('en-IN', {
