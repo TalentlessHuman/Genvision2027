@@ -3215,7 +3215,7 @@ body {
             rgba(0, 15, 14, 0.25),
             rgba(0, 15, 14, 0.35)
         ),
-        url('/biovinci.png');
+        #052b26;
 
     background-size: cover;
     background-position: center top;
