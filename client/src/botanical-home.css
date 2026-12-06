@@ -1530,3 +1530,29 @@ body:has(.admin-page) {
         grid-column: 1 / -1;
     }
 }
+
+/* Footer: BSBE department logo (white on the footer's dark green) under the social icons */
+.botanical-footer-bsbe {
+    grid-column: 1;
+    justify-self: center;
+    display: block;
+    width: min(180px, 55%);
+    margin-top: 6px;
+    opacity: .92;
+}
+
+.botanical-footer-bsbe:hover {
+    opacity: 1;
+}
+
+.botanical-footer-bsbe img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+@media (min-width: 761px) {
+    #root .botanical-footer .footer-right {
+        grid-row: 1 / span 3;
+    }
+}
