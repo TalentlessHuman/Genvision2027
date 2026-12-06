@@ -250,7 +250,7 @@ async function sendWelcomeEmail(rec, tempPassword, fee) {
         <p>Thank you for registering for Genvision 2027 at IIT Bombay.</p>
         <p><b>Login ID:</b> ${rec.registrationId}<br/>
         <b>Temporary password:</b> ${tempPassword}</p>
-        <p>Please log in at <a href="${siteUrl}">${siteUrl}</a> (use <b>Join us</b>) and complete your ₹${fee} registration payment if you have not paid yet.
+        <p>Please log in at <a href="${siteUrl}">${siteUrl}</a> (use <b>Register/Login</b>) and complete your ₹${fee} registration payment if you have not paid yet.
         Change your password after signing in.</p>
         ${emailSignature('', '').html}`
     });
