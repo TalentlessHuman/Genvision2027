@@ -34,6 +34,24 @@ const announcementSchema = new mongoose.Schema(
         pinned: {
             type: Boolean,
             default: false
+        },
+
+        // Optional button in the announcement, e.g. "Register now" linking to the registration site.
+        linkLabel: {
+            type: String,
+            trim: true,
+            maxlength: 60,
+            default: ''
+        },
+
+        linkUrl: {
+            type: String,
+            trim: true,
+            default: '',
+            validate: {
+                validator: value => !value || /^(https?:\/\/|\/)[^\s]*$/i.test(value),
+                message: 'The link must start with https://, http:// or /.'
+            }
         }
     },
     {
