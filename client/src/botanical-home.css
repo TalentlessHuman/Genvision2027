@@ -1605,3 +1605,24 @@ body:has(.admin-page) {
 .gv-announcement-link:hover {
     background: #fff;
 }
+
+/* IIT Bombay logo as a faint background watermark */
+body:has(.botanical-header) {
+    isolation: isolate;
+}
+
+/* keep the old hex pattern hidden (it was always covered by the page background) */
+body:has(.botanical-header) .hex-bg {
+    display: none;
+}
+
+body:has(.botanical-header)::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: url('https://res.cloudinary.com/nlzahcrj/image/upload/w_700/v1796517370/genvision2027/yicur45rhv1ymfytmjty.png') center 55% / min(62vmin, 560px) no-repeat;
+    filter: brightness(0) invert(1);
+    opacity: 0.05;
+}
