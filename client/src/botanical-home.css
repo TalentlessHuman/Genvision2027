@@ -1627,10 +1627,29 @@ body:has(.botanical-header)::after {
     opacity: 0.05;
 }
 
-/* Home page: its sections have solid backgrounds, so the watermark sits on top of them (below the header).
-   "difference" makes it read on both the dark green and the cream sections; clicks pass straight through. */
+/* Home page: its dark sections have solid backgrounds, so the same faint logo is drawn as a fixed layer
+   in their own backgrounds. It shows on the dark page areas only, never over the cream containers or cards. */
 body:has(.botanical-home)::after {
-    z-index: 10;
-    mix-blend-mode: difference;
-    opacity: 0.06;
+    display: none;
+}
+
+#root > .botanical-home,
+.botanical-home > :is(.botanical-hero, .botanical-events, .botanical-testimonials) {
+    --gv-watermark: url('https://res.cloudinary.com/nlzahcrj/image/upload/e_colorize:100,co_rgb:ffffff,o_5,w_700/v1796513057/genvision2027/hpmilqzmw0ipouybpvds.png') center 55% / min(62vmin, 560px) no-repeat fixed;
+}
+
+#root > .botanical-home {
+    background: var(--gv-watermark), var(--forest);
+}
+
+.botanical-home > .botanical-hero {
+    background: var(--gv-watermark), linear-gradient(120deg, var(--forest-dark), #104237);
+}
+
+.botanical-home > .botanical-events {
+    background: var(--gv-watermark), radial-gradient(ellipse at 88% 0%, #155348, var(--forest) 58%);
+}
+
+.botanical-home > .botanical-testimonials {
+    background: var(--gv-watermark), var(--forest);
 }
