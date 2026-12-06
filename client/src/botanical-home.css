@@ -1626,3 +1626,11 @@ body:has(.botanical-header)::after {
     filter: brightness(0) invert(1);
     opacity: 0.05;
 }
+
+/* Home page: its sections have solid backgrounds, so the watermark sits on top of them (below the header).
+   "difference" makes it read on both the dark green and the cream sections; clicks pass straight through. */
+body:has(.botanical-home)::after {
+    z-index: 10;
+    mix-blend-mode: difference;
+    opacity: 0.06;
+}
