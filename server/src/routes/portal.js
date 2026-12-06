@@ -9,6 +9,7 @@ import SiteContent from '../models/SiteContent.js';
 import { defaults as siteDefaults } from './content.js';
 import Registration from '../models/Registration.js';
 import Announcement from '../models/Announcement.js';
+import { NEARBY_KEY, nearbyDefaults, cleanNearby } from '../data/nearby.js';
 import PortalConfig from '../models/PortalConfig.js';
 import TeamEnrollment from '../models/TeamEnrollment.js';
 import CapacityCounter from '../models/CapacityCounter.js';
@@ -1290,6 +1291,21 @@ router.delete('/external/announcements/:id', requireBridge, async (req, res, nex
     const announcement = await Announcement.findByIdAndDelete(req.params.id);
     if (!announcement) return res.status(404).json({ message: 'Announcement not found.' });
     res.json({ ok: true });
+  } catch (error) { next(error); }
+});
+// Nearby stay and food list, managed from the registration admin.
+router.get('/external/nearby', requireBridge, async (_req, res, next) => {
+  try {
+    const saved = await SiteContent.findOne({ key: NEARBY_KEY }).lean();
+    res.json({ nearby: saved?.content?.items ? saved.content : nearbyDefaults, saved: !!saved?.content?.items });
+  } catch (error) { next(error); }
+});
+router.put('/external/nearby', requireBridge, async (req, res, next) => {
+  let nearby;
+  try { nearby = cleanNearby(req.body); } catch (error) { return res.status(error.status || 400).json({ message: error.message }); }
+  try {
+    await SiteContent.updateOne({ key: NEARBY_KEY }, { $set: { content: nearby } }, { upsert: true });
+    res.json({ nearby, saved: true });
   } catch (error) { next(error); }
 });
 router.post('/admin/participants/:id/resend-welcome',requireAdmin,async(req,res)=>{const r=await Registration.findOne({ _id: req.params.id, ...activeAccounts }).select('+passwordHash');if(!r)return res.status(404).json({message:'Participant not found.'});return res.status(400).json({message:'For security, passwords cannot be retrieved or resent. Use the password reset workflow.'});});
