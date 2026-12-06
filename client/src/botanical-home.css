@@ -1653,3 +1653,100 @@ body:has(.botanical-home)::after {
 .botanical-home > .botanical-testimonials {
     background: var(--gv-watermark), var(--forest);
 }
+
+/* Stay & Food nearby page */
+.gv-nearby-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+    gap: 18px;
+    margin-top: 6px;
+}
+
+.gv-nearby-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 20px 22px;
+    border-radius: 18px;
+    background: var(--cream);
+    color: var(--ink);
+    box-shadow: 0 12px 28px #052b262e;
+}
+
+.gv-nearby-card :is(h3, p) {
+    margin: 0;
+    color: var(--ink) !important;
+}
+
+.gv-nearby-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.gv-nearby-card h3 {
+    font-family: var(--serif);
+    font-size: 1.3rem;
+    line-height: 1.2;
+}
+
+.gv-nearby-price {
+    flex: none;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--sage);
+    color: var(--forest-dark);
+    font-size: .8rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.gv-nearby-card .gv-nearby-distance {
+    color: #2f6b55 !important;
+    font-weight: 700;
+    font-size: .92rem;
+}
+
+.gv-nearby-card .gv-nearby-address {
+    display: flex;
+    gap: 6px;
+    align-items: flex-start;
+    font-size: .92rem;
+    opacity: .85;
+}
+
+.gv-nearby-address svg {
+    flex: none;
+    margin-top: 3px;
+}
+
+.gv-nearby-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    margin-top: auto;
+    padding-top: 6px;
+}
+
+.gv-nearby-actions a {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--forest) !important;
+    font-weight: 700;
+    font-size: .92rem;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.gv-portal-page .gv-nearby-link,
+.gv-nearby-link {
+    margin: 10px 0 0;
+}
+
+.gv-nearby-link a {
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
