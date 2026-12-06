@@ -2095,6 +2095,11 @@ setAnnouncements(res.data);
 
             </div>
 
+            {/* Department logo */}
+            <a href="https://www.bio.iitb.ac.in/" target="_blank" rel="noreferrer" className="botanical-footer-bsbe" aria-label="Department of Biosciences and Bioengineering, IIT Bombay">
+                <img src="https://res.cloudinary.com/nlzahcrj/image/upload/w_400/v1796517260/genvision2027/x6mxocgmd7kfjdwcpktd.png" alt="BSBE, IIT Bombay" loading="lazy" />
+            </a>
+
             {/* Address and Map */}
             <div className="footer-right">
 
