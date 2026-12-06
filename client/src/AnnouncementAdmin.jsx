@@ -12,7 +12,9 @@ function AnnouncementAdmin() {
         description: '',
         category: 'General',
         publishDate: '',
-        pinned: false
+        pinned: false,
+        linkLabel: '',
+        linkUrl: ''
     });
 
     // Fetch all announcements
@@ -48,7 +50,9 @@ function AnnouncementAdmin() {
             description: '',
             category: 'General',
             publishDate: '',
-            pinned: false
+            pinned: false,
+            linkLabel: '',
+            linkUrl: ''
         });
 
         setEditingId(null);
@@ -95,7 +99,9 @@ function AnnouncementAdmin() {
             publishDate: new Date(item.publishDate)
                 .toISOString()
                 .slice(0, 16),
-            pinned: item.pinned
+            pinned: item.pinned,
+            linkLabel: item.linkLabel || '',
+            linkUrl: item.linkUrl || ''
         });
     };
 
@@ -185,6 +191,29 @@ function AnnouncementAdmin() {
                         value={form.publishDate}
                         onChange={handleChange}
                         required
+                    />
+                </label>
+
+                <label>
+                    Button text (optional)
+
+                    <input
+                        name="linkLabel"
+                        value={form.linkLabel}
+                        onChange={handleChange}
+                        maxLength={60}
+                        placeholder="e.g. Register now"
+                    />
+                </label>
+
+                <label>
+                    Button link (optional)
+
+                    <input
+                        name="linkUrl"
+                        value={form.linkUrl}
+                        onChange={handleChange}
+                        placeholder="https://… or /events"
                     />
                 </label>
 
