@@ -1587,3 +1587,21 @@ body:has(.admin-page) {
     width: 100%;
     height: auto;
 }
+
+/* Announcement: optional button (e.g. Register now) */
+.gv-announcement-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 6px 0 16px;
+    padding: 11px 20px;
+    border-radius: 999px;
+    background: var(--cream, #f4ead9);
+    color: var(--forest-dark, #052b26) !important;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.gv-announcement-link:hover {
+    background: #fff;
+}
