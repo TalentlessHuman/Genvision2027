@@ -1946,6 +1946,9 @@ setAnnouncements(res.data);
                                         </button>
                                     ))}
                                 </div>
+                                {nearbyTab === 'food' && (
+                                    <p className="gv-nearby-meals"><strong>Paid participants get breakfast, lunch and high tea on both event days.</strong> The places below are for dinner and anything extra.</p>
+                                )}
                                 <div className="gv-nearby-list" role="tabpanel">
                                     {(nearby.items || []).filter(item => item.kind === nearbyTab).map((item, index) => (
                                         <article className="gv-nearby-card" key={`${nearbyTab}-${index}`}>
