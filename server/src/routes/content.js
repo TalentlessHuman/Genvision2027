@@ -4,8 +4,19 @@ import SiteContent from '../models/SiteContent.js';
 import Registration from '../models/Registration.js';
 import PortalConfig from '../models/PortalConfig.js';
 import requireAdmin from '../middleware/auth.js';
+import { NEARBY_KEY, nearbyDefaults } from '../data/nearby.js';
 const router = Router();
 const crawlerKey = 'cursor-crawler';
+
+// Public list of nearby places to stay and eat (edited from the registration admin).
+router.get('/nearby', async (_req, res, next) => {
+  try {
+    const saved = await SiteContent.findOne({ key: NEARBY_KEY }).lean();
+    res.set('Cache-Control', 'no-store').json(saved?.content?.items ? saved.content : nearbyDefaults);
+  } catch (error) {
+    next(error);
+  }
+});
 
 router.get('/crawler', async (_req, res, next) => {
   try {
