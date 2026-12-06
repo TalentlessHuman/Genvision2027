@@ -1556,3 +1556,34 @@ body:has(.admin-page) {
         grid-row: 1 / span 3;
     }
 }
+
+/* Footer: IIT Bombay and BSBE logos side by side */
+.botanical-footer-logos {
+    grid-column: 1;
+    justify-self: center;
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    margin-top: 6px;
+}
+
+.botanical-footer-logos .botanical-footer-bsbe {
+    width: 150px;
+    margin-top: 0;
+}
+
+.botanical-footer-iitb {
+    display: block;
+    width: 78px;
+    opacity: .92;
+}
+
+.botanical-footer-iitb:hover {
+    opacity: 1;
+}
+
+.botanical-footer-iitb img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
