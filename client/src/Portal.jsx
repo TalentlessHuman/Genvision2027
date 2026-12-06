@@ -385,6 +385,14 @@ function Portal({ onClose }) {
                 )}
               </article>
 
+              <article id="participant-meals">
+                <small>MEALS</small>
+                <b>{user.paymentStatus === 'paid' ? 'Included' : 'Included after payment'}</b>
+                <p>{user.paymentStatus === 'paid'
+                  ? 'Breakfast, lunch and high tea are provided on both event days.'
+                  : 'Breakfast, lunch and high tea are provided on both event days once you pay the registration fee.'}</p>
+              </article>
+
               <article id="participant-events">
                 <small>EVENT REGISTRATIONS</small>
                 {user.paymentStatus !== 'paid' && config.events.length > 0 && (
