@@ -8,6 +8,7 @@ import multer from 'multer';
 import SiteContent from '../models/SiteContent.js';
 import { defaults as siteDefaults } from './content.js';
 import Registration from '../models/Registration.js';
+import Announcement from '../models/Announcement.js';
 import PortalConfig from '../models/PortalConfig.js';
 import TeamEnrollment from '../models/TeamEnrollment.js';
 import CapacityCounter from '../models/CapacityCounter.js';
@@ -1260,6 +1261,36 @@ router.put('/external/accommodation-capacity', requireBridge, async (req, res, n
     if (error.status) return res.status(error.status).json({ message: error.message });
     next(error);
   }
+});
+// Announcements, managed from the registration admin (same records as the main site's Announcements tab).
+const ANNOUNCEMENT_FIELDS = ['title', 'description', 'category', 'publishDate', 'pinned', 'linkLabel', 'linkUrl'];
+const announcementBody = body => Object.fromEntries(ANNOUNCEMENT_FIELDS.filter(k => body?.[k] !== undefined).map(k => [k, body[k]]));
+const validId = id => /^[a-f\d]{24}$/i.test(String(id || ''));
+router.get('/external/announcements', requireBridge, async (_req, res, next) => {
+  try {
+    res.json({ announcements: await Announcement.find().sort({ pinned: -1, publishDate: -1, createdAt: -1 }).lean() });
+  } catch (error) { next(error); }
+});
+router.post('/external/announcements', requireBridge, async (req, res) => {
+  try {
+    res.status(201).json({ announcement: await Announcement.create(announcementBody(req.body)) });
+  } catch (error) { res.status(400).json({ message: error.message }); }
+});
+router.put('/external/announcements/:id', requireBridge, async (req, res) => {
+  if (!validId(req.params.id)) return res.status(400).json({ message: 'Invalid announcement.' });
+  try {
+    const announcement = await Announcement.findByIdAndUpdate(req.params.id, announcementBody(req.body), { new: true, runValidators: true });
+    if (!announcement) return res.status(404).json({ message: 'Announcement not found.' });
+    res.json({ announcement });
+  } catch (error) { res.status(400).json({ message: error.message }); }
+});
+router.delete('/external/announcements/:id', requireBridge, async (req, res, next) => {
+  if (!validId(req.params.id)) return res.status(400).json({ message: 'Invalid announcement.' });
+  try {
+    const announcement = await Announcement.findByIdAndDelete(req.params.id);
+    if (!announcement) return res.status(404).json({ message: 'Announcement not found.' });
+    res.json({ ok: true });
+  } catch (error) { next(error); }
 });
 router.post('/admin/participants/:id/resend-welcome',requireAdmin,async(req,res)=>{const r=await Registration.findOne({ _id: req.params.id, ...activeAccounts }).select('+passwordHash');if(!r)return res.status(404).json({message:'Participant not found.'});return res.status(400).json({message:'For security, passwords cannot be retrieved or resent. Use the password reset workflow.'});});
 router.post('/admin/broadcast',requireAdmin,async(req,res)=>{const {subject,html}=req.body||{};if(!subject||!html)return res.status(400).json({message:'Subject and message are required.'});const rows=await Registration.find(activeAccounts,'email name').lean();let sent=0,failed=0;for(let i=0;i<rows.length;i+=20){const batch=rows.slice(i,i+20);const outcomes=await Promise.allSettled(batch.map(p=>sendMail({to:p.email,subject,html:`<p>Dear ${p.name},</p>${html}<p>Genvision 2027 Team</p>`})));sent+=outcomes.filter(x=>x.status==='fulfilled').length;failed+=outcomes.filter(x=>x.status==='rejected').length;}res.json({total:rows.length,sent,failed});});
