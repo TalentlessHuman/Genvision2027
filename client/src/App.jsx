@@ -93,7 +93,7 @@ const SECTIONS = [
 ];
 
 // Pages shown in the navbar (laptop) and in the phone menu.
-const NAV_PAGES = [...SECTIONS.slice(1, 6), 'game', 'testimonials', 'contact'];
+const NAV_PAGES = [...SECTIONS.slice(1, 6), 'game', 'testimonials', 'nearby', 'contact'];
 
 const ROUTES = {
     home: '/',
@@ -106,6 +106,7 @@ const ROUTES = {
     game: '/game',
     faq: '/faq',
     testimonials: '/feedback',
+    nearby: '/nearby',
     contact: '/contact'
 };
 
@@ -168,7 +169,7 @@ const initial = {
     home: homeDefaults,
     navigation: {
         home: 'Home', events: 'Events', schedule: 'Schedule', team: 'Team', speakers: 'Speakers',
-        gallery: 'Gallery', about: 'About', game: 'Play Station', testimonials: 'Feedback', faq: 'FAQs', contact: 'Contact',
+        gallery: 'Gallery', about: 'About', game: 'Play Station', testimonials: 'Feedback', nearby: 'Stay & Food', faq: 'FAQs', contact: 'Contact',
         join: 'Join us', register: 'Register now', registerEvent: 'Register for this event',
         eventDetails: 'View event details', profile: 'View profile', galleryDetails: 'View photo',
         dayMode: 'Switch to day mode', nightMode: 'Switch to night mode'
@@ -712,6 +713,9 @@ function App() {
         return groups.filter(group => group.items.length);
     })();
     const [feedbackTab, setFeedbackTab] = useState('general');
+    const [nearby, setNearby] = useState(null);
+    const [nearbyTab, setNearbyTab] = useState('stay');
+
     const activeFeedback = feedbackGroups.find(group => group.key === feedbackTab) || feedbackGroups[0];
     // Phones show the first paragraph of the About text, with Read more for the rest.
     const [aboutOpen, setAboutOpen] = useState(false);
@@ -738,6 +742,14 @@ setAnnouncements(res.data);
     );
 
     const [page, setPage] = useState(pageFromPath);
+
+    // Nearby stay and food list, loaded when its page is opened.
+    useEffect(() => {
+        if (page !== 'nearby' || nearby) return;
+        api.get('/content/nearby')
+            .then(r => setNearby(r.data))
+            .catch(() => setNearby({ failed: true, items: [] }));
+    }, [page, nearby]);
     const [eventSlugState, setEventSlugState] = useState(currentEventSlug);
     // Our Team page: one group per team (all event teams together under "Events"), plus a group for the Overall
     // Coordinators. Only one group is shown at a time. In each group, managers come first, then coordinators.
@@ -1904,6 +1916,58 @@ setAnnouncements(res.data);
                                     </figure>
                                 ))}
                             </div>
+                        )}
+
+                    </section>
+
+                )}
+
+
+                {page === 'nearby' && (
+
+                    <section className="page-section gv-nearby">
+
+                        <div className="page-heading">
+                            <span className="eyebrow" />
+                            <h1>{nearby?.title || navLabel('nearby')}</h1>
+                            {nearby?.intro && <p>{nearby.intro}</p>}
+                            <div className="heading-rule"><span /></div>
+                        </div>
+
+                        {!nearby && <p className="gv-coming-soon">Loading places…</p>}
+                        {nearby?.failed && <p className="gv-coming-soon">Could not load the list. Please try again in a moment.</p>}
+                        {nearby && !nearby.failed && (
+                            <>
+                                <div className="tabs gv-team-tabs" role="tablist" aria-label="Stay or food">
+                                    {[['stay', 'Places to stay'], ['food', 'Places to eat']].map(([key, label]) => (
+                                        <button type="button" role="tab" key={key} aria-selected={nearbyTab === key}
+                                            className={nearbyTab === key ? 'selected' : ''} onClick={() => setNearbyTab(key)}>
+                                            {label} ({(nearby.items || []).filter(item => item.kind === key).length})
+                                        </button>
+                                    ))}
+                                </div>
+                                <div className="gv-nearby-list" role="tabpanel">
+                                    {(nearby.items || []).filter(item => item.kind === nearbyTab).map((item, index) => (
+                                        <article className="gv-nearby-card" key={`${nearbyTab}-${index}`}>
+                                            <div className="gv-nearby-head">
+                                                <h3>{item.name}</h3>
+                                                {item.price && <span className="gv-nearby-price">{item.price}</span>}
+                                            </div>
+                                            {item.distance && <p className="gv-nearby-distance">{item.distance}</p>}
+                                            {item.details && <p>{item.details}</p>}
+                                            {item.address && <p className="gv-nearby-address"><MapPin size={16} aria-hidden="true" /> {item.address}</p>}
+                                            <div className="gv-nearby-actions">
+                                                <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${item.name}, ${item.address || 'Powai, Mumbai'}`)}`} target="_blank" rel="noreferrer">
+                                                    Open in Maps <ArrowUpRight size={15} aria-hidden="true" />
+                                                </a>
+                                                {item.phone && <a href={`tel:${item.phone.replace(/[^+\d]/g, '')}`}><Phone size={15} aria-hidden="true" /> {item.phone}</a>}
+                                                {item.link && <a href={item.link} target="_blank" rel="noreferrer">Website <ArrowUpRight size={15} aria-hidden="true" /></a>}
+                                            </div>
+                                        </article>
+                                    ))}
+                                    {!(nearby.items || []).some(item => item.kind === nearbyTab) && <p className="gv-coming-soon">No places listed yet.</p>}
+                                </div>
+                            </>
                         )}
 
                     </section>
