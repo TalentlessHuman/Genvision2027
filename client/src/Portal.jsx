@@ -381,7 +381,7 @@ function Portal({ onClose }) {
                 </>}
                 </>}
                 {(user.paymentStatus !== 'paid' || ['awaiting_payment', 'waitlisted', 'cancelled'].includes(user.accommodationStatus)) && (
-                  <p className="gv-nearby-link"><a href="/nearby">See places to stay and eat near IIT Bombay ↗</a></p>
+                  <p className="gv-nearby-link"><a href="/nearby">See places to stay near IIT Bombay</a></p>
                 )}
               </article>
 
