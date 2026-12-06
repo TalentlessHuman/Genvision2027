@@ -380,6 +380,9 @@ function Portal({ onClose }) {
                   ? 'Rooms are given only to outstation students, subject to availability.' : '')}</p>
                 </>}
                 </>}
+                {(user.paymentStatus !== 'paid' || ['awaiting_payment', 'waitlisted', 'cancelled'].includes(user.accommodationStatus)) && (
+                  <p className="gv-nearby-link"><a href="/nearby">See places to stay and eat near IIT Bombay ↗</a></p>
+                )}
               </article>
 
               <article id="participant-events">
