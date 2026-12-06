@@ -2095,10 +2095,15 @@ setAnnouncements(res.data);
 
             </div>
 
-            {/* Department logo */}
-            <a href="https://www.bio.iitb.ac.in/" target="_blank" rel="noreferrer" className="botanical-footer-bsbe" aria-label="Department of Biosciences and Bioengineering, IIT Bombay">
-                <img src="https://res.cloudinary.com/nlzahcrj/image/upload/w_400/v1796517260/genvision2027/x6mxocgmd7kfjdwcpktd.png" alt="BSBE, IIT Bombay" loading="lazy" />
-            </a>
+            {/* Institute and department logos */}
+            <div className="botanical-footer-logos">
+                <a href="https://www.iitb.ac.in/" target="_blank" rel="noreferrer" className="botanical-footer-iitb" aria-label="IIT Bombay">
+                    <img src="https://res.cloudinary.com/nlzahcrj/image/upload/w_240/v1796517370/genvision2027/yicur45rhv1ymfytmjty.png" alt="IIT Bombay" loading="lazy" />
+                </a>
+                <a href="https://www.bio.iitb.ac.in/" target="_blank" rel="noreferrer" className="botanical-footer-bsbe" aria-label="Department of Biosciences and Bioengineering, IIT Bombay">
+                    <img src="https://res.cloudinary.com/nlzahcrj/image/upload/w_400/v1796517260/genvision2027/x6mxocgmd7kfjdwcpktd.png" alt="BSBE, IIT Bombay" loading="lazy" />
+                </a>
+            </div>
 
             {/* Address and Map */}
             <div className="footer-right">
