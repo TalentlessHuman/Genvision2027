@@ -13,7 +13,7 @@ import TeamEnrollment from '../models/TeamEnrollment.js';
 import CapacityCounter from '../models/CapacityCounter.js';
 import requireAdmin from '../middleware/auth.js';
 import requireParticipant from '../middleware/participant.js';
-import {sendMail,uploadPrivateDocument,readPrivateDocument} from '../services.js';
+import {sendMail,uploadMedia,uploadPrivateDocument,readPrivateDocument} from '../services.js';
 const router=Router();
 // Registration fee: ₹500 + ₹10 platform charges = ₹510, charged through Razorpay.
 const REGISTRATION_BASE_FEE = 500;
@@ -984,6 +984,86 @@ function emailSignature(name, role) {
     text: `Regards,\n${who.join('\n')}\n\nSymbiotek Council 2026-27,\nBiosciences and Bioengineering Dept., IIT Bombay.`
   };
 }
+// Placeholders: {name} etc. in the subject or message are filled in per participant.
+const MERGE_FIELDS = ['name', 'firstName', 'loginId', 'college', 'events', 'teams', 'payment', 'accommodation', 'room'];
+const MERGE_SELECT = 'email name registrationId institute events eventTeams paymentStatus accommodationRequested accommodationStatus accommodationLocation';
+const unknownPlaceholders = text => [...new Set([...String(text).matchAll(/\{([^{}\s]{1,40})\}/g)].map(m => m[1]))].filter(key => !MERGE_FIELDS.includes(key));
+const ACC_LABELS = { not_requested: 'Not requested', awaiting_payment: 'Awaiting payment', pending: 'Pending', waitlisted: 'Waitlisted', cancelled: 'Not available (rooms full)' };
+function mergeValues(row, eventNames) {
+  const teams = new Map((row.eventTeams || []).filter(t => t.status !== 'pending' && t.teamName).map(t => [t.eventId, t.teamName]));
+  const events = (row.events || []).filter(id => eventNames.has(id)).map(id => teams.has(id) ? `${eventNames.get(id)} (Team ${teams.get(id)})` : eventNames.get(id));
+  const status = row.accommodationStatus || 'not_requested';
+  return {
+    name: row.name || '', firstName: String(row.name || '').trim().split(/\s+/)[0] || '', loginId: row.registrationId || '', college: row.institute || '',
+    events: events.length ? events.join(', ') : 'No events yet',
+    teams: [...new Set(teams.values())].join(', ') || 'No team',
+    payment: row.paymentStatus === 'paid' ? 'Paid' : row.paymentStatus === 'created' ? 'Pending' : 'Not paid',
+    accommodation: status === 'allotted' ? `Allotted${row.accommodationLocation ? ` (${row.accommodationLocation})` : ''}` : (ACC_LABELS[status] || status),
+    room: status === 'allotted' && row.accommodationLocation ? row.accommodationLocation : 'Not allotted yet'
+  };
+}
+const fillPlaceholders = (text, values) => String(text).replace(/\{([^{}\s]{1,40})\}/g, (all, key) => Object.hasOwn(values, key) ? values[key] : all);
+const eventNameMap = async () => new Map((await siteEvents()).map(event => [event.id, event.name]));
+// Attachments are files uploaded to Cloudinary; the email carries download links to them.
+function cleanAttachments(list) {
+  if (list === undefined || list === null) return [];
+  if (!Array.isArray(list) || list.length > 5) throw Object.assign(new Error('Attach at most 5 files.'), { status: 400 });
+  return list.map(item => {
+    const url = String(item?.url || ''), name = String(item?.name || '').trim().slice(0, 120) || 'Attachment';
+    if (!/^https:\/\/res\.cloudinary\.com\/[\w-]+\/(image|raw)\/upload\/[\w\/.,-]+$/.test(url)) throw Object.assign(new Error('An attachment link is not valid. Upload the file again.'), { status: 400 });
+    return { url, name };
+  });
+}
+function renderEmail({ row, values, subject, message, signature, attachments }) {
+  const files = attachments.length
+    ? { html: `<p><strong>Attachments:</strong><br>${attachments.map(a => `<a href="${escapeHtml(a.url)}">${escapeHtml(a.name)}</a>`).join('<br>')}</p>`, text: `Attachments:\n${attachments.map(a => `${a.name}: ${a.url}`).join('\n')}\n\n` }
+    : { html: '', text: '' };
+  const body = fillPlaceholders(message, values);
+  return {
+    to: row.email, subject: fillPlaceholders(subject, values),
+    html: `<p>Dear ${escapeHtml(row.name)},</p>${messageHtml(body)}${files.html}${signature.html}`,
+    text: `Dear ${row.name},\n\n${body}\n\n${files.text}${signature.text}`
+  };
+}
+const placeholderError = (subject, message) => {
+  const unknown = unknownPlaceholders(`${subject}\n${message}`);
+  return unknown.length ? `Unknown placeholder${unknown.length > 1 ? 's' : ''} ${unknown.map(k => `{${k}}`).join(', ')}. Use: ${MERGE_FIELDS.map(k => `{${k}}`).join(', ')}.` : '';
+};
+// Preview: the email exactly as one participant would receive it.
+router.post('/external/broadcast/preview', requireBridge, async (req, res, next) => {
+  try {
+    const { id, subject, message, signName, signRole, attachments } = req.body || {};
+    if (!/^[a-f0-9]{24}$/i.test(String(id || ''))) return res.status(400).json({ message: 'Choose a participant to preview.' });
+    const problem = placeholderError(subject || '', message || '');
+    if (problem) return res.status(400).json({ message: problem });
+    const row = await Registration.findOne({ _id: id, ...activeAccounts }, MERGE_SELECT).lean();
+    if (!row) return res.status(404).json({ message: 'Participant not found.' });
+    const mail = renderEmail({ row, values: mergeValues(row, await eventNameMap()), subject: String(subject || '').trim(), message: String(message || '').trim(),
+      signature: emailSignature(String(signName || '').trim().slice(0, 80), String(signRole || '').trim().slice(0, 80)), attachments: cleanAttachments(attachments) });
+    res.json({ to: mail.to, subject: mail.subject, html: mail.html });
+  } catch (error) {
+    if (error.status) return res.status(error.status).json({ message: error.message });
+    next(error);
+  }
+});
+// Upload a file to attach to an admin email (PDF or image, up to 10 MB). Returns its download link.
+const receiveAttachment = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024, files: 1 } }).single('file');
+router.post('/external/uploads', requireBridge, (req, res, next) => {
+  receiveAttachment(req, res, error => error ? res.status(400).json({ message: 'Choose one file up to 10 MB.' }) : next());
+}, async (req, res) => {
+  const file = req.file;
+  if (!file) return res.status(400).json({ message: 'Choose a file to attach.' });
+  const options = { folder: 'genvision2027/email-attachments', overwrite: false };
+  if (/^image\/(jpeg|png|webp)$/.test(file.mimetype)) options.resource_type = 'image';
+  else if (file.mimetype === 'application/pdf' && file.buffer.subarray(0, 5).toString() === '%PDF-') { options.resource_type = 'raw'; options.public_id = `${crypto.randomUUID()}.pdf`; }
+  else return res.status(400).json({ message: 'Attach a PDF, JPG, PNG or WebP file up to 10 MB.' });
+  try {
+    const uploaded = await uploadMedia(file, options);
+    res.status(201).json({ url: uploaded.url, name: String(file.originalname || 'Attachment').slice(0, 120) });
+  } catch {
+    res.status(502).json({ message: 'The file could not be stored. Try again shortly.' });
+  }
+});
 router.post('/external/broadcast', requireBridge, async (req, res, next) => {
   try {
     const { ids, subject, message, signName, signRole } = req.body || {};
@@ -991,26 +1071,28 @@ router.post('/external/broadcast', requireBridge, async (req, res, next) => {
     const cleanSubject = String(subject || '').trim(), cleanMessage = String(message || '').trim();
     if (!cleanSubject || cleanSubject.length > 200) return res.status(400).json({ message: 'Enter a subject of up to 200 characters.' });
     if (!cleanMessage || cleanMessage.length > 10000) return res.status(400).json({ message: 'Enter a message of up to 10,000 characters.' });
+    const problem = placeholderError(cleanSubject, cleanMessage);
+    if (problem) return res.status(400).json({ message: problem });
+    let attachments;
+    try { attachments = cleanAttachments(req.body?.attachments); } catch (error) { return res.status(error.status || 400).json({ message: error.message }); }
     const list = Array.isArray(ids) ? [...new Set(ids.map(String))].filter(id => /^[a-f0-9]{24}$/i.test(id)) : [];
     if (!list.length) return res.status(400).json({ message: 'Choose at least one recipient.' });
     if (list.length > 2000) return res.status(400).json({ message: 'Send to at most 2,000 people at a time.' });
     if ([...broadcastJobs.values()].some(job => job.status === 'sending')) return res.status(409).json({ message: 'Another email is still being sent. Wait for it to finish.' });
-    const rows = await Registration.find({ _id: { $in: list }, ...activeAccounts }, 'email name').lean();
+    const rows = await Registration.find({ _id: { $in: list }, ...activeAccounts }, MERGE_SELECT).lean();
     if (!rows.length) return res.status(400).json({ message: 'None of the selected participants were found.' });
+    const eventNames = await eventNameMap();
     const job = { id: crypto.randomUUID(), subject: cleanSubject, total: rows.length, sent: 0, failed: 0, failedEmails: [], errors: [], status: 'sending', startedAt: new Date() };
     broadcastJobs.set(job.id, job);
     for (const old of [...broadcastJobs.keys()].slice(0, Math.max(0, broadcastJobs.size - 20))) broadcastJobs.delete(old);
     res.status(202).json({ job: publicJob(job) });
-    const body = messageHtml(cleanMessage);
     const signature = emailSignature(cleanName, cleanRole);
     (async () => {
       for (let i = 0; i < rows.length; i += 10) {
         const batch = rows.slice(i, i + 10);
-        const outcomes = await Promise.allSettled(batch.map(p => sendMail({
-          to: p.email, subject: cleanSubject,
-          html: `<p>Dear ${escapeHtml(p.name)},</p>${body}${signature.html}`,
-          text: `Dear ${p.name},\n\n${cleanMessage}\n\n${signature.text}`
-        })));
+        const outcomes = await Promise.allSettled(batch.map(p => sendMail(renderEmail({
+          row: p, values: mergeValues(p, eventNames), subject: cleanSubject, message: cleanMessage, signature, attachments
+        }))));
         outcomes.forEach((outcome, index) => {
           if (outcome.status === 'fulfilled') job.sent += 1;
           else { job.failed += 1; job.failedEmails.push(batch[index].email); if (job.errors.length < 10) job.errors.push(`${batch[index].email}: ${String(outcome.reason?.message || 'Unknown error').slice(0, 200)}`); console.error('Email failed:', batch[index].email, outcome.reason?.message); }
