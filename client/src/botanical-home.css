@@ -1750,3 +1750,13 @@ body:has(.botanical-home)::after {
     text-decoration: underline;
     text-underline-offset: 3px;
 }
+
+/* Stay & Food: meals note on the Places to eat tab */
+.gv-nearby-meals {
+    margin: 0 0 18px;
+    padding: 14px 18px;
+    border-radius: 14px;
+    background: var(--sage);
+    color: var(--forest-dark) !important;
+    line-height: 1.5;
+}
