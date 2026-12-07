@@ -1058,7 +1058,7 @@ setAnnouncements(res.data);
     };
 
 
-    const sectionTitle = (key) => data[key]?.title || key;
+    const sectionTitle = (key) => data[key]?.title || data.navigation?.[key] || key;
 
 
     const navLabel = key => data.navigation[key];
@@ -1457,21 +1457,15 @@ setAnnouncements(res.data);
                         <section className="botanical-about">
                             <div className={`botanical-inner botanical-about-grid${aboutPhoto ? ' has-photo' : ''}`}>
                                 {aboutPhoto && <img src={aboutPhoto} alt="" loading="lazy" />}
-                                {(() => {
-                                    const aboutParagraphs = [data.home.aboutText, data.home.researchText, data.home.audienceText].flatMap(text => splitParagraphs(text));
-                                    return (
-                                        <div className={`botanical-about-copy${aboutOpen ? ' is-open' : ''}`} id="home-about-copy">
-                                            <h2>{/^about biovinci$/i.test(data.home.aboutTitle?.trim()) ? homeDefaults.aboutTitle : data.home.aboutTitle}</h2>
-                                            {aboutParagraphs.map((line, index) => <p key={index}>{line}</p>)}
-                                            {aboutParagraphs.length > 1 && (
-                                                <button type="button" className="botanical-read-more" aria-controls="home-about-copy" aria-expanded={aboutOpen}
-                                                    onClick={() => setAboutOpen(value => !value)}>
-                                                    {aboutOpen ? 'Read less' : 'Read more'}
-                                                </button>
-                                            )}
-                                        </div>
-                                    );
-                                })()}
+                                {/* Short intro on the home page; the full story of Genvision and BioVinci is on the About page. */}
+                                <div className="botanical-about-copy is-open">
+                                    <h2>{/^about biovinci$/i.test(data.home.aboutTitle?.trim()) ? homeDefaults.aboutTitle : data.home.aboutTitle}</h2>
+                                    {splitParagraphs(data.home.aboutText).slice(0, 1).map((line, index) => <p key={index}>{line}</p>)}
+                                    <a className="botanical-text-link botanical-about-more" href="/about"
+                                        onClick={event => { event.preventDefault(); navigate('about'); }}>
+                                        Read more <ArrowUpRight size={16} aria-hidden="true" />
+                                    </a>
+                                </div>
                             </div>
                         </section>
 
@@ -1550,14 +1544,59 @@ setAnnouncements(res.data);
                     </>
                 )}
 
-                {page === 'about' && (
-                    <section className="page-section">
-                        {pageHeader('about')}
-                        {data.about.img && <Image src={data.about.img} />}
-                        <p className="gv-about-text">{data.about.text}</p>
-                        {data.about.topics && <p>{data.about.topics}</p>}
-                    </section>
-                )}
+                {page === 'about' && (() => {
+                    // About page: Genvision (the annual event) and BioVinci (this year's edition and its theme).
+                    const genvisionText = [data.home.aboutText, data.about.text].flatMap(text => splitParagraphs(text));
+                    const biovinciOwn = [data.home.researchText, data.home.audienceText].flatMap(text => splitParagraphs(text));
+                    const biovinciText = [homeDefaults.aboutText, ...(biovinciOwn.length ? biovinciOwn : [homeDefaults.researchText, homeDefaults.audienceText])];
+                    const aboutImage = siteImage(data.about.img) || siteImage(data.home.aboutImage);
+                    return (
+                        <section className="page-section gv-about-page">
+                            {pageHeader('about')}
+
+                            <div className={`gv-about-block${aboutImage ? ' has-photo' : ''}`}>
+                                <div className="gv-about-copy">
+                                    <span className="botanical-kicker">The event</span>
+                                    <h2>Genvision</h2>
+                                    {genvisionText.map((line, index) => <p key={index}>{line}</p>)}
+                                    {data.about.topics && <p>{data.about.topics}</p>}
+                                </div>
+                                {aboutImage && <img className="gv-about-photo" src={aboutImage} alt="" loading="lazy" />}
+                            </div>
+
+                            <dl className="gv-about-facts">
+                                <div><dt>When</dt><dd>{heroWhen || '9–10 January 2027'}</dd></div>
+                                <div><dt>Where</dt><dd>IIT Bombay, Mumbai</dd></div>
+                                <div><dt>Organised by</dt><dd>Symbiotek Council, Department of Biosciences and Bioengineering</dd></div>
+                            </dl>
+
+                            <div className="gv-about-block gv-about-biovinci">
+                                <div className="gv-about-copy">
+                                    <span className="botanical-kicker">Genvision 2027</span>
+                                    <img className="gv-about-logo" src="/biovinci-logo.svg" alt="BioVinci" width="756" height="244" />
+                                    {biovinciText.map((line, index) => <p key={index}>{line}</p>)}
+                                </div>
+                                <div className="gv-about-theme">
+                                    <span className="botanical-kicker">Theme: Biomimicry</span>
+                                    <ul className="botanical-theme-list">
+                                        {BIOMIMICRY_EXAMPLES.map(([source, idea]) => (
+                                            <li key={source}><b>{source}</b><span>{idea}</span></li>
+                                        ))}
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <div className="gv-about-cta">
+                                <a className="botanical-button" href={participantLoggedIn ? '/participant' : REGISTRATION_URL}>
+                                    {participantLoggedIn ? data.home.joinButton : 'Register now'} <ArrowUpRight size={17} aria-hidden="true" />
+                                </a>
+                                <a className="botanical-text-link" href="/events" onClick={event => { event.preventDefault(); navigate('events'); }}>
+                                    View events <ArrowUpRight size={16} aria-hidden="true" />
+                                </a>
+                            </div>
+                        </section>
+                    );
+                })()}
 
                 {page === 'event' && (
                     <EventPage
