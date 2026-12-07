@@ -79,6 +79,20 @@ const eventSummaryLine = event => {
     return sentence.length > 150 ? `${sentence.slice(0, 147).trimEnd()}…` : sentence;
 };
 
+// Team size and seats shown on event cards.
+const teamSizeLabel = event => {
+    const max = Math.max(1, Number.parseInt(event.maxGroupSize, 10) || 1);
+    const min = Math.min(max, Math.max(1, Number.parseInt(event.minGroupSize, 10) || 1));
+    return max === 1 ? 'Individual' : min === max ? `Team of ${max}` : `${min}–${max} members`;
+};
+const seatsLabel = info => !info ? '' : info.full ? 'Full' : `${info.seatsLeft} seat${info.seatsLeft === 1 ? '' : 's'} left`;
+const BIOMIMICRY_EXAMPLES = [
+    ['Gecko feet', 'Surgical adhesives that hold on wet tissue'],
+    ['Mosquito mouthparts', 'Thinner, less painful microneedles'],
+    ['Lotus leaf', 'Water-repellent coatings that resist germs'],
+    ['Bone and nacre', 'Stronger, lighter implant scaffolds']
+];
+
 const SECTIONS = [
     'home',
     'events',
@@ -750,6 +764,16 @@ setAnnouncements(res.data);
             .then(r => setNearby(r.data))
             .catch(() => setNearby({ failed: true, items: [] }));
     }, [page, nearby]);
+
+    // Seats left per event, loaded for the event cards on the home and events pages.
+    const [eventSeats, setEventSeats] = useState(null);
+    useEffect(() => {
+        if ((page !== 'home' && page !== 'events') || eventSeats) return;
+        api.get('/portal/event-seats')
+            .then(r => setEventSeats(Object.fromEntries((r.data.events || []).map(item => [item.id, item]))))
+            .catch(() => setEventSeats({}));
+    }, [page, eventSeats]);
+    const eventFacts = event => [teamSizeLabel(event), seatsLabel(eventSeats?.[event.portalId || event.name]), event.eligibility?.trim()].filter(Boolean);
     const [eventSlugState, setEventSlugState] = useState(currentEventSlug);
     // Our Team page: one group per team (all event teams together under "Events"), plus a group for the Overall
     // Coordinators. Only one group is shown at a time. In each group, managers come first, then coordinators.
@@ -1355,6 +1379,7 @@ setAnnouncements(res.data);
                             <div className={`botanical-inner botanical-hero-layout${galleryPhotos.length ? ' has-gallery' : ''}`}>
                                 <div className="botanical-hero-copy">
                                     <p className="botanical-kicker">{data.home.presenter}</p>
+                                    <img className="botanical-hero-logo" src="/biovinci-logo.svg" alt="BioVinci" width="756" height="244" />
                                     <h1>{data.home.title} <span>{data.home.year}</span></h1>
                                     <p className="botanical-tagline">{data.home.tagline}</p>
                                     {heroWhen && (
@@ -1414,6 +1439,21 @@ setAnnouncements(res.data);
         </div>
     </section>
 )}
+                        <section className="botanical-theme" aria-labelledby="home-theme-title">
+                            <div className="botanical-inner botanical-theme-grid">
+                                <div>
+                                    <span className="botanical-kicker">Theme</span>
+                                    <h2 id="home-theme-title">Biomimicry</h2>
+                                    <p>Learning from nature to design better medicine. Living things have spent millions of years solving problems that doctors and engineers still face today.</p>
+                                </div>
+                                <ul className="botanical-theme-list">
+                                    {BIOMIMICRY_EXAMPLES.map(([source, idea]) => (
+                                        <li key={source}><b>{source}</b><span>{idea}</span></li>
+                                    ))}
+                                </ul>
+                            </div>
+                        </section>
+
                         <section className="botanical-about">
                             <div className={`botanical-inner botanical-about-grid${aboutPhoto ? ' has-photo' : ''}`}>
                                 {aboutPhoto && <img src={aboutPhoto} alt="" loading="lazy" />}
@@ -1453,11 +1493,9 @@ setAnnouncements(res.data);
                                                     {event.name} <ArrowUpRight size={17} aria-hidden="true" />
                                                 </button></h3>
                                                 {eventSummaryLine(event) && <p className="botanical-event-summary">{eventSummaryLine(event)}</p>}
-                                                {event.eligibility?.trim() && (
-                                                    <ul className="botanical-event-facts">
-                                                        <li>{event.eligibility.trim()}</li>
-                                                    </ul>
-                                                )}
+                                                <ul className="botanical-event-facts">
+                                                    {eventFacts(event).map(fact => <li key={fact}>{fact}</li>)}
+                                                </ul>
                                             </div>
                                         </article>
                                     ))}
@@ -1568,6 +1606,10 @@ setAnnouncements(res.data);
                                             <h3>{e.name}</h3>
 
                                             <p>{e.desc}</p>
+
+                                            <ul className="botanical-event-facts">
+                                                {eventFacts(e).map(fact => <li key={fact}>{fact}</li>)}
+                                            </ul>
 
                                             <span className="card-open-hint">
                                                 {data.navigation.eventDetails} ↗
