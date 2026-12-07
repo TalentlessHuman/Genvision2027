@@ -332,6 +332,13 @@ const initial = {
         scoresLabel: 'Shared scores'
     },
 
+    // Sponsors: shown on the home page. Add each sponsor's name, logo, level (e.g. Title sponsor) and website link.
+    sponsors: {
+        title: 'Our Sponsors',
+        sub: 'Partners who make Genvision 2027 possible',
+        items: []
+    },
+
     testimonials: {
         title: 'Feedback',
         sub: 'What participants said about Genvision 2026',
@@ -537,6 +544,7 @@ const contentItemTemplates = {
     'gallery.items': { img: '', caption: '' },
     'faq.items': { q: '', a: '' },
     'testimonials.items': { quote: '', name: '', institute: '', event: '' },
+    'sponsors.items': { name: '', tier: '', logo: '', url: '' },
     'home.dates': { label: '', day: '', month: '', year: '', description: '' }
 };
 
@@ -1528,6 +1536,41 @@ setAnnouncements(res.data);
                                 </div>
                             </section>
                         )}
+
+                        {(() => {
+                            // Sponsors: logo tiles (or names if no logo yet); until any are added, a short note.
+                            const sponsors = (data.sponsors?.items || []).filter(item => item.name?.trim() || siteImage(item.logo));
+                            return (
+                                <section className="botanical-sponsors" aria-labelledby="home-sponsors-title">
+                                    <div className="botanical-inner">
+                                        <h2 id="home-sponsors-title">{data.sponsors?.title || 'Our Sponsors'}</h2>
+                                        {data.sponsors?.sub && <p className="botanical-sponsors-sub">{data.sponsors.sub}</p>}
+                                        {sponsors.length ? (
+                                            <ul className="botanical-sponsor-grid">
+                                                {sponsors.map((item, index) => {
+                                                    const logo = siteImage(item.logo);
+                                                    const body = <>
+                                                        <span className="botanical-sponsor-logo">
+                                                            {logo ? <img src={logo} alt={item.name || 'Sponsor'} loading="lazy" /> : <b>{item.name}</b>}
+                                                        </span>
+                                                        {item.tier?.trim() && <small>{item.tier.trim()}</small>}
+                                                    </>;
+                                                    return (
+                                                        <li key={`${item.name}-${index}`}>
+                                                            {/^https?:\/\//.test(item.url || '')
+                                                                ? <a href={item.url} target="_blank" rel="noopener noreferrer">{body}</a>
+                                                                : <div>{body}</div>}
+                                                        </li>
+                                                    );
+                                                })}
+                                            </ul>
+                                        ) : (
+                                            <p className="botanical-sponsors-soon">Our sponsors for Genvision 2027 will be announced soon.</p>
+                                        )}
+                                    </div>
+                                </section>
+                            );
+                        })()}
                     </>
                 )}
 
@@ -4053,6 +4096,12 @@ function AdminEditor({
         ],
 
         [
+            'sponsors',
+            'Sponsors',
+            'Sponsor names, logos and links on the home page'
+        ],
+
+        [
             'faq',
             'FAQs',
             'Frequently asked questions'
@@ -4095,7 +4144,7 @@ function AdminEditor({
 
             const p = [...path, key];
 
-            const label = ({ img: 'Image', img2: 'Extra image 1', img3: 'Extra image 2', img4: 'Extra image 3', desc: 'Summary (tagline)', details: 'Description', videoUrl: 'Video', documentUrl: 'Brochure (PDF)', minGroupSize: 'Min group size', maxGroupSize: 'Max group size', sub: 'Subtitle', q: 'Question', a: 'Answer', items: 'Items' })[key] || key
+            const label = ({ img: 'Image', tier: 'Level (e.g. Title sponsor)', url: 'Website link', img2: 'Extra image 1', img3: 'Extra image 2', img4: 'Extra image 3', desc: 'Summary (tagline)', details: 'Description', videoUrl: 'Video', documentUrl: 'Brochure (PDF)', minGroupSize: 'Min group size', maxGroupSize: 'Max group size', sub: 'Subtitle', q: 'Question', a: 'Answer', items: 'Items' })[key] || key
                 .replace(/([A-Z])/g, ' $1')
                 .replace(/^./, s => s.toUpperCase());
 
@@ -4176,7 +4225,7 @@ function AdminEditor({
 
                             }}
                         >
-                            Add {({ 'events.items': 'event', 'team.items': 'team member', 'speakers.items': 'speaker', 'gallery.items': 'photo', 'faq.items': 'question' })[p.join('.')] || label.replace(/s$/, '').toLowerCase()}
+                            Add {({ 'events.items': 'event', 'team.items': 'team member', 'speakers.items': 'speaker', 'gallery.items': 'photo', 'faq.items': 'question', 'sponsors.items': 'sponsor' })[p.join('.')] || label.replace(/s$/, '').toLowerCase()}
                         </button>
 
                         <div className="editor-array-list">
