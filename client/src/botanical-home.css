@@ -1777,3 +1777,74 @@ body:has(.botanical-home)::after {
     text-underline-offset: 3px;
     cursor: pointer;
 }
+
+/* Home hero: BioVinci logo above the title */
+.botanical-hero-logo {
+    display: block;
+    width: clamp(160px, 19vw, 250px);
+    height: auto;
+    margin: 16px 0 -2px;
+}
+
+/* Home: Biomimicry theme section */
+.botanical-theme {
+    padding-block: clamp(44px, 6vw, 84px);
+    background: var(--sage);
+    color: var(--ink);
+}
+
+.botanical-theme-grid {
+    display: grid;
+    grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+    align-items: center;
+    gap: clamp(24px, 5vw, 72px);
+}
+
+.botanical-home .botanical-theme h2 {
+    margin: 10px 0 16px;
+}
+
+.botanical-theme p {
+    max-width: 46ch;
+    margin: 0;
+    color: inherit;
+    font-size: clamp(1rem, 1.4vw, 1.12rem);
+    line-height: 1.6;
+}
+
+.botanical-theme-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.botanical-theme-list li {
+    display: grid;
+    gap: 4px;
+    padding: 16px 18px;
+    border-radius: 16px;
+    background: var(--cream);
+}
+
+.botanical-theme-list b {
+    font-family: var(--serif);
+    font-size: 1.2rem;
+    font-weight: 400;
+}
+
+.botanical-theme-list span {
+    font-size: .92rem;
+    line-height: 1.45;
+    opacity: .85;
+}
+
+@media (max-width: 760px) {
+    .botanical-theme-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 420px) {
+    .botanical-theme-list { grid-template-columns: 1fr; }
+}
