@@ -219,6 +219,24 @@ async function siteEvents(portalConfig, doc) {
 const publicUser=r=>({registrationId:r.registrationId,name:r.name,email:r.email,phone:r.phone,whatsapp:r.whatsapp,gender:r.gender,institute:r.institute,collegeCategory:r.collegeCategory,degree:r.degree,branch:r.branch,paymentStatus:r.paymentStatus,paymentMethod:r.paymentMethod,amount:r.amount,paidAt:r.paidAt,receiptNumber:r.receiptNumber,accommodationRequested:r.accommodationRequested,accommodationStatus:r.accommodationStatus,accommodationLocation:r.accommodationLocation,accommodationCancelReason:r.accommodationStatus==='cancelled'?(r.accommodationCancelReason||''):'',paymentDetailsComplete:Boolean(r.collegeIdMime),events:r.events||[],eventTeams:r.eventTeams||[],createdAt:r.createdAt});
 const registrationsPausedText = c => String(c?.registrationsPausedMessage || '').trim() || 'Registrations are closed right now. Please check back later.';
 const paymentsPausedText = c => String(c?.paymentsPausedMessage || '').trim() || 'Payments are paused right now. Please check back later.';
+// Seats left per event for the public event cards (only events with a seat limit). Cached for 30 seconds.
+let eventSeatsCache = { at: 0, data: null };
+router.get('/event-seats', async (_req, res, next) => {
+  try {
+    if (!eventSeatsCache.data || Date.now() - eventSeatsCache.at > 30000) {
+      const events = (await siteEvents(await config())).filter(event => event.active && event.seats);
+      const data = await Promise.all(events.map(async event => {
+        const left = Math.max(0, event.seats - await eventSeatsTaken(event.id));
+        return { id: event.id, seatsLeft: left, full: left === 0 };
+      }));
+      eventSeatsCache = { at: Date.now(), data };
+    }
+    res.set('Cache-Control', 'public, max-age=30');
+    res.json({ events: eventSeatsCache.data });
+  } catch (error) {
+    next(error);
+  }
+});
 router.get('/config',async(_req,res)=>{const c=await config();const events=await siteEvents(c);const counters=await CapacityCounter.find({}).lean();const count=k=>counters.find(x=>x.key===k);res.json({...feeDetails(),overallAccommodationCap:c.overallAccommodationCap,overallRemaining:Math.max(0,(count('overall')?.cap??c.overallAccommodationCap)-(count('overall')?.reserved||0)),colleges:c.colleges.filter(x=>x.active).map(x=>({name:x.name,key:x.key,cap:x.cap,remaining:Math.max(0,(count(`college:${x.key}`)?.cap??x.cap)-(count(`college:${x.key}`)?.reserved||0))})),otherCap:c.otherCap,otherRemaining:Math.max(0,(count('other')?.cap??c.otherCap)-(count('other')?.reserved||0)),accommodationFull:{male:await accommodationFullFor('male'),female:await accommodationFullFor('female')},registrationsPaused:!!c.registrationsPaused,registrationsPausedMessage:c.registrationsPaused?registrationsPausedText(c):'',paymentsPaused:!!c.paymentsPaused,paymentsPausedMessage:c.paymentsPaused?paymentsPausedText(c):'',formFields:c.formFields,events:await Promise.all(events.filter(x=>x.active).map(async x=>({...x,full:!!x.seats&&await eventSeatsTaken(x.id)>=x.seats}))),eventNames:Object.fromEntries(events.map(event=>[event.id,event.name]))});});
 router.post('/documents/:kind',requireParticipant,upload.single('file'),async(req,res)=>{if(!['collegeId','governmentId'].includes(req.params.kind))return res.status(400).json({message:'Invalid document type.'});if(!req.file)return res.status(400).json({message:'Upload a PDF or image up to 1 MB.'});try{const doc=await uploadPrivateDocument(req.file);res.status(201).json({document:{publicId:doc.publicId,cloud:doc.cloud,format:doc.format}});}catch(e){res.status(503).json({message:e.message})}});
 // Participant sign-up now lives on the separate registration site, which calls
