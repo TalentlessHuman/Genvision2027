@@ -15,7 +15,7 @@ import TeamEnrollment from '../models/TeamEnrollment.js';
 import CapacityCounter from '../models/CapacityCounter.js';
 import requireAdmin from '../middleware/auth.js';
 import requireParticipant from '../middleware/participant.js';
-import {sendMail,uploadMedia,uploadPrivateDocument,readPrivateDocument} from '../services.js';
+import {sendMail,uploadMedia,uploadPrivateDocument,readPrivateDocument,deletePrivateDocument} from '../services.js';
 const router=Router();
 // Registration fee: ₹500 + ₹10 platform charges = ₹510, charged through Razorpay.
 const REGISTRATION_BASE_FEE = 500;
@@ -449,6 +449,19 @@ const collegeIdUpload = multer({
   limits: { fileSize: maxCollegeIdBytes + 1, files: 1, fields: 2, fieldSize: 8 }
 }).single('collegeId');
 
+// Checks the file's first bytes so only real PDF, JPG, PNG or WebP files up to 2 MB are accepted.
+function validCollegeId(file) {
+  const bytes = file?.buffer;
+  const mime = file?.mimetype;
+  const signature = bytes?.subarray(0, 12);
+  return Boolean(signature && bytes.length <= maxCollegeIdBytes && (
+    (mime === 'application/pdf' && signature.subarray(0, 5).toString() === '%PDF-') ||
+    (mime === 'image/jpeg' && signature.subarray(0, 3).toString('hex') === 'ffd8ff') ||
+    (mime === 'image/png' && signature.subarray(0, 8).toString('hex') === '89504e470d0a1a0a') ||
+    (mime === 'image/webp' && signature.toString('ascii', 0, 4) === 'RIFF' && signature.toString('ascii', 8, 12) === 'WEBP')
+  ));
+}
+
 router.post('/payment/details', requireParticipant, (req, res, next) => {
   collegeIdUpload(req, res, error => {
     if (error) return res.status(400).json({ message: 'Upload one PDF, JPG, PNG or WebP file up to 2 MB.' });
@@ -464,16 +477,8 @@ router.post('/payment/details', requireParticipant, (req, res, next) => {
       const applicant = await Registration.findOne({ _id: req.participantId, ...activeAccounts }).select('degree gender');
       if (isSchoolStudent(applicant)) return res.status(400).json({ message: schoolAccommodationMessage });
     }
-    const bytes = req.file?.buffer;
     const mime = req.file?.mimetype;
-    const signature = bytes?.subarray(0, 12);
-    const valid = signature && bytes.length <= maxCollegeIdBytes && (
-      (mime === 'application/pdf' && signature.subarray(0, 5).toString() === '%PDF-') ||
-      (mime === 'image/jpeg' && signature.subarray(0, 3).toString('hex') === 'ffd8ff') ||
-      (mime === 'image/png' && signature.subarray(0, 8).toString('hex') === '89504e470d0a1a0a') ||
-      (mime === 'image/webp' && signature.toString('ascii', 0, 4) === 'RIFF' && signature.toString('ascii', 8, 12) === 'WEBP')
-    );
-    if (!valid) return res.status(400).json({ message: 'Upload your College ID Card as a PDF, JPG, PNG or WebP up to 2 MB.' });
+    if (!validCollegeId(req.file)) return res.status(400).json({ message: 'Upload your College ID Card as a PDF, JPG, PNG or WebP up to 2 MB.' });
     const eligible = { _id: req.participantId, ...activeAccounts, paymentStatus: { $ne: 'paid' }, collegeIdMime: { $exists: false } };
     if (!await Registration.exists(eligible)) return res.status(409).json({ message: 'Payment details have already been saved.' });
     let document;
@@ -507,6 +512,78 @@ router.post('/payment/details', requireParticipant, (req, res, next) => {
     }
     if (!user) return res.status(409).json({ message: 'Payment details have already been saved. Refresh to continue.' });
     res.json({ user: publicUser(user) });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Once the payment details are saved (before or after paying), students can change their accommodation answer and
+// replace their College ID Card. A paid student asking for a room gets Pending if a place is free, otherwise
+// Waitlisted. Allotted or cancelled requests can be changed only by the organisers.
+router.post('/me/details', requireParticipant, (req, res, next) => {
+  collegeIdUpload(req, res, error => {
+    if (error) return res.status(400).json({ message: 'Upload one PDF, JPG, PNG or WebP file up to 2 MB.' });
+    next();
+  });
+}, async (req, res, next) => {
+  try {
+    const answer = req.body?.accommodationRequested;
+    if (answer !== undefined && !['yes', 'no'].includes(answer)) return res.status(400).json({ message: 'Select Yes or No for accommodation.' });
+    if (answer === undefined && !req.file) return res.status(400).json({ message: 'Change your accommodation answer or choose a new ID card file.' });
+    if (req.file && !validCollegeId(req.file)) return res.status(400).json({ message: 'Upload your College ID Card as a PDF, JPG, PNG or WebP up to 2 MB.' });
+    const user = await Registration.findOne({ _id: req.participantId, ...activeAccounts });
+    if (!user) return res.status(404).json({ message: 'Account not found.' });
+    // Students marked paid without an ID card on file (for example cash payments) can add one here.
+    if (!user.collegeIdMime && user.paymentStatus !== 'paid') return res.status(409).json({ message: 'Save your accommodation answer and ID card first.' });
+    if (!user.collegeIdMime && !req.file) return res.status(400).json({ message: 'Upload your College ID Card to continue.' });
+    const wants = answer === undefined ? !!user.accommodationRequested : answer === 'yes';
+    const changing = wants !== !!user.accommodationRequested;
+    if (changing && ['allotted', 'cancelled'].includes(user.accommodationStatus)) {
+      return res.status(409).json({ message: 'Your accommodation has already been decided. Contact the organisers to change it.' });
+    }
+    if (changing && wants && isSchoolStudent(user)) return res.status(400).json({ message: schoolAccommodationMessage });
+    let document;
+    if (req.file) {
+      try {
+        document = await uploadPrivateDocument(req.file);
+      } catch {
+        return res.status(503).json({ message: 'College ID storage is unavailable. Try again shortly.' });
+      }
+    }
+    const oldDoc = document && user.collegeIdDoc?.publicId ? { publicId: user.collegeIdDoc.publicId, cloud: user.collegeIdDoc.cloud } : null;
+    const heldPlace = user.paymentStatus === 'paid' && user.accommodationStatus === 'pending';
+    if (changing && wants) {
+      let status = 'awaiting_payment';
+      if (user.paymentStatus === 'paid') {
+        const key = genderCapacityKey(user);
+        const counter = key && await CapacityCounter.findOne({ key }).lean();
+        status = counter && await paidHeldFor(key, user._id) >= (counter.cap || 0) ? 'waitlisted' : 'pending';
+      }
+      user.accommodationRequested = true;
+      user.accommodationStatus = status;
+    } else if (changing) {
+      if (user.accommodationCapacityReserved) {
+        await releaseAccommodation(user);
+        user.accommodationCapacityReserved = false;
+        user.accommodationCapacityKeys = undefined;
+      }
+      user.accommodationRequested = false;
+      user.accommodationStatus = 'not_requested';
+      user.accommodationLocation = '';
+      user.accommodationCancelReason = undefined;
+    }
+    if (document) {
+      user.collegeIdDoc = { publicId: document.publicId, cloud: document.cloud, format: document.format };
+      user.collegeIdMime = req.file.mimetype;
+      user.collegeIdFile = undefined;
+    }
+    await user.save();
+    if (changing && !wants && heldPlace) await promoteWaitlisted();
+    if (oldDoc) deletePrivateDocument(oldDoc).catch(error => console.error('Could not delete the old ID card:', error.message));
+    const parts = [];
+    if (changing) parts.push(wants ? (user.accommodationStatus === 'waitlisted' ? 'Accommodation requested. Rooms are currently full, so you are on the waitlist.' : 'Accommodation requested.') : 'Accommodation request withdrawn.');
+    if (document) parts.push('ID card updated.');
+    res.json({ message: parts.join(' ') || 'No changes made.', user: publicUser(user) });
   } catch (error) {
     next(error);
   }
