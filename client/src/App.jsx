@@ -44,6 +44,7 @@ const REGISTRATION_URL =
     import.meta.env.VITE_REGISTRATION_URL ||
     'https://genvision-registration.onrender.com/';
 import AnnouncementAdmin from './AnnouncementAdmin';
+import NearbyEditor from './NearbyEditor';
 import Countdown from "./Countdown";
 
 // Home page helpers (dates line, About paragraphs, event card facts).
@@ -153,6 +154,11 @@ const starterEventDescriptions = new Map([
 
 const homeDefaults = {
     presenter: 'Symbiotek Presents',
+    heroLogo: '/biovinci-logo.svg',
+    location: 'IIT Bombay, Mumbai',
+    aboutLink: 'Read more',
+    eventsLink: 'View all events',
+    feedbackLink: 'View all feedback',
     title: 'Genvision',
     year: '2027',
     institute: 'BSBE, IIT BOMBAY',
@@ -188,7 +194,22 @@ const initial = {
         eventDetails: 'View event details', profile: 'View profile', galleryDetails: 'View photo',
         dayMode: 'Switch to day mode', nightMode: 'Switch to night mode'
     },
-    about: { title: 'About', sub: 'Theme: Biomimicry', text: homeDefaults.aboutText, topics: '', img: '' },
+    about: {
+        title: 'About', sub: 'Theme: Biomimicry', text: homeDefaults.aboutText, topics: '', img: '',
+        eventKicker: 'The event',
+        eventTitle: 'Genvision',
+        facts: [
+            { label: 'When', value: '' },
+            { label: 'Where', value: 'IIT Bombay, Mumbai' },
+            { label: 'Organised by', value: 'Symbiotek Council, Department of Biosciences and Bioengineering' }
+        ],
+        biovinciKicker: 'Genvision 2027',
+        biovinciLogo: '/biovinci-logo.svg',
+        biovinciText: [homeDefaults.aboutText, homeDefaults.researchText, homeDefaults.audienceText].join('\n\n'),
+        themeLabel: 'Theme: BioVinci',
+        themeItems: BIOMIMICRY_EXAMPLES.map(([title, text]) => ({ title, text })),
+        eventsButton: 'View events'
+    },
     contact: { title: 'Contact', sub: 'Reach the Genvision team', email: '', phone: '', address: '', link1Label: '', link1: '', link2Label: '', link2: '' },
     brand: {
         name: 'Genvision 2027',
@@ -214,6 +235,7 @@ const initial = {
     schedule: {
         title: 'Schedule',
         sub: 'Explore the Genvision 2027 programme',
+        emptyText: 'The schedule will be announced soon. Stay tuned!',
 
         days: [
             {
@@ -263,6 +285,7 @@ const initial = {
     team: {
         title: 'Our Team',
         sub: 'The people behind Genvision 2027',
+        emptyText: 'Our coordinators will be announced soon. Stay tuned!',
 
         items: [
             {
@@ -295,6 +318,7 @@ const initial = {
     speakers: {
         title: 'Speakers',
         sub: 'Experts from academia, industry, healthcare and research',
+        emptyText: 'Speakers will be announced soon. Stay tuned!',
 
         items: [
             {
@@ -309,6 +333,7 @@ const initial = {
     gallery: {
         title: 'Gallery',
         sub: 'Moments from past editions',
+        emptyText: 'Photos will be announced soon. Stay tuned!',
 
         items: [
             { img: '', caption: 'Photo 1' },
@@ -336,6 +361,7 @@ const initial = {
     sponsors: {
         title: 'Our Sponsors',
         sub: 'Partners who make Genvision 2027 possible',
+        soonText: 'Our sponsors for Genvision 2027 will be announced soon.',
         items: []
     },
 
@@ -545,6 +571,8 @@ const contentItemTemplates = {
     'faq.items': { q: '', a: '' },
     'testimonials.items': { quote: '', name: '', institute: '', event: '' },
     'sponsors.items': { name: '', tier: '', logo: '', url: '' },
+    'about.facts': { label: '', value: '' },
+    'about.themeItems': { title: '', text: '' },
     'home.dates': { label: '', day: '', month: '', year: '', description: '' }
 };
 
@@ -1114,7 +1142,7 @@ setAnnouncements(res.data);
                     <>
                         <nav className="admin-toolbar" aria-label="Admin sections">
                             {[
-                                ['content', 'Website'],
+                                ['content', 'Website content'],
                                 ['portal', 'Participants'],
                                 ['announcements', 'Announcements']
                             ].map(([key, label]) => (
@@ -1124,19 +1152,18 @@ setAnnouncements(res.data);
                                 </button>
                             ))}
                         </nav>
-                        {adminTab === 'content' && (
-                            <div className="admin-crawler-setting">
-                                <label>
-                                    <input type="checkbox" checked={crawlerEnabled === true}
-                                        disabled={crawlerEnabled === null || savingCrawler}
-                                        onChange={event => updateCrawler(event.target.checked)} />
-                                    Jellyfish cursor
-                                </label>
-                                <p>Applies site-wide on mouse and trackpad devices when reduced motion is off. Changes save immediately.</p>
-                            </div>
-                        )}
                         {adminTab === 'content' && (contentReady ? (
-                            <AdminEditor data={data} setData={setData} onSave={saveContent} onMessage={setMessage} />
+                            <AdminEditor data={data} setData={setData} onSave={saveContent} onMessage={setMessage} siteEffects={(
+                                <div className="admin-crawler-setting">
+                                    <label>
+                                        <input type="checkbox" checked={crawlerEnabled === true}
+                                            disabled={crawlerEnabled === null || savingCrawler}
+                                            onChange={event => updateCrawler(event.target.checked)} />
+                                        Jellyfish cursor
+                                    </label>
+                                    <p>Applies site-wide on mouse and trackpad devices when reduced motion is off. Changes save immediately.</p>
+                                </div>
+                            )} />
                         ) : <p>{loading ? 'Loading website content…' : 'Could not load website content. Reload before editing.'}</p>)}
                         {adminTab === 'portal' && <PortalAdmin />}
                         {adminTab === 'announcements' && <AnnouncementAdmin />}
@@ -1389,13 +1416,13 @@ setAnnouncements(res.data);
                             <div className={`botanical-inner botanical-hero-layout${galleryPhotos.length ? ' has-gallery' : ''}`}>
                                 <div className="botanical-hero-copy">
                                     <p className="botanical-kicker">{data.home.presenter}</p>
-                                    <img className="botanical-hero-logo" src="/biovinci-logo.svg" alt="BioVinci" width="756" height="244" />
+                                    {data.home.heroLogo && <img className="botanical-hero-logo" src={data.home.heroLogo} alt="BioVinci" width="756" height="244" />}
                                     <h1>{data.home.title} <span>{data.home.year}</span></h1>
                                     <p className="botanical-tagline">{data.home.tagline}</p>
                                     {heroWhen && (
                                         <p className="botanical-when">
                                             <span><CalendarDays size={17} aria-hidden="true" /> {heroWhen}</span>
-                                            <span><MapPin size={17} aria-hidden="true" /> IIT Bombay, Mumbai</span>
+                                            {data.home.location && <span><MapPin size={17} aria-hidden="true" /> {data.home.location}</span>}
                                         </p>
                                     )}
                                     <div className="botanical-hero-actions">
@@ -1458,7 +1485,7 @@ setAnnouncements(res.data);
                                     {splitParagraphs(data.home.aboutText).slice(0, 1).map((line, index) => <p key={index}>{line}</p>)}
                                     <a className="botanical-text-link botanical-about-more" href="/about"
                                         onClick={event => { event.preventDefault(); navigate('about'); }}>
-                                        Read more <ArrowUpRight size={16} aria-hidden="true" />
+                                        {data.home.aboutLink || 'Read more'} <ArrowUpRight size={16} aria-hidden="true" />
                                     </a>
                                 </div>
                             </div>
@@ -1469,7 +1496,7 @@ setAnnouncements(res.data);
                                 <div className="botanical-section-heading">
                                     <h2>{data.home.featuredTitle}</h2>
                                     <a className="botanical-text-link" href="/events">
-                                        View all events <ArrowUpRight size={16} aria-hidden="true" />
+                                        {data.home.eventsLink || 'View all events'} <ArrowUpRight size={16} aria-hidden="true" />
                                     </a>
                                 </div>
                                 <div className="botanical-event-grid">
@@ -1519,7 +1546,7 @@ setAnnouncements(res.data);
                                     <div className="botanical-section-heading">
                                         <h2>{data.testimonials.title}</h2>
                                         <a className="botanical-text-link" href={ROUTES.testimonials} onClick={event => { event.preventDefault(); navigate('testimonials'); }}>
-                                            View all feedback <ArrowUpRight size={16} aria-hidden="true" />
+                                            {data.home.feedbackLink || 'View all feedback'} <ArrowUpRight size={16} aria-hidden="true" />
                                         </a>
                                     </div>
                                     <div className="botanical-testimonial-list">
@@ -1565,7 +1592,7 @@ setAnnouncements(res.data);
                                                 })}
                                             </ul>
                                         ) : (
-                                            <p className="botanical-sponsors-soon">Our sponsors for Genvision 2027 will be announced soon.</p>
+                                            <p className="botanical-sponsors-soon">{data.sponsors?.soonText || 'Our sponsors for Genvision 2027 will be announced soon.'}</p>
                                         )}
                                     </div>
                                 </section>
@@ -1577,8 +1604,10 @@ setAnnouncements(res.data);
                 {page === 'about' && (() => {
                     // About page: Genvision (the annual event) and BioVinci (this year's edition and its theme).
                     const genvisionText = [data.home.aboutText, data.about.text].flatMap(text => splitParagraphs(text));
-                    const biovinciOwn = [data.home.researchText, data.home.audienceText].flatMap(text => splitParagraphs(text));
-                    const biovinciText = [homeDefaults.aboutText, ...(biovinciOwn.length ? biovinciOwn : [homeDefaults.researchText, homeDefaults.audienceText])];
+                    const biovinciText = splitParagraphs(data.about.biovinciText);
+                    // "When" with no value uses the event dates from the Home page.
+                    const facts = (data.about.facts || []).map(fact => ({ label: fact.label?.trim(), value: fact.value?.trim() || (/^when$/i.test(fact.label?.trim() || '') ? heroWhen : '') })).filter(fact => fact.label && fact.value);
+                    const themeItems = (data.about.themeItems || []).filter(item => item.title?.trim());
                     const aboutImage = siteImage(data.about.img) || siteImage(data.home.aboutImage);
                     return (
                         <section className="page-section gv-about-page">
@@ -1586,8 +1615,8 @@ setAnnouncements(res.data);
 
                             <div className={`gv-about-block${aboutImage ? ' has-photo' : ''}${aboutMore.genvision ? ' is-open' : ''}`}>
                                 <div className="gv-about-copy">
-                                    <span className="botanical-kicker">The event</span>
-                                    <h2>Genvision</h2>
+                                    {data.about.eventKicker && <span className="botanical-kicker">{data.about.eventKicker}</span>}
+                                    {data.about.eventTitle && <h2>{data.about.eventTitle}</h2>}
                                     {genvisionText.map((line, index) => <p key={index}>{line}</p>)}
                                     {data.about.topics && <p>{data.about.topics}</p>}
                                     {genvisionText.length > 1 && (
@@ -1600,26 +1629,28 @@ setAnnouncements(res.data);
                                 {aboutImage && <img className="gv-about-photo" src={aboutImage} alt="" loading="lazy" />}
                             </div>
 
-                            <dl className="gv-about-facts">
-                                <div><dt>When</dt><dd>{heroWhen || '9–10 January 2027'}</dd></div>
-                                <div><dt>Where</dt><dd>IIT Bombay, Mumbai</dd></div>
-                                <div><dt>Organised by</dt><dd>Symbiotek Council, Department of Biosciences and Bioengineering</dd></div>
-                            </dl>
+                            {facts.length > 0 && (
+                                <dl className="gv-about-facts">
+                                    {facts.map(fact => <div key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}
+                                </dl>
+                            )}
 
                             <div className={`gv-about-block gv-about-biovinci${aboutMore.biovinci ? ' is-open' : ''}`}>
                                 <div className="gv-about-copy">
-                                    <span className="botanical-kicker">Genvision 2027</span>
-                                    <img className="gv-about-logo" src="/biovinci-logo.svg" alt="BioVinci" width="756" height="244" />
+                                    {data.about.biovinciKicker && <span className="botanical-kicker">{data.about.biovinciKicker}</span>}
+                                    {data.about.biovinciLogo && <img className="gv-about-logo" src={data.about.biovinciLogo} alt="BioVinci" width="756" height="244" />}
                                     {biovinciText.map((line, index) => <p key={index}>{line}</p>)}
                                 </div>
-                                <div className="gv-about-theme">
-                                    <span className="botanical-kicker">Theme: BioVinci</span>
-                                    <ul className="botanical-theme-list">
-                                        {BIOMIMICRY_EXAMPLES.map(([source, idea]) => (
-                                            <li key={source}><b>{source}</b><span>{idea}</span></li>
-                                        ))}
-                                    </ul>
-                                </div>
+                                {themeItems.length > 0 && (
+                                    <div className="gv-about-theme">
+                                        {data.about.themeLabel && <span className="botanical-kicker">{data.about.themeLabel}</span>}
+                                        <ul className="botanical-theme-list">
+                                            {themeItems.map(item => (
+                                                <li key={item.title}><b>{item.title}</b>{item.text && <span>{item.text}</span>}</li>
+                                            ))}
+                                        </ul>
+                                    </div>
+                                )}
                                 <button type="button" className="gv-about-toggle" aria-expanded={!!aboutMore.biovinci}
                                     onClick={() => setAboutMore(open => ({ ...open, biovinci: !open.biovinci }))}>
                                     {aboutMore.biovinci ? 'Read less' : 'Read more'}
@@ -1628,10 +1659,10 @@ setAnnouncements(res.data);
 
                             <div className="gv-about-cta">
                                 <a className="botanical-button" href={participantLoggedIn ? '/participant' : REGISTRATION_URL}>
-                                    {participantLoggedIn ? data.home.joinButton : 'Register now'} <ArrowUpRight size={17} aria-hidden="true" />
+                                    {participantLoggedIn ? data.home.joinButton : (data.navigation.register || 'Register now')} <ArrowUpRight size={17} aria-hidden="true" />
                                 </a>
                                 <a className="botanical-text-link" href="/events" onClick={event => { event.preventDefault(); navigate('events'); }}>
-                                    View events <ArrowUpRight size={16} aria-hidden="true" />
+                                    {data.about.eventsButton || 'View events'} <ArrowUpRight size={16} aria-hidden="true" />
                                 </a>
                             </div>
                         </section>
@@ -1713,7 +1744,7 @@ setAnnouncements(res.data);
 
                         {pageHeader('schedule')}
 
-                        {!(data.schedule.days || []).length && <p className="gv-coming-soon">The schedule will be announced soon. Stay tuned!</p>}
+                        {!(data.schedule.days || []).length && <p className="gv-coming-soon">{data.schedule.emptyText || 'The schedule will be announced soon. Stay tuned!'}</p>}
                         <div className="gv-schedule-board">
 
                             {(data.schedule.days || []).map((day, di) => (
@@ -1831,7 +1862,7 @@ setAnnouncements(res.data);
 
                         {pageHeader('team')}
 
-                        {!(data.team.items || []).length && <p className="gv-coming-soon">Our coordinators will be announced soon. Stay tuned!</p>}
+                        {!(data.team.items || []).length && <p className="gv-coming-soon">{data.team.emptyText || 'Our coordinators will be announced soon. Stay tuned!'}</p>}
                         {teamGroups.length > 1 && (
                             <div className="tabs gv-team-tabs" role="tablist" aria-label="Teams">
                                 {teamGroups.map(group => (
@@ -1888,7 +1919,7 @@ setAnnouncements(res.data);
 
                         {pageHeader('speakers')}
 
-                        {!(data.speakers.items || []).length && <p className="gv-coming-soon">Speakers will be announced soon. Stay tuned!</p>}
+                        {!(data.speakers.items || []).length && <p className="gv-coming-soon">{data.speakers.emptyText || 'Speakers will be announced soon. Stay tuned!'}</p>}
                         <div className="grid people-grid">
 
                             {(data.speakers.items || []).map((e, i) => (
@@ -1946,7 +1977,7 @@ setAnnouncements(res.data);
 
                         {pageHeader('gallery')}
 
-                        {!(data.gallery.items || []).length && <p className="gv-coming-soon">Photos will be announced soon. Stay tuned!</p>}
+                        {!(data.gallery.items || []).length && <p className="gv-coming-soon">{data.gallery.emptyText || 'Photos will be announced soon. Stay tuned!'}</p>}
                         <div className="gallery">
 
                             {(data.gallery.items || []).map((e, i) => (
@@ -2068,7 +2099,13 @@ setAnnouncements(res.data);
                                     ))}
                                 </div>
                                 {nearbyTab === 'food' && (
-                                    <p className="gv-nearby-meals"><strong>Paid participants get breakfast, lunch and high tea on both event days.</strong> The places below are for dinner and anything extra.</p>
+                                    (() => {
+                                        // The meals note's first sentence is shown in bold.
+                                        const note = String(nearby.mealsNote ?? 'Paid participants get breakfast, lunch and high tea on both event days. The places below are for dinner and anything extra.').trim();
+                                        if (!note) return null;
+                                        const [, first = note, rest = ''] = note.match(/^(.+?[.!?])\s+([\s\S]*)$/) || [];
+                                        return <p className="gv-nearby-meals"><strong>{first}</strong>{rest && ` ${rest}`}</p>;
+                                    })()
                                 )}
                                 <div className="gv-nearby-list" role="tabpanel">
                                     {(nearby.items || []).filter(item => item.kind === nearbyTab).map((item, index) => (
@@ -4018,11 +4055,48 @@ function ReflexGame({ onScore }) {
 }
 
 
+// Admin: how the content sections are grouped in the side list.
+const ADMIN_GROUPS = [
+    ['Home page', ['home', 'sponsors', 'testimonials']],
+    ['Pages', ['about', 'events', 'schedule', 'team', 'speakers', 'gallery', 'game', 'nearby', 'faq', 'contact']],
+    ['Site-wide', ['brand', 'navigation', 'footer', 'effects']]
+];
+// Old fields the website no longer shows; hidden in the admin so they don't confuse anyone (saved values are kept).
+const ADMIN_HIDDEN = {
+    home: ['institute', 'theme', 'themeImage', 'hero', 'intro', 'aboutTheme', 'researchText', 'audienceText'],
+    brand: ['tagline', 'theme', 'ticker', 'date', 'venue', 'hero', 'btnText']
+};
+// Clearer names for fields, by "section.field" (or just "field").
+const ADMIN_LABELS = {
+    'home.presenter': 'Line above the title', 'home.heroLogo': 'BioVinci logo in the hero', 'home.title': 'Event name', 'home.year': 'Year',
+    'home.tagline': 'Tagline', 'home.location': 'Venue line in the hero', 'home.countdownDate': 'Countdown date',
+    'home.joinButton': 'Dashboard button (for logged-in students)', 'home.announcementsTitle': 'Announcements heading',
+    'home.aboutTitle': 'About heading', 'home.aboutImage': 'About photo', 'home.aboutText': 'About Genvision text',
+    'home.aboutLink': 'About "Read more" link', 'home.featuredTitle': 'Featured events heading', 'home.eventsLink': '"View all events" link',
+    'home.scheduleTitle': 'Schedule heading', 'home.scheduleLink': 'Schedule button', 'home.feedbackLink': '"View all feedback" link', 'home.dates': 'Event days',
+    'about.title': 'Page title', 'about.sub': 'Page subtitle', 'about.text': 'More Genvision text (optional)', 'about.topics': 'Extra line (optional)',
+    'about.img': 'Photo beside the Genvision text', 'about.eventKicker': 'Small line above "Genvision"', 'about.eventTitle': 'Genvision heading',
+    'about.facts': 'Quick facts', 'about.biovinciKicker': 'Small line above the BioVinci logo', 'about.biovinciLogo': 'BioVinci logo',
+    'about.biovinciText': 'BioVinci text', 'about.themeLabel': 'Theme heading', 'about.themeItems': 'Theme examples', 'about.eventsButton': '"View events" link',
+    'about.facts.label': 'Label', 'about.facts.value': 'Value', 'about.themeItems.title': 'Example (e.g. Gecko feet)', 'about.themeItems.text': 'What it inspired',
+    'sponsors.soonText': 'Message before sponsors are added', emptyText: 'Message when the list is empty',
+    'brand.name': 'Site name (header)', 'brand.logo': 'Header logo'
+};
+// Short help shown under some fields.
+const ADMIN_HELP = {
+    'home.aboutText': 'The first paragraph shows on the home page; all of it shows on the About page. Leave a blank line between paragraphs.',
+    'home.heroLogo': 'Leave empty to hide the logo.',
+    'about.facts': 'Leave the "When" value empty to use the event days from the Home page.',
+    'about.biovinciText': 'Leave a blank line between paragraphs. On phones only the first paragraph shows until "Read more".',
+    'about.text': 'Added after the About Genvision text from the Home page.'
+};
+
 function AdminEditor({
     data,
     setData,
     onSave,
-    onMessage
+    onMessage,
+    siteEffects
 }) {
 
     const [activeSection, setActiveSection] = useState('home');
@@ -4102,6 +4176,18 @@ function AdminEditor({
         ],
 
         [
+            'nearby',
+            'Stay & Food',
+            'Places to stay and eat near IIT Bombay. This list has its own Save button and goes live straight away.'
+        ],
+
+        [
+            'effects',
+            'Site effects',
+            'Jellyfish cursor. Changes save straight away.'
+        ],
+
+        [
             'faq',
             'FAQs',
             'Frequently asked questions'
@@ -4141,10 +4227,13 @@ function AdminEditor({
 
         Object.entries(obj || {}).map(([key, val]) => {
             if (key === 'portalId' || key === 'paymentRequired' || (path.join('.') === 'events' && key === 'retired')) return null;
+            if (path.length === 1 && ADMIN_HIDDEN[path[0]]?.includes(key)) return null;
+            // Field name for labels and help: "section.field", or "section.list.field" inside a list.
+            const fieldKey = [...path.filter(part => typeof part === 'string'), key].join('.');
 
             const p = [...path, key];
 
-            const label = ({ img: 'Image', tier: 'Level (e.g. Title sponsor)', url: 'Website link', img2: 'Extra image 1', img3: 'Extra image 2', img4: 'Extra image 3', desc: 'Summary (tagline)', details: 'Description', videoUrl: 'Video', documentUrl: 'Brochure (PDF)', minGroupSize: 'Min group size', maxGroupSize: 'Max group size', sub: 'Subtitle', q: 'Question', a: 'Answer', items: 'Items' })[key] || key
+            const label = ADMIN_LABELS[fieldKey] || (path.length === 1 && ADMIN_LABELS[key]) || ({ img: 'Image', tier: 'Level (e.g. Title sponsor)', url: 'Website link', img2: 'Extra image 1', img3: 'Extra image 2', img4: 'Extra image 3', desc: 'Summary (tagline)', details: 'Description', videoUrl: 'Video', documentUrl: 'Brochure (PDF)', minGroupSize: 'Min group size', maxGroupSize: 'Max group size', sub: 'Subtitle', q: 'Question', a: 'Answer', items: 'Items' })[key] || key
                 .replace(/([A-Z])/g, ' $1')
                 .replace(/^./, s => s.toUpperCase());
 
@@ -4237,7 +4326,7 @@ function AdminEditor({
                                     key={i}
                                 >
 
-                                    <legend>{item.name || item.label || `Item ${i + 1}`}</legend>
+                                    <legend>{item.name || item.label || item.title || `Item ${i + 1}`}</legend>
 
 
                                     {renderFields(item, [...p, i])}
@@ -4413,7 +4502,8 @@ function AdminEditor({
                         <EventMediaUpload kind={key} onUploaded={url => update(p, url)} onMessage={onMessage} />
                     )}
                     {key === 'countdownDate' && <small>Enter an ISO date with a time zone, or leave blank to hide the countdown.</small>}
-                    {['img', 'img2', 'img3', 'img4', 'logo', 'hero', 'aboutImage', 'themeImage', 'backgroundImage'].includes(key) && (
+                    {ADMIN_HELP[fieldKey] && <small className="editor-help">{ADMIN_HELP[fieldKey]}</small>}
+                    {['img', 'img2', 'img3', 'img4', 'logo', 'hero', 'aboutImage', 'themeImage', 'backgroundImage', 'heroLogo', 'biovinciLogo'].includes(key) && (
 
                         <ImageUploadEditor
                             preserveTransparency={key === 'logo'}
@@ -4445,29 +4535,27 @@ function AdminEditor({
 
     return (
 
-        <div className="editor-workspace">
-
-
+        <div className="editor-workspace has-groups">
             <nav
                 className="content-section-tabs"
                 aria-label="Website content sections"
             >
-
-                {sections.map(([key, label, desc]) => (
-
-                    <button
-                        type="button"
-                        key={key}
-                        className={activeSection === key ? 'active' : ''}
-                        onClick={() => setActiveSection(key)}
-                    >
-
-                        <span>{label}</span>
-
-                    </button>
-
+                {ADMIN_GROUPS.map(([group, keys]) => (
+                    <div className="admin-section-group" key={group}>
+                        <h4>{group}</h4>
+                        {keys.map(key => sections.find(section => section[0] === key)).filter(Boolean).map(([key, label]) => (
+                            <button
+                                type="button"
+                                key={key}
+                                className={activeSection === key ? 'active' : ''}
+                                aria-current={activeSection === key ? 'page' : undefined}
+                                onClick={() => setActiveSection(key)}
+                            >
+                                <span>{label}</span>
+                            </button>
+                        ))}
+                    </div>
                 ))}
-
             </nav>
 
 
@@ -4485,19 +4573,14 @@ function AdminEditor({
 
 
             <div className="editor-section-fields">
-
-                {data[activeSection]
-
+                {activeSection === 'nearby' ? <NearbyEditor onMessage={onMessage} />
+                    : activeSection === 'effects' ? siteEffects
+                    : data[activeSection]
                     ? renderFields(data[activeSection], [activeSection])
-
                     : <p>No editable fields in this section yet.</p>
-
                 }
-
             </div>
-
-
-            <div className="editor-savebar">
+            {!['nearby', 'effects'].includes(activeSection) && <div className="editor-savebar">
 
                 <span>
                     Changes are not public until saved.
@@ -4513,10 +4596,8 @@ function AdminEditor({
                     <Save size={16} />
 
                     {saving ? "Saving…" : "Publish website changes"}
-
                 </button>
-
-            </div>
+            </div>}
 
         </div>
 
