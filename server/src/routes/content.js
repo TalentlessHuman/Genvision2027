@@ -4,16 +4,24 @@ import SiteContent from '../models/SiteContent.js';
 import Registration from '../models/Registration.js';
 import PortalConfig from '../models/PortalConfig.js';
 import requireAdmin from '../middleware/auth.js';
-import { NEARBY_KEY, nearbyDefaults } from '../data/nearby.js';
+import { NEARBY_KEY, nearbyDefaults, saveNearby } from '../data/nearby.js';
 const router = Router();
 const crawlerKey = 'cursor-crawler';
 
-// Public list of nearby places to stay and eat (edited from the registration admin).
+// Public list of nearby places to stay and eat (edited from the main site admin or the registration admin).
 router.get('/nearby', async (_req, res, next) => {
   try {
     const saved = await SiteContent.findOne({ key: NEARBY_KEY }).lean();
-    res.set('Cache-Control', 'no-store').json(saved?.content?.items ? saved.content : nearbyDefaults);
+    res.set('Cache-Control', 'no-store').json(saved?.content?.items ? { mealsNote: nearbyDefaults.mealsNote, ...saved.content } : nearbyDefaults);
   } catch (error) {
+    next(error);
+  }
+});
+router.put('/nearby', requireAdmin, async (req, res, next) => {
+  try {
+    res.json(await saveNearby(SiteContent, req.body));
+  } catch (error) {
+    if (error.status) return res.status(error.status).json({ message: error.message });
     next(error);
   }
 });
