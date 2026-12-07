@@ -65,8 +65,13 @@ export default function PortalAdmin() {
       location = window.prompt('Enter hostel name and room number:', 'Hostel 1, Room 101');
       if (!location) return;
     }
+    let reason = '';
+    if (status === 'cancelled') {
+      reason = window.prompt(`Cancel accommodation for ${r.name}?\n\nReason shown to the student (optional):`, '');
+      if (reason === null) return;
+    }
     try {
-      await api.patch(`/portal/admin/participants/${r._id}/accommodation`, { status, location });
+      await api.patch(`/portal/admin/participants/${r._id}/accommodation`, { status, location, reason });
       setRows(current => current.map(x => x._id === r._id ? {
         ...x,
         accommodationRequested: status === 'allotted' ? true : x.accommodationRequested,
