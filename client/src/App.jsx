@@ -733,6 +733,8 @@ function App() {
     const activeFeedback = feedbackGroups.find(group => group.key === feedbackTab) || feedbackGroups[0];
     // Phones show the first paragraph of the About text, with Read more for the rest.
     const [aboutOpen, setAboutOpen] = useState(false);
+    // About page on phones: each card shows its first paragraph until Read more is tapped.
+    const [aboutMore, setAboutMore] = useState({});
     const heroWhen = formatEventDates(data.home?.dates);
     const galleryPhotos = data.gallery.items.filter(photo => photo.img);
     const aboutPhoto = siteImage(data.home.aboutImage);
@@ -1539,12 +1541,18 @@ setAnnouncements(res.data);
                         <section className="page-section gv-about-page">
                             {pageHeader('about')}
 
-                            <div className={`gv-about-block${aboutImage ? ' has-photo' : ''}`}>
+                            <div className={`gv-about-block${aboutImage ? ' has-photo' : ''}${aboutMore.genvision ? ' is-open' : ''}`}>
                                 <div className="gv-about-copy">
                                     <span className="botanical-kicker">The event</span>
                                     <h2>Genvision</h2>
                                     {genvisionText.map((line, index) => <p key={index}>{line}</p>)}
                                     {data.about.topics && <p>{data.about.topics}</p>}
+                                    {genvisionText.length > 1 && (
+                                        <button type="button" className="gv-about-toggle" aria-expanded={!!aboutMore.genvision}
+                                            onClick={() => setAboutMore(open => ({ ...open, genvision: !open.genvision }))}>
+                                            {aboutMore.genvision ? 'Read less' : 'Read more'}
+                                        </button>
+                                    )}
                                 </div>
                                 {aboutImage && <img className="gv-about-photo" src={aboutImage} alt="" loading="lazy" />}
                             </div>
@@ -1555,7 +1563,7 @@ setAnnouncements(res.data);
                                 <div><dt>Organised by</dt><dd>Symbiotek Council, Department of Biosciences and Bioengineering</dd></div>
                             </dl>
 
-                            <div className="gv-about-block gv-about-biovinci">
+                            <div className={`gv-about-block gv-about-biovinci${aboutMore.biovinci ? ' is-open' : ''}`}>
                                 <div className="gv-about-copy">
                                     <span className="botanical-kicker">Genvision 2027</span>
                                     <img className="gv-about-logo" src="/biovinci-logo.svg" alt="BioVinci" width="756" height="244" />
@@ -1569,6 +1577,10 @@ setAnnouncements(res.data);
                                         ))}
                                     </ul>
                                 </div>
+                                <button type="button" className="gv-about-toggle" aria-expanded={!!aboutMore.biovinci}
+                                    onClick={() => setAboutMore(open => ({ ...open, biovinci: !open.biovinci }))}>
+                                    {aboutMore.biovinci ? 'Read less' : 'Read more'}
+                                </button>
                             </div>
 
                             <div className="gv-about-cta">
