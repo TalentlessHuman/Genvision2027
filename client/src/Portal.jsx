@@ -40,6 +40,8 @@ function Portal({ onClose }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [changingEvent, setChangingEvent] = useState(false);
+  const [editingDetails, setEditingDetails] = useState(false);
+  const [detailsMsg, setDetailsMsg] = useState(null);
   // Login screen mode: 'login', 'forgot' (ask for a reset email) or 'reset' (set a new password from the emailed link).
   const [resetToken] = useState(() => { try { return sessionStorage.getItem('gv_reset_token') || ''; } catch { return ''; } });
   const [authMode, setAuthMode] = useState(() => (resetToken ? 'reset' : 'login'));
@@ -164,6 +166,36 @@ function Portal({ onClose }) {
       setUser(response.data.user);
     } catch (err) {
       setError(err.response?.data?.message || 'Could not save payment details.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const updateDetails = async e => {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    const file = form.get('collegeId');
+    if (file && !file.size) form.delete('collegeId');
+    if (file && file.size > 2 * 1024 * 1024) {
+      setDetailsMsg({ ok: false, text: 'College ID Card must be 2 MB or smaller.' });
+      return;
+    }
+    const answer = form.get('accommodationRequested');
+    if (answer && (answer === 'yes') === Boolean(user.accommodationRequested) && user.paymentDetailsComplete) form.delete('accommodationRequested');
+    if (!form.has('accommodationRequested') && !form.has('collegeId')) {
+      setDetailsMsg({ ok: false, text: 'Change your accommodation answer or choose a new ID card file.' });
+      return;
+    }
+    if (form.get('accommodationRequested') === 'no' && !window.confirm('Withdraw your accommodation request? If rooms are full, your place may go to a student on the waitlist.')) return;
+    setBusy(true);
+    setDetailsMsg(null);
+    try {
+      const response = await api.post('/portal/me/details', form, auth);
+      setUser(response.data.user);
+      setEditingDetails(false);
+      setDetailsMsg({ ok: true, text: response.data.message || 'Your details were updated.' });
+    } catch (err) {
+      setDetailsMsg({ ok: false, text: err.response?.data?.message || 'Could not update your details.' });
     } finally {
       setBusy(false);
     }
@@ -386,6 +418,33 @@ function Portal({ onClose }) {
                 {(user.paymentStatus !== 'paid' || ['awaiting_payment', 'waitlisted', 'cancelled'].includes(user.accommodationStatus)) && (
                   <p className="gv-nearby-link"><a href="/nearby">See places to stay near IIT Bombay</a></p>
                 )}
+                {detailsMsg && <p className={detailsMsg.ok ? 'gv-portal-muted' : 'gv-portal-message'} role="status">{detailsMsg.text}</p>}
+                {(user.paymentDetailsComplete || user.paymentStatus === 'paid') && (editingDetails ? (
+                  <form className="gv-portal-form" onSubmit={updateDetails}>
+                    {isSchoolStudent(user) ? (
+                      <p className="gv-portal-muted">Accommodation is not available for Class 11 and Class 12 students.</p>
+                    ) : ['allotted', 'cancelled'].includes(user.accommodationStatus) ? (
+                      <p className="gv-portal-muted">Your accommodation has already been decided. Contact the organisers to change it.</p>
+                    ) : <>
+                      <label>Accommodation (only for outstation students, subject to availability)
+                        <select name="accommodationRequested" defaultValue={user.accommodationRequested ? 'yes' : 'no'}>
+                          <option value="yes">Yes, I'm an outstation student and need accommodation</option><option value="no">No</option>
+                        </select>
+                      </label>
+                      {!user.accommodationRequested && config.accommodationFull?.[String(user.gender || '').trim().toLowerCase()] && (
+                        <p className="gv-payment-notice" role="status"><strong>Accommodation is currently full.</strong> If you choose Yes, you'll be put on the waitlist. Accommodation is not guaranteed for waitlisted students.</p>
+                      )}
+                    </>}
+                    <label>{user.paymentDetailsComplete ? 'New College ID Card (optional)' : 'College ID Card'}
+                      <input name="collegeId" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" required={!user.paymentDetailsComplete} />
+                      <small>{user.paymentDetailsComplete ? 'Leave empty to keep your current ID card. ' : ''}PDF, JPG, PNG or WebP, up to 2 MB.</small>
+                    </label>
+                    <button className="gv-portal-primary" disabled={busy}>{busy ? 'Saving…' : 'Save changes'}</button>
+                    <p className="gv-portal-switch gv-details-toggle"><button type="button" onClick={() => { setEditingDetails(false); setDetailsMsg(null); }}>Cancel</button></p>
+                  </form>
+                ) : (
+                  <p className="gv-portal-switch gv-details-toggle"><button type="button" onClick={() => { setEditingDetails(true); setDetailsMsg(null); }}>Change accommodation request or ID card</button></p>
+                ))}
               </article>
 
               <article id="participant-meals">
