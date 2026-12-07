@@ -1760,3 +1760,20 @@ body:has(.botanical-home)::after {
     color: var(--forest-dark) !important;
     line-height: 1.5;
 }
+
+/* Participant dashboard: change accommodation request or ID card link */
+.gv-portal .gv-details-toggle {
+    margin: 4px 0 0;
+}
+
+.gv-portal .gv-details-toggle button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
