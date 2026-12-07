@@ -362,7 +362,10 @@ function Portal({ onClose }) {
                   <b>Not available</b>
                   <p>Accommodation is not available for Class 11 and Class 12 students.</p>
                 </> : <>
-                {user.accommodationStatus === 'cancelled' ? <>
+                {user.accommodationStatus === 'cancelled' && user.accommodationCancelReason ? <>
+                  <b>Accommodation cancelled</b>
+                  <p>Reason: {user.accommodationCancelReason}</p>
+                </> : user.accommodationStatus === 'cancelled' ? <>
                   <b>Accommodation is full</b>
                   <p>Sorry, all rooms are taken, so we couldn't offer you accommodation.</p>
                 </> : user.accommodationStatus === 'waitlisted' ? <>
