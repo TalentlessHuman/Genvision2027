@@ -216,7 +216,7 @@ async function siteEvents(portalConfig, doc) {
   return [...events.values()];
 }
 
-const publicUser=r=>({registrationId:r.registrationId,name:r.name,email:r.email,phone:r.phone,whatsapp:r.whatsapp,gender:r.gender,institute:r.institute,collegeCategory:r.collegeCategory,degree:r.degree,branch:r.branch,paymentStatus:r.paymentStatus,paymentMethod:r.paymentMethod,amount:r.amount,paidAt:r.paidAt,receiptNumber:r.receiptNumber,accommodationRequested:r.accommodationRequested,accommodationStatus:r.accommodationStatus,accommodationLocation:r.accommodationLocation,paymentDetailsComplete:Boolean(r.collegeIdMime),events:r.events||[],eventTeams:r.eventTeams||[],createdAt:r.createdAt});
+const publicUser=r=>({registrationId:r.registrationId,name:r.name,email:r.email,phone:r.phone,whatsapp:r.whatsapp,gender:r.gender,institute:r.institute,collegeCategory:r.collegeCategory,degree:r.degree,branch:r.branch,paymentStatus:r.paymentStatus,paymentMethod:r.paymentMethod,amount:r.amount,paidAt:r.paidAt,receiptNumber:r.receiptNumber,accommodationRequested:r.accommodationRequested,accommodationStatus:r.accommodationStatus,accommodationLocation:r.accommodationLocation,accommodationCancelReason:r.accommodationStatus==='cancelled'?(r.accommodationCancelReason||''):'',paymentDetailsComplete:Boolean(r.collegeIdMime),events:r.events||[],eventTeams:r.eventTeams||[],createdAt:r.createdAt});
 const registrationsPausedText = c => String(c?.registrationsPausedMessage || '').trim() || 'Registrations are closed right now. Please check back later.';
 const paymentsPausedText = c => String(c?.paymentsPausedMessage || '').trim() || 'Payments are paused right now. Please check back later.';
 router.get('/config',async(_req,res)=>{const c=await config();const events=await siteEvents(c);const counters=await CapacityCounter.find({}).lean();const count=k=>counters.find(x=>x.key===k);res.json({...feeDetails(),overallAccommodationCap:c.overallAccommodationCap,overallRemaining:Math.max(0,(count('overall')?.cap??c.overallAccommodationCap)-(count('overall')?.reserved||0)),colleges:c.colleges.filter(x=>x.active).map(x=>({name:x.name,key:x.key,cap:x.cap,remaining:Math.max(0,(count(`college:${x.key}`)?.cap??x.cap)-(count(`college:${x.key}`)?.reserved||0))})),otherCap:c.otherCap,otherRemaining:Math.max(0,(count('other')?.cap??c.otherCap)-(count('other')?.reserved||0)),accommodationFull:{male:await accommodationFullFor('male'),female:await accommodationFullFor('female')},registrationsPaused:!!c.registrationsPaused,registrationsPausedMessage:c.registrationsPaused?registrationsPausedText(c):'',paymentsPaused:!!c.paymentsPaused,paymentsPausedMessage:c.paymentsPaused?paymentsPausedText(c):'',formFields:c.formFields,events:await Promise.all(events.filter(x=>x.active).map(async x=>({...x,full:!!x.seats&&await eventSeatsTaken(x.id)>=x.seats}))),eventNames:Object.fromEntries(events.map(event=>[event.id,event.name]))});});
@@ -902,7 +902,7 @@ router.get('/external/participants', requireBridge, async (_req, res, next) => {
   try {
     const [rows, events] = await Promise.all([
       Registration.find(activeAccounts)
-        .select('registrationId name email phone whatsapp gender institute degree branch teamName teamNameKey customAnswers.participationType createdAt events eventTeams paymentStatus paymentMethod amount paidAt receiptNumber razorpayOrderId razorpayPaymentId accommodationRequested accommodationStatus accommodationLocation collegeIdMime')
+        .select('registrationId name email phone whatsapp gender institute degree branch teamName teamNameKey customAnswers.participationType createdAt events eventTeams paymentStatus paymentMethod amount paidAt receiptNumber razorpayOrderId razorpayPaymentId accommodationRequested accommodationStatus accommodationLocation accommodationCancelReason collegeIdMime')
         .sort({ createdAt: -1 }).lean(),
       siteEvents()
     ]);
@@ -917,7 +917,7 @@ router.get('/external/participants', requireBridge, async (_req, res, next) => {
       registrations: { paused: !!settings.registrationsPaused, message: settings.registrationsPausedMessage || '' },
       participants: rows.map(row => ({
         _id: row._id, registrationId: row.registrationId, paymentStatus: row.paymentStatus,
-        accommodation: { requested: !!row.accommodationRequested, status: row.accommodationStatus || 'not_requested', location: row.accommodationLocation || '' },
+        accommodation: { requested: !!row.accommodationRequested, status: row.accommodationStatus || 'not_requested', location: row.accommodationLocation || '', cancelReason: row.accommodationStatus === 'cancelled' ? (row.accommodationCancelReason || '') : '' },
         collegeId: row.collegeIdMime ? { type: row.collegeIdMime } : null,
         payment: { method: row.paymentMethod || '', transactionId: row.razorpayPaymentId || '', orderId: row.razorpayOrderId || '', amount: row.amount || null, paidAt: row.paidAt || null, receipt: row.receiptNumber || '' },
         eventTeams: (row.eventTeams || []).map(({ eventId, teamName, teamKey, teamSize, role, status }) => ({ eventId, teamName, teamKey, teamSize, role, status })),
@@ -949,9 +949,39 @@ const sendCollegeId = async (req, res, next) => {
 };
 router.get('/admin/participants/:id/college-id', requireAdmin, sendCollegeId);
 router.get('/external/participants/:id/college-id', requireBridge, sendCollegeId);
-const updateAccommodation = async(req,res)=>{const {status,location}=req.body||{};if(!['pending','waitlisted','allotted','cancelled'].includes(status))return res.status(400).json({message:'Invalid accommodation status.'});const r=await Registration.findOne({ _id: req.params.id, ...activeAccounts });if(!r)return res.status(404).json({message:'Participant not found.'});if(['pending','waitlisted','allotted'].includes(status)&&isSchoolStudent(r))return res.status(400).json({message:schoolAccommodationMessage});if(['pending','allotted'].includes(status)&&r.paymentStatus!=='paid')return res.status(403).json({message:'Confirm payment before assigning accommodation.'});if(!r.accommodationRequested&&status!=='allotted')return res.status(400).json({message:'Participant did not request accommodation.'});if(status==='allotted'&&!String(location||'').trim())return res.status(400).json({message:'Enter hostel name and room number.'});const wasActive=['pending','allotted'].includes(r.accommodationStatus);const willActive=['pending','allotted'].includes(status);if(status!=='allotted'&&r.accommodationCapacityReserved){await releaseAccommodation(r);r.accommodationCapacityReserved=false;r.accommodationCapacityKeys=undefined;}if(status==='allotted'&&!r.accommodationCapacityReserved){await config();if(!await reserveAccommodation(r)){const g=genderCapacityKey(r);return res.status(409).json({message:g?`All ${g.slice(7)} rooms are taken. Raise the ${g.slice(7)} capacity to allot more.`:'No accommodation capacity is available.'});}}if(status==='allotted')r.accommodationRequested=true;r.accommodationStatus=status;r.accommodationLocation=status==='allotted'?String(location).trim().slice(0,160):'';await r.save();if(status==='cancelled')await promoteWaitlisted();res.json({message:'Accommodation updated.',accommodation:{requested:r.accommodationRequested,status:r.accommodationStatus,location:r.accommodationLocation||''}});};
+const updateAccommodation = async(req,res)=>{const {status,location,reason}=req.body||{};if(!['pending','waitlisted','allotted','cancelled'].includes(status))return res.status(400).json({message:'Invalid accommodation status.'});const r=await Registration.findOne({ _id: req.params.id, ...activeAccounts });if(!r)return res.status(404).json({message:'Participant not found.'});if(['pending','waitlisted','allotted'].includes(status)&&isSchoolStudent(r))return res.status(400).json({message:schoolAccommodationMessage});if(['pending','allotted'].includes(status)&&r.paymentStatus!=='paid')return res.status(403).json({message:'Confirm payment before assigning accommodation.'});if(!r.accommodationRequested&&status!=='allotted')return res.status(400).json({message:'Participant did not request accommodation.'});if(status==='allotted'&&!String(location||'').trim())return res.status(400).json({message:'Enter hostel name and room number.'});const wasActive=['pending','allotted'].includes(r.accommodationStatus);const willActive=['pending','allotted'].includes(status);if(status!=='allotted'&&r.accommodationCapacityReserved){await releaseAccommodation(r);r.accommodationCapacityReserved=false;r.accommodationCapacityKeys=undefined;}if(status==='allotted'&&!r.accommodationCapacityReserved){await config();if(!await reserveAccommodation(r)){const g=genderCapacityKey(r);return res.status(409).json({message:g?`All ${g.slice(7)} rooms are taken. Raise the ${g.slice(7)} capacity to allot more.`:'No accommodation capacity is available.'});}}if(status==='allotted')r.accommodationRequested=true;r.accommodationStatus=status;r.accommodationLocation=status==='allotted'?String(location).trim().slice(0,160):'';r.accommodationCancelReason=status==='cancelled'?String(reason||'').trim().slice(0,300):undefined;await r.save();if(status==='cancelled')await promoteWaitlisted();res.json({message:'Accommodation updated.',accommodation:{requested:r.accommodationRequested,status:r.accommodationStatus,location:r.accommodationLocation||'',cancelReason:r.accommodationCancelReason||''}});};
 router.patch('/admin/participants/:id/accommodation',requireAdmin,updateAccommodation);
 router.patch('/external/participants/:id/accommodation',requireBridge,updateAccommodation);
+// Re-checks paid Pending and Waitlisted requests against each gender's room limit. If Pending + Allotted is over the
+// limit, the latest-paid Pending students move to Waitlisted. If places are free, the earliest-paid Waitlisted
+// students move to Pending. Allotted rooms are never touched.
+async function rebalanceAccommodation() {
+  const moved = { toPending: 0, toWaitlist: 0 };
+  promoting = promoting.then(async () => {
+    for (const key of ['gender:male', 'gender:female']) {
+      const counter = await CapacityCounter.findOne({ key }).lean();
+      if (!counter) continue;
+      const room = (counter.cap || 0) - await paidHeldFor(key);
+      const base = { ...activeAccounts, accommodationRequested: true, paymentStatus: 'paid', gender: genderMatch(key) };
+      if (room < 0) {
+        const last = await Registration.find({ ...base, accommodationStatus: 'pending' }).sort({ paidAt: -1, createdAt: -1 }).limit(-room).select('_id').lean();
+        if (last.length) moved.toWaitlist += (await Registration.updateMany({ _id: { $in: last.map(x => x._id) }, accommodationStatus: 'pending' }, { $set: { accommodationStatus: 'waitlisted' } })).modifiedCount || 0;
+      } else if (room > 0) {
+        const next = await Registration.find({ ...base, accommodationStatus: 'waitlisted' }).sort({ paidAt: 1, createdAt: 1 }).limit(room).select('_id').lean();
+        if (next.length) moved.toPending += (await Registration.updateMany({ _id: { $in: next.map(x => x._id) }, accommodationStatus: 'waitlisted' }, { $set: { accommodationStatus: 'pending' } })).modifiedCount || 0;
+      }
+    }
+  });
+  const run = promoting;
+  promoting = promoting.catch(error => console.error('Could not update the waitlist:', error.message));
+  await run;
+  return moved;
+}
+const sendRebalance = async (req, res, next) => {
+  try { const moved = await rebalanceAccommodation(); res.json({ message: 'Waitlist updated.', ...moved }); } catch (error) { next(error); }
+};
+router.post('/admin/accommodation/rebalance', requireAdmin, sendRebalance);
+router.post('/external/accommodation/rebalance', requireBridge, sendRebalance);
 async function setGenderCaps(c, body) {
   const caps = {};
   for (const [field, key, label] of [['male', 'gender:male', 'male'], ['female', 'gender:female', 'female']]) {
