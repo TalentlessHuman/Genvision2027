@@ -34,6 +34,8 @@ const EXTRA_IMAGES = ['img2', 'img3', 'img4'];
 function EventPage({ events, slug, registerLabel, loading, onBack, onOpenEvent }) {
     const event = findEventBySlug(events, slug);
     const [lightbox, setLightbox] = useState(null);
+    // On phones the gallery shows one photo until "Show all photos" is tapped.
+    const [allPhotos, setAllPhotos] = useState(false);
 
     useEffect(() => {
         const previous = document.title;
@@ -130,7 +132,7 @@ function EventPage({ events, slug, registerLabel, loading, onBack, onOpenEvent }
                     {(gallery.length > 0 || (cover && !event.videoUrl)) && (
                         <section className="ev-block">
                             <h2>Gallery</h2>
-                            <div className={`ev-gallery count-${images.length}`}>
+                            <div className={`ev-gallery count-${images.length}${allPhotos ? ' is-open' : ''}`}>
                                 {images.map((src, i) => (
                                     <button type="button" key={src + i} className="ev-shot" onClick={() => setLightbox(src)}
                                         aria-label={`Open image ${i + 1} of ${images.length}`}>
@@ -138,6 +140,11 @@ function EventPage({ events, slug, registerLabel, loading, onBack, onOpenEvent }
                                     </button>
                                 ))}
                             </div>
+                            {images.length > 1 && (
+                                <button type="button" className="ev-gallery-more" aria-expanded={allPhotos} onClick={() => setAllPhotos(open => !open)}>
+                                    {allPhotos ? 'Show fewer photos' : `Show all ${images.length} photos`}
+                                </button>
+                            )}
                         </section>
                     )}
                 </div>
