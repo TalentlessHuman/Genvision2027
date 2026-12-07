@@ -121,6 +121,13 @@ export function uploadPrivateDocument(file) {
   });
 }
 
+// Deletes a replaced private document. Best effort: a failure only leaves an unused file behind.
+export async function deletePrivateDocument(doc) {
+  const account = mediaAccounts().find(item => item.cloud_name === doc?.cloud);
+  if (!account || !doc.publicId) return;
+  await cloudinary.uploader.destroy(doc.publicId, { ...account, resource_type: 'raw', type: 'authenticated', invalidate: true });
+}
+
 export async function readPrivateDocument(doc) {
   const account = mediaAccounts().find(item => item.cloud_name === doc.cloud);
   if (!account) throw new Error('Document storage unavailable.');
