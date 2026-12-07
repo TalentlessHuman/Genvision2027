@@ -9,7 +9,7 @@ import SiteContent from '../models/SiteContent.js';
 import { defaults as siteDefaults } from './content.js';
 import Registration from '../models/Registration.js';
 import Announcement from '../models/Announcement.js';
-import { NEARBY_KEY, nearbyDefaults, cleanNearby } from '../data/nearby.js';
+import { NEARBY_KEY, nearbyDefaults, saveNearby } from '../data/nearby.js';
 import PortalConfig from '../models/PortalConfig.js';
 import TeamEnrollment from '../models/TeamEnrollment.js';
 import CapacityCounter from '../models/CapacityCounter.js';
@@ -1392,16 +1392,16 @@ router.delete('/external/announcements/:id', requireBridge, async (req, res, nex
 router.get('/external/nearby', requireBridge, async (_req, res, next) => {
   try {
     const saved = await SiteContent.findOne({ key: NEARBY_KEY }).lean();
-    res.json({ nearby: saved?.content?.items ? saved.content : nearbyDefaults, saved: !!saved?.content?.items });
+    res.json({ nearby: saved?.content?.items ? { mealsNote: nearbyDefaults.mealsNote, ...saved.content } : nearbyDefaults, saved: !!saved?.content?.items });
   } catch (error) { next(error); }
 });
 router.put('/external/nearby', requireBridge, async (req, res, next) => {
-  let nearby;
-  try { nearby = cleanNearby(req.body); } catch (error) { return res.status(error.status || 400).json({ message: error.message }); }
   try {
-    await SiteContent.updateOne({ key: NEARBY_KEY }, { $set: { content: nearby } }, { upsert: true });
-    res.json({ nearby, saved: true });
-  } catch (error) { next(error); }
+    res.json({ nearby: await saveNearby(SiteContent, req.body), saved: true });
+  } catch (error) {
+    if (error.status) return res.status(error.status).json({ message: error.message });
+    next(error);
+  }
 });
 router.post('/admin/participants/:id/resend-welcome',requireAdmin,async(req,res)=>{const r=await Registration.findOne({ _id: req.params.id, ...activeAccounts }).select('+passwordHash');if(!r)return res.status(404).json({message:'Participant not found.'});return res.status(400).json({message:'For security, passwords cannot be retrieved or resent. Use the password reset workflow.'});});
 router.post('/admin/broadcast',requireAdmin,async(req,res)=>{const {subject,html}=req.body||{};if(!subject||!html)return res.status(400).json({message:'Subject and message are required.'});const rows=await Registration.find(activeAccounts,'email name').lean();let sent=0,failed=0;for(let i=0;i<rows.length;i+=20){const batch=rows.slice(i,i+20);const outcomes=await Promise.allSettled(batch.map(p=>sendMail({to:p.email,subject,html:`<p>Dear ${p.name},</p>${html}<p>Genvision 2027 Team</p>`})));sent+=outcomes.filter(x=>x.status==='fulfilled').length;failed+=outcomes.filter(x=>x.status==='rejected').length;}res.json({total:rows.length,sent,failed});});
