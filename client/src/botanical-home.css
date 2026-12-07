@@ -1982,3 +1982,34 @@ body:has(.botanical-home)::after {
         order: -1;
     }
 }
+
+/* About page on phones: first paragraph of each card, then Read more */
+.gv-about-toggle {
+    display: none;
+    justify-self: start;
+    margin-top: 4px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+
+@media (max-width: 640px) {
+    .gv-about-block:not(.is-open) .gv-about-copy p:nth-of-type(n + 2),
+    .gv-about-block:not(.is-open) .gv-about-theme {
+        display: none;
+    }
+
+    .gv-about-toggle {
+        display: inline-flex;
+    }
+
+    .gv-about-biovinci:not(.is-open) {
+        row-gap: 14px;
+    }
+}
