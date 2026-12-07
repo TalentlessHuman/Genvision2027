@@ -1781,9 +1781,9 @@ body:has(.botanical-home)::after {
 /* Home hero: BioVinci logo above the title */
 .botanical-hero-logo {
     display: block;
-    width: clamp(160px, 19vw, 250px);
+    width: clamp(110px, 11vw, 160px);
     height: auto;
-    margin: 16px 0 -2px;
+    margin: 14px 0 0;
 }
 
 /* Home: Biomimicry theme section */
