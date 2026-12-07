@@ -1848,3 +1848,137 @@ body:has(.botanical-home)::after {
 @media (max-width: 420px) {
     .botanical-theme-list { grid-template-columns: 1fr; }
 }
+
+/* Home About: short intro with a Read more link to the About page */
+.botanical-about-more {
+    margin-top: 6px;
+    font-weight: 700;
+    text-decoration: underline;
+}
+
+/* About page */
+.gv-about-page {
+    display: grid;
+    gap: clamp(18px, 3vw, 28px);
+}
+
+.gv-about-block {
+    display: grid;
+    gap: clamp(22px, 4vw, 56px);
+    align-items: center;
+    padding: clamp(24px, 4vw, 52px);
+    border-radius: 28px;
+    background: var(--cream);
+    color: var(--ink);
+}
+
+.gv-about-block.has-photo,
+.gv-about-biovinci {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr);
+}
+
+.gv-about-copy h2 {
+    margin: 10px 0 16px;
+    font-family: var(--serif);
+    font-size: clamp(2.2rem, 4.4vw, 3.6rem);
+    font-weight: 400;
+    line-height: 1.05;
+    letter-spacing: -.04em;
+    color: inherit;
+}
+
+.gv-about-copy p {
+    margin: 0 0 12px;
+    color: inherit;
+    font-size: clamp(.98rem, 1.3vw, 1.06rem);
+    line-height: 1.65;
+}
+
+.gv-about-copy p:last-child {
+    margin-bottom: 0;
+}
+
+.gv-about-photo {
+    width: 100%;
+    height: clamp(240px, 30vw, 420px);
+    object-fit: cover;
+    border-radius: 42% 58% 43% 57% / 34% 40% 60% 66%;
+    background: var(--sage);
+}
+
+.gv-about-facts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin: 0;
+}
+
+.gv-about-facts div {
+    padding: 18px 20px;
+    border-radius: 20px;
+    background: #15483d;
+}
+
+.gv-about-facts dt {
+    margin-bottom: 6px;
+    color: var(--sage);
+    font-size: .72rem;
+    font-weight: 800;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+}
+
+.gv-about-facts dd {
+    margin: 0;
+    color: var(--cream);
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.gv-about-biovinci {
+    align-items: start;
+    background: var(--sage);
+}
+
+.gv-about-logo {
+    display: block;
+    width: clamp(150px, 18vw, 230px);
+    height: auto;
+    margin: 12px 0 18px;
+    padding: 14px 18px;
+    border-radius: 16px;
+    background: var(--forest);
+    box-sizing: content-box;
+}
+
+.gv-about-theme {
+    display: grid;
+    gap: 12px;
+}
+
+.gv-about-theme .botanical-theme-list {
+    grid-template-columns: 1fr;
+}
+
+.gv-about-theme .botanical-theme-list li {
+    color: var(--ink);
+}
+
+.gv-about-cta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 22px;
+}
+
+@media (max-width: 820px) {
+    .gv-about-block.has-photo,
+    .gv-about-biovinci,
+    .gv-about-facts {
+        grid-template-columns: 1fr;
+    }
+
+    .gv-about-photo {
+        order: -1;
+    }
+}
