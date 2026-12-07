@@ -1,9 +1,10 @@
 // Nearby places to stay and eat around IIT Bombay, shown on the public "Stay & Food" page.
-// These are only the starting list: admins edit it from the registration admin (saved as SiteContent key "nearby").
+// These are only the starting list: admins edit it from the main site admin or the registration admin (saved as SiteContent key "nearby").
 export const NEARBY_KEY = 'nearby';
 
 export const nearbyDefaults = {
   title: 'Stay & food nearby',
+  mealsNote: 'Paid participants get breakfast, lunch and high tea on both event days. The places below are for dinner and anything extra.',
   intro: 'Places to stay and eat around IIT Bombay, for anyone who could not get a room on campus or is waiting for payment or a room. Genvision is not linked with these places and does not take bookings for them. Prices and timings change, so please call or check before you go.',
   items: [
     { kind: 'stay', name: 'Powai Dormitory', address: 'Padmavati Devi Marg, opposite IIT Main Gate, Powai', distance: 'About 5 min walk from the Main Gate', price: 'Budget (₹)', details: 'AC dormitory beds with shared bathrooms. The closest option to campus.', phone: '', link: '' },
@@ -46,6 +47,18 @@ export function cleanNearby(body) {
   return {
     title: text(body?.title, 120) || nearbyDefaults.title,
     intro: text(body?.intro, 1000),
+    ...(typeof body?.mealsNote === 'string' && { mealsNote: text(body.mealsNote, 400) }),
     items: clean
   };
+}
+
+// Saves the list. A request without a meals note keeps the saved one.
+export async function saveNearby(SiteContent, body) {
+  const nearby = cleanNearby(body);
+  if (nearby.mealsNote === undefined) {
+    const saved = await SiteContent.findOne({ key: NEARBY_KEY }).lean();
+    nearby.mealsNote = saved?.content?.mealsNote ?? nearbyDefaults.mealsNote;
+  }
+  await SiteContent.updateOne({ key: NEARBY_KEY }, { $set: { content: nearby } }, { upsert: true });
+  return nearby;
 }
