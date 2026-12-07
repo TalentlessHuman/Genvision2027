@@ -1439,21 +1439,6 @@ setAnnouncements(res.data);
         </div>
     </section>
 )}
-                        <section className="botanical-theme" aria-labelledby="home-theme-title">
-                            <div className="botanical-inner botanical-theme-grid">
-                                <div>
-                                    <span className="botanical-kicker">Theme</span>
-                                    <h2 id="home-theme-title">Biomimicry</h2>
-                                    <p>Learning from nature to design better medicine. Living things have spent millions of years solving problems that doctors and engineers still face today.</p>
-                                </div>
-                                <ul className="botanical-theme-list">
-                                    {BIOMIMICRY_EXAMPLES.map(([source, idea]) => (
-                                        <li key={source}><b>{source}</b><span>{idea}</span></li>
-                                    ))}
-                                </ul>
-                            </div>
-                        </section>
-
                         <section className="botanical-about">
                             <div className={`botanical-inner botanical-about-grid${aboutPhoto ? ' has-photo' : ''}`}>
                                 {aboutPhoto && <img src={aboutPhoto} alt="" loading="lazy" />}
@@ -1577,7 +1562,7 @@ setAnnouncements(res.data);
                                     {biovinciText.map((line, index) => <p key={index}>{line}</p>)}
                                 </div>
                                 <div className="gv-about-theme">
-                                    <span className="botanical-kicker">Theme: Biomimicry</span>
+                                    <span className="botanical-kicker">Theme: BioVinci</span>
                                     <ul className="botanical-theme-list">
                                         {BIOMIMICRY_EXAMPLES.map(([source, idea]) => (
                                             <li key={source}><b>{source}</b><span>{idea}</span></li>
