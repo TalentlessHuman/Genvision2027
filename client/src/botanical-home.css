@@ -2104,3 +2104,129 @@ body:has(.botanical-home)::after {
     .botanical-sponsor-logo { height: 86px; padding: 12px; }
     .botanical-home .botanical-sponsor-logo img { max-height: 62px; }
 }
+
+/* Main admin: grouped section list on the left, editor on the right */
+#root .admin-page .editor-workspace.has-groups {
+    display: grid !important;
+    grid-template-columns: 220px minmax(0, 1fr);
+    align-items: start;
+    gap: 0 22px;
+    overflow: visible;
+    background: transparent;
+}
+
+#root .admin-page .editor-workspace.has-groups > :not(.content-section-tabs) {
+    grid-column: 2;
+}
+
+#root .admin-page .editor-workspace.has-groups > .content-section-tabs {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+    position: sticky;
+    top: 12px;
+    display: grid !important;
+    gap: 16px;
+    align-content: start;
+    min-height: 0;
+    overflow: visible !important;
+    padding: 16px !important;
+    border: 0;
+    border-radius: 12px;
+    background: var(--card);
+}
+
+.admin-section-group {
+    display: grid;
+    gap: 4px;
+}
+
+.admin-section-group h4 {
+    margin: 0 0 4px;
+    color: var(--mu);
+    font-size: .68rem;
+    font-weight: 800;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+}
+
+#root .admin-page .admin-section-group button {
+    width: 100% !important;
+    min-width: 0;
+    justify-content: flex-start;
+    padding: 8px 12px;
+    border-color: transparent;
+    background: transparent;
+    text-align: left;
+    font-size: 13px;
+}
+
+#root .admin-page .admin-section-group button:hover {
+    background: #eef3ea;
+}
+
+.admin-page .editor-help {
+    display: block;
+    margin-top: 6px;
+    color: var(--mu);
+    font-size: 12px;
+    font-weight: 400;
+}
+
+.nearby-editor-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.nearby-editor-error {
+    color: #962630;
+    font-weight: 700;
+}
+
+.admin-page .nearby-editor select {
+    display: block;
+    width: 100%;
+    margin-top: 7px;
+    padding: 10px 12px;
+    border-radius: 10px;
+}
+
+#root .admin-page .nearby-editor .editor-savebar {
+    position: sticky;
+    bottom: 0;
+    margin-top: 16px;
+    padding: 12px 16px !important;
+    border-radius: 10px;
+}
+
+@media (max-width: 860px) {
+    #root .admin-page .editor-workspace.has-groups {
+        grid-template-columns: 1fr;
+    }
+
+    #root .admin-page .editor-workspace.has-groups > * {
+        grid-column: 1 !important;
+    }
+
+    #root .admin-page .editor-workspace.has-groups > .content-section-tabs {
+        grid-row: auto;
+        position: static;
+        gap: 12px;
+    }
+
+    .admin-section-group {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .admin-section-group h4 {
+        flex-basis: 100%;
+    }
+
+    #root .admin-page .admin-section-group button {
+        width: auto !important;
+        background: #fff;
+        border-color: var(--bd);
+    }
+}
