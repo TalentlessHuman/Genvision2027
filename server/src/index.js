@@ -19,7 +19,10 @@ const app=express(); const __dirname=path.dirname(fileURLToPath(import.meta.url)
 // Always load the server-local .env, regardless of the directory used to start npm.
 dotenv.config({path:path.resolve(__dirname,'../.env')});
 const allowedOrigins=[process.env.CLIENT_ORIGIN||'http://localhost:5173',process.env.REGISTRATION_SITE_URL||'https://genvision-registration.onrender.com'].join(',').split(',').map(value=>value.trim().replace(/^\[([^\]]+)\]\(.+\)$/,'$1').replace(/\/$/, '')).filter(Boolean);
-app.use(cors({origin:allowedOrigins.length?allowedOrigins:true})); app.use(express.json({limit:'2mb'}));
+app.use(cors({origin:allowedOrigins.length?allowedOrigins:true}));
+// Public, read-only website data may be loaded from any website (the plain HTML copy on iitb.ac.in reads it).
+const publicData = /^\/api\/(content|content\/nearby|announcements|portal\/event-seats|site-data)\/?$/;
+app.use((req, res, next) => { if (req.method === 'GET' && publicData.test(req.path)) res.set('Access-Control-Allow-Origin', '*'); next(); }); app.use(express.json({limit:'2mb'}));
 app.use(gzipJson);
 app.use('/uploads',express.static(path.resolve(__dirname,'../uploads')));
 app.get('/api/health',(_req,res)=>res.json({status:'ok'}));
