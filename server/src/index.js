@@ -30,6 +30,19 @@ app.use('/api/registrations', registrationRoutes);
 app.use('/api/scores', scoreRoutes);
 app.use('/api/uploads', uploadRoutes);
 app.use('/api/portal', portalRoutes);
+// One download with all the public website data (content, announcements, Stay & Food, seats left), for the
+// plain HTML copy of the site on iitb.ac.in. That copy uses this file only if it can't reach this server.
+app.get('/api/site-data', async (_req, res, next) => {
+  try {
+    const base = `http://127.0.0.1:${process.env.PORT || 5000}/api`;
+    const get = async route => { const response = await fetch(base + route); return response.ok ? response.json() : null; };
+    const [content, announcements, nearby, seats] = await Promise.all([get('/content'), get('/announcements'), get('/content/nearby'), get('/portal/event-seats')]);
+    res.set({ 'Cache-Control': 'no-store', 'Content-Disposition': 'attachment; filename="site-data.json"' })
+      .json({ savedAt: new Date().toISOString(), content, announcements, nearby, seats });
+  } catch (error) {
+    next(error);
+  }
+});
 const clientDist=path.resolve(__dirname,'../../client/dist');
 app.use(gzipStatic(clientDist));
 app.use(express.static(clientDist,{setHeaders:staticCacheHeaders}));
