@@ -4,6 +4,7 @@ import App from './App.jsx';
 import './styles.css';
 import './portal.css';
 import './botanical-home.css';
+import { startPublicSite } from './publicSite';
 
 // Session handed over by the registration site (#gv_session=<token>&paid=1): log the participant in
 // on this site and take the token out of the address bar straight away.
@@ -24,4 +25,4 @@ try {
 } catch {
   // Storage unavailable: the participant can still log in with their login ID.
 }
-createRoot(document.getElementById('root')).render(<React.StrictMode><App/></React.StrictMode>);
+if (!startPublicSite()) createRoot(document.getElementById('root')).render(<React.StrictMode><App/></React.StrictMode>);
