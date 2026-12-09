@@ -37,6 +37,7 @@ import {
 
 import api from './api';
 import Portal from './Portal';
+import { publicUrl } from './publicSite';
 import EventPage, { eventSlug } from './EventPage';
 import PortalAdmin from './PortalAdmin';
 
@@ -984,6 +985,10 @@ setAnnouncements(res.data);
 
         const path = ROUTES[key] || '/';
 
+        // Public pages live on the IITB site; only Bio-Arcade stays in this app.
+        const external = publicUrl(path);
+        if (external) { window.location.assign(external); return; }
+
         if (window.location.pathname !== path) {
             window.history.pushState({}, '', path);
         }
@@ -1000,6 +1005,8 @@ setAnnouncements(res.data);
 
     const openEvent = event => {
         const path = `/events/${eventSlug(event)}`;
+        const external = publicUrl(path);
+        if (external) { window.location.assign(external); return; }
         if (window.location.pathname !== path) window.history.pushState({}, '', path);
         setActiveCard(null);
         setEventSlugState(eventSlug(event));
@@ -1124,7 +1131,7 @@ setAnnouncements(res.data);
 
     if (window.location.pathname === '/participant') {
         return <>
-            <Portal onClose={() => window.location.assign('/')} />
+            <Portal onClose={() => window.location.assign(publicUrl('/') || '/')} />
             {crawlerEnabled && <CursorCrawler />}
         </>;
     }
