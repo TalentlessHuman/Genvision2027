@@ -186,7 +186,9 @@ function Portal({ onClose }) {
       setDetailsMsg({ ok: false, text: 'Change your accommodation answer or choose a new ID card file.' });
       return;
     }
-    if (form.get('accommodationRequested') === 'no' && !window.confirm('Withdraw your accommodation request? If rooms are full, your place may go to a student on the waitlist.')) return;
+    if (form.get('accommodationRequested') === 'no' && !window.confirm(config.accommodationClosed
+      ? 'Withdraw your accommodation request? Accommodation requests are closed, so you will not be able to ask again.'
+      : 'Withdraw your accommodation request? If rooms are full, your place may go to a student on the waitlist.')) return;
     setBusy(true);
     setDetailsMsg(null);
     try {
@@ -366,6 +368,9 @@ function Portal({ onClose }) {
                       {isSchoolStudent(user) ? <>
                         <input type="hidden" name="accommodationRequested" value="no" />
                         <p className="gv-portal-muted">Accommodation is not available for Class 11 and Class 12 students.</p>
+                      </> : config.accommodationClosed ? <>
+                        <input type="hidden" name="accommodationRequested" value="no" />
+                        <p className="gv-payment-notice" role="status"><strong>Accommodation requests are closed.</strong> {config.accommodationClosedMessage}</p>
                       </> : <>
                       <label>Accommodation (only for outstation students, subject to availability)
                         <select name="accommodationRequested" required>
@@ -425,6 +430,8 @@ function Portal({ onClose }) {
                       <p className="gv-portal-muted">Accommodation is not available for Class 11 and Class 12 students.</p>
                     ) : ['allotted', 'cancelled'].includes(user.accommodationStatus) ? (
                       <p className="gv-portal-muted">Your accommodation has already been decided. Contact the organisers to change it.</p>
+                    ) : config.accommodationClosed && !user.accommodationRequested ? (
+                      <p className="gv-payment-notice" role="status"><strong>Accommodation requests are closed.</strong> {config.accommodationClosedMessage}</p>
                     ) : <>
                       <label>Accommodation (only for outstation students, subject to availability)
                         <select name="accommodationRequested" defaultValue={user.accommodationRequested ? 'yes' : 'no'}>
