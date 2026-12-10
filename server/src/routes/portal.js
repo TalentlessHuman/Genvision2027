@@ -217,6 +217,9 @@ async function siteEvents(portalConfig, doc) {
 }
 
 const publicUser=r=>({registrationId:r.registrationId,name:r.name,email:r.email,phone:r.phone,whatsapp:r.whatsapp,gender:r.gender,institute:r.institute,collegeCategory:r.collegeCategory,degree:r.degree,branch:r.branch,paymentStatus:r.paymentStatus,paymentMethod:r.paymentMethod,amount:r.amount,paidAt:r.paidAt,receiptNumber:r.receiptNumber,accommodationRequested:r.accommodationRequested,accommodationStatus:r.accommodationStatus,accommodationLocation:r.accommodationLocation,accommodationCancelReason:r.accommodationStatus==='cancelled'?(r.accommodationCancelReason||''):'',paymentDetailsComplete:Boolean(r.collegeIdMime),events:r.events||[],eventTeams:r.eventTeams||[],createdAt:r.createdAt});
+// Admins can close accommodation requests: nobody can newly ask for a room. Students who already asked keep their place
+// in line (unpaid requests are still checked when they pay; paid ones stay Pending or Waitlisted).
+const accommodationClosedText = c => String(c?.accommodationClosedMessage || '').trim() || 'Accommodation requests are closed. We are not accepting new accommodation requests.';
 const registrationsPausedText = c => String(c?.registrationsPausedMessage || '').trim() || 'Registrations are closed right now. Please check back later.';
 const paymentsPausedText = c => String(c?.paymentsPausedMessage || '').trim() || 'Payments are paused right now. Please check back later.';
 // Seats left per event for the public event cards (only events with a seat limit). Cached for 30 seconds.
@@ -237,7 +240,7 @@ router.get('/event-seats', async (_req, res, next) => {
     next(error);
   }
 });
-router.get('/config',async(_req,res)=>{const c=await config();const events=await siteEvents(c);const counters=await CapacityCounter.find({}).lean();const count=k=>counters.find(x=>x.key===k);res.json({...feeDetails(),overallAccommodationCap:c.overallAccommodationCap,overallRemaining:Math.max(0,(count('overall')?.cap??c.overallAccommodationCap)-(count('overall')?.reserved||0)),colleges:c.colleges.filter(x=>x.active).map(x=>({name:x.name,key:x.key,cap:x.cap,remaining:Math.max(0,(count(`college:${x.key}`)?.cap??x.cap)-(count(`college:${x.key}`)?.reserved||0))})),otherCap:c.otherCap,otherRemaining:Math.max(0,(count('other')?.cap??c.otherCap)-(count('other')?.reserved||0)),accommodationFull:{male:await accommodationFullFor('male'),female:await accommodationFullFor('female')},registrationsPaused:!!c.registrationsPaused,registrationsPausedMessage:c.registrationsPaused?registrationsPausedText(c):'',paymentsPaused:!!c.paymentsPaused,paymentsPausedMessage:c.paymentsPaused?paymentsPausedText(c):'',formFields:c.formFields,events:await Promise.all(events.filter(x=>x.active).map(async x=>({...x,full:!!x.seats&&await eventSeatsTaken(x.id)>=x.seats}))),eventNames:Object.fromEntries(events.map(event=>[event.id,event.name]))});});
+router.get('/config',async(_req,res)=>{const c=await config();const events=await siteEvents(c);const counters=await CapacityCounter.find({}).lean();const count=k=>counters.find(x=>x.key===k);res.json({...feeDetails(),overallAccommodationCap:c.overallAccommodationCap,overallRemaining:Math.max(0,(count('overall')?.cap??c.overallAccommodationCap)-(count('overall')?.reserved||0)),colleges:c.colleges.filter(x=>x.active).map(x=>({name:x.name,key:x.key,cap:x.cap,remaining:Math.max(0,(count(`college:${x.key}`)?.cap??x.cap)-(count(`college:${x.key}`)?.reserved||0))})),otherCap:c.otherCap,otherRemaining:Math.max(0,(count('other')?.cap??c.otherCap)-(count('other')?.reserved||0)),accommodationFull:{male:await accommodationFullFor('male'),female:await accommodationFullFor('female')},accommodationClosed:!!c.accommodationClosed,accommodationClosedMessage:c.accommodationClosed?accommodationClosedText(c):'',registrationsPaused:!!c.registrationsPaused,registrationsPausedMessage:c.registrationsPaused?registrationsPausedText(c):'',paymentsPaused:!!c.paymentsPaused,paymentsPausedMessage:c.paymentsPaused?paymentsPausedText(c):'',formFields:c.formFields,events:await Promise.all(events.filter(x=>x.active).map(async x=>({...x,full:!!x.seats&&await eventSeatsTaken(x.id)>=x.seats}))),eventNames:Object.fromEntries(events.map(event=>[event.id,event.name]))});});
 router.post('/documents/:kind',requireParticipant,upload.single('file'),async(req,res)=>{if(!['collegeId','governmentId'].includes(req.params.kind))return res.status(400).json({message:'Invalid document type.'});if(!req.file)return res.status(400).json({message:'Upload a PDF or image up to 1 MB.'});try{const doc=await uploadPrivateDocument(req.file);res.status(201).json({document:{publicId:doc.publicId,cloud:doc.cloud,format:doc.format}});}catch(e){res.status(503).json({message:e.message})}});
 // Participant sign-up now lives on the separate registration site, which calls
 // /external/register below. The old in-site form endpoint is retired so nobody can bypass it.
@@ -492,6 +495,8 @@ router.post('/payment/details', requireParticipant, (req, res, next) => {
       return res.status(400).json({ message: 'Select Yes or No for accommodation to continue.' });
     }
     if (accommodationRequested === 'yes') {
+      const settings = await config();
+      if (settings.accommodationClosed) return res.status(400).json({ message: accommodationClosedText(settings), accommodationClosed: true });
       const applicant = await Registration.findOne({ _id: req.participantId, ...activeAccounts }).select('degree gender');
       if (isSchoolStudent(applicant)) return res.status(400).json({ message: schoolAccommodationMessage });
     }
@@ -560,6 +565,10 @@ router.post('/me/details', requireParticipant, (req, res, next) => {
       return res.status(409).json({ message: 'Your accommodation has already been decided. Contact the organisers to change it.' });
     }
     if (changing && wants && isSchoolStudent(user)) return res.status(400).json({ message: schoolAccommodationMessage });
+    if (changing && wants) {
+      const settings = await config();
+      if (settings.accommodationClosed) return res.status(400).json({ message: accommodationClosedText(settings), accommodationClosed: true });
+    }
     let document;
     if (req.file) {
       try {
@@ -1010,6 +1019,7 @@ router.get('/external/participants', requireBridge, async (_req, res, next) => {
       accommodationCapacity: { male: counter('gender:male'), female: counter('gender:female') },
       payments: { paused: !!settings.paymentsPaused, message: settings.paymentsPausedMessage || '' },
       registrations: { paused: !!settings.registrationsPaused, message: settings.registrationsPausedMessage || '' },
+      accommodationRequests: { closed: !!settings.accommodationClosed, message: settings.accommodationClosedMessage || '' },
       participants: rows.map(row => ({
         _id: row._id, registrationId: row.registrationId, paymentStatus: row.paymentStatus,
         accommodation: { requested: !!row.accommodationRequested, status: row.accommodationStatus || 'not_requested', location: row.accommodationLocation || '', cancelReason: row.accommodationStatus === 'cancelled' ? (row.accommodationCancelReason || '') : '' },
@@ -1342,6 +1352,19 @@ router.put('/external/registrations-state', requireBridge, async (req, res, next
     if (message !== undefined) c.registrationsPausedMessage = String(message || '').trim().slice(0, 300);
     await c.save();
     res.json({ registrations: { paused: !!c.registrationsPaused, message: c.registrationsPausedMessage || '' } });
+  } catch (error) {
+    next(error);
+  }
+});
+router.put('/external/accommodation-requests', requireBridge, async (req, res, next) => {
+  try {
+    const { closed, message } = req.body || {};
+    if (typeof closed !== 'boolean') return res.status(400).json({ message: 'Choose whether accommodation requests are closed.' });
+    const c = await config();
+    c.accommodationClosed = closed;
+    if (message !== undefined) c.accommodationClosedMessage = String(message || '').trim().slice(0, 300);
+    await c.save();
+    res.json({ accommodationRequests: { closed: !!c.accommodationClosed, message: c.accommodationClosedMessage || '' } });
   } catch (error) {
     next(error);
   }
