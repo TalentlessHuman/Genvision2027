@@ -220,6 +220,16 @@ const publicUser=r=>({registrationId:r.registrationId,name:r.name,email:r.email,
 // Admins can close accommodation requests: nobody can newly ask for a room. Students who already asked keep their place
 // in line (unpaid requests are still checked when they pay; paid ones stay Pending or Waitlisted).
 const accommodationClosedText = c => String(c?.accommodationClosedMessage || '').trim() || 'Accommodation requests are closed. We are not accepting new accommodation requests.';
+// Emails and mobile numbers an admin has blocked from registering (kept in the database, not in code).
+// Phone numbers are compared by their last 10 digits so +91 / spaces / dashes don't matter.
+const contactKey = value => {
+  const text = String(value || '').trim().toLowerCase();
+  if (text.includes('@')) return text;
+  const digits = text.replace(/\D/g, '');
+  return digits.length >= 10 ? digits.slice(-10) : '';
+};
+const cleanBlockedContacts = list => [...new Set((Array.isArray(list) ? list : []).map(contactKey).filter(Boolean))].slice(0, 500);
+const blockedRegistrationText = 'Registration is already full, so you can\'t register.';
 const registrationsPausedText = c => String(c?.registrationsPausedMessage || '').trim() || 'Registrations are closed right now. Please check back later.';
 const paymentsPausedText = c => String(c?.paymentsPausedMessage || '').trim() || 'Payments are paused right now. Please check back later.';
 // Seats left per event for the public event cards (only events with a seat limit). Cached for 30 seconds.
@@ -299,6 +309,11 @@ router.post('/external/register', requireBridge, async (req, res) => {
     if (!name || !phone || !institute) return res.status(400).json({ message: 'Name, mobile number and college are required.' });
     if (!/^[a-z0-9_%+'-]+(?:[.][a-z0-9_%+'-]+)*@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:[.][a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*[.][a-z]{2,}$/i.test(email) || email.length > 180) {
       return res.status(400).json({ message: 'Enter a valid email address.' });
+    }
+
+    const blocked = new Set(current.blockedContacts || []);
+    if ([email, phone, b.whatsapp].some(value => { const key = contactKey(value); return key && blocked.has(key); })) {
+      return res.status(409).json({ message: blockedRegistrationText });
     }
 
     const lastFour = String(b.aadhaarLast4 ?? '');
@@ -1020,6 +1035,7 @@ router.get('/external/participants', requireBridge, async (_req, res, next) => {
       payments: { paused: !!settings.paymentsPaused, message: settings.paymentsPausedMessage || '' },
       registrations: { paused: !!settings.registrationsPaused, message: settings.registrationsPausedMessage || '' },
       accommodationRequests: { closed: !!settings.accommodationClosed, message: settings.accommodationClosedMessage || '' },
+      blockedContacts: settings.blockedContacts || [],
       participants: rows.map(row => ({
         _id: row._id, registrationId: row.registrationId, paymentStatus: row.paymentStatus,
         accommodation: { requested: !!row.accommodationRequested, status: row.accommodationStatus || 'not_requested', location: row.accommodationLocation || '', cancelReason: row.accommodationStatus === 'cancelled' ? (row.accommodationCancelReason || '') : '' },
@@ -1352,6 +1368,16 @@ router.put('/external/registrations-state', requireBridge, async (req, res, next
     if (message !== undefined) c.registrationsPausedMessage = String(message || '').trim().slice(0, 300);
     await c.save();
     res.json({ registrations: { paused: !!c.registrationsPaused, message: c.registrationsPausedMessage || '' } });
+  } catch (error) {
+    next(error);
+  }
+});
+router.put('/external/blocked-contacts', requireBridge, async (req, res, next) => {
+  try {
+    const c = await config();
+    c.blockedContacts = cleanBlockedContacts(req.body?.contacts);
+    await c.save();
+    res.json({ blockedContacts: c.blockedContacts });
   } catch (error) {
     next(error);
   }
