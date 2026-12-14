@@ -1372,6 +1372,33 @@ router.put('/external/registrations-state', requireBridge, async (req, res, next
     next(error);
   }
 });
+// Fixes a mistyped email: saves the new address, issues a fresh temporary password and sends the welcome email again.
+// (The old password can't be resent because only its hash is stored.)
+router.patch('/external/participants/:id/email', requireBridge, async (req, res, next) => {
+  try {
+    const email = String(req.body?.email || '').trim().toLowerCase();
+    if (!/^[a-z0-9_%+'-]+(?:[.][a-z0-9_%+'-]+)*@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:[.][a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*[.][a-z]{2,}$/i.test(email) || email.length > 180) {
+      return res.status(400).json({ message: 'Enter a valid email address.' });
+    }
+    if (!/^[a-f\d]{24}$/i.test(req.params.id)) return res.status(404).json({ message: 'Participant not found.' });
+    const rec = await Registration.findOne({ _id: req.params.id, ...activeAccounts });
+    if (!rec) return res.status(404).json({ message: 'Participant not found.' });
+    if (await Registration.exists({ ...activeAccounts, email, _id: { $ne: rec._id } })) {
+      return res.status(409).json({ message: 'Another participant already uses this email.' });
+    }
+    const tempPassword = crypto.randomBytes(9).toString('base64url');
+    rec.email = email;
+    rec.passwordHash = await bcrypt.hash(tempPassword, 12);
+    rec.welcomeEmailSent = false;
+    rec.emailDeliveryStatus = 'pending';
+    await rec.save();
+    await sendWelcomeEmail(rec, tempPassword, registrationFee());
+    const fresh = await Registration.findById(rec._id).select('emailDeliveryStatus').lean();
+    res.json({ email, emailSent: fresh?.emailDeliveryStatus === 'sent' });
+  } catch (error) {
+    next(error);
+  }
+});
 router.put('/external/blocked-contacts', requireBridge, async (req, res, next) => {
   try {
     const c = await config();
