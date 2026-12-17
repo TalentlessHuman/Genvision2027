@@ -481,7 +481,9 @@ function Portal({ onClose }) {
                       // Everyone may register alone; for team-only events (min > 1) the organisers pair solo entries into teams.
                       const pairedSolo = teamsAllowed && min > 1;
                       const smallest = Math.max(2, min);
-                      const mode = form.mode || 'individual';
+                      // When an event counts teams (not students) and is full, members can still join a team that already has a place.
+                      const joinOnly = !!event.full && event.seatMode === 'entries' && teamsAllowed;
+                      const mode = joinOnly ? 'join' : (form.mode || 'individual');
                       const teamName = (form.teamName || '').trim();
                       const teamSize = Number(form.teamSize) || smallest;
                       return <>
@@ -499,7 +501,7 @@ function Portal({ onClose }) {
                         </span>
                         {!registered && team?.status !== 'pending' && !isEligible(event.eligibility, user.degree) ? (
                           <p className="gv-event-note">Not open to you: this event is for {event.eligibility} students.</p>
-                        ) : !registered && team?.status !== 'pending' && event.full ? (
+                        ) : !registered && team?.status !== 'pending' && event.full && !joinOnly ? (
                           <p className="gv-event-note">This event is full. All seats have been taken.</p>
                         ) : registered || team?.status === 'pending' ? (
                           <button disabled={changingEvent} onClick={() => updateEvent(event.id, true)}>
@@ -507,7 +509,8 @@ function Portal({ onClose }) {
                           </button>
                         ) : (
                           <div className="gv-event-join">
-                            {teamsAllowed && (
+                            {joinOnly && <p className="gv-event-note">All places are taken. You can still join a team that has already registered.</p>}
+                            {teamsAllowed && !joinOnly && (
                               <select aria-label={`How to join ${event.name}`} value={mode}
                                 onChange={e => setEventForm(event.id, { mode: e.target.value })}>
                                 <option value="individual">{pairedSolo ? 'Individual (we will team you up)' : 'Individual'}</option>
