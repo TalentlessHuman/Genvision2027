@@ -123,7 +123,22 @@ const markUnpaidRequests = () => Registration.updateMany(
   { $set: { accommodationStatus: 'awaiting_payment' } }
 ).catch(error => console.error('Could not mark unpaid room requests:', error.message));
 const eventSeatsTaken = (eventId, session) => Registration.countDocuments({ ...activeAccounts, events: eventId }).session(session || null);
-const eventFullMessage = event => `${event.name} is full: all ${event.seats} seats are taken.`;
+// Seats an event has used. Normally every registered student takes a seat; an event set to count "entries"
+// (e.g. Poster Presentation) counts each team once plus each solo participant.
+const eventSeatsUsed = async (event, session) => {
+  if (event?.seatMode !== 'entries') return eventSeatsTaken(event.id, session);
+  const people = await Registration.find({ ...activeAccounts, events: event.id }).select('eventTeams').session(session || null).lean();
+  const teams = new Set();
+  let solos = 0;
+  for (const person of people) {
+    const entry = (person.eventTeams || []).find(t => t.eventId === event.id && t.status !== 'pending' && t.teamKey);
+    if (entry) teams.add(entry.teamKey); else solos += 1;
+  }
+  return teams.size + solos;
+};
+const eventFullMessage = event => event.seatMode === 'entries'
+  ? `${event.name} is full: all ${event.seats} places (teams and solo entries) are taken.`
+  : `${event.name} is full: all ${event.seats} seats are taken.`;
 const isSchoolStudent = r => /^(class|std\.?|grade)?\s*1[12](th)?$/i.test(String(r?.degree || '').trim());
 const schoolAccommodationMessage = 'Accommodation is not available for Class 11 and Class 12 students.';
 const normalizeTeam = name => String(name || '').trim().replace(/\s+/g, ' ').toLowerCase();
@@ -212,7 +227,10 @@ async function siteEvents(portalConfig, doc) {
     });
   }
   // Seat limit per event (students, not teams), set in the registration admin; 0 means no limit.
-  for (const event of events.values()) event.seats = Math.max(0, Number(c.eventSeats?.[event.id]) || 0);
+  for (const event of events.values()) {
+    event.seats = Math.max(0, Number(c.eventSeats?.[event.id]) || 0);
+    event.seatMode = c.eventSeatModes?.[event.id] === 'entries' ? 'entries' : 'students';
+  }
   return [...events.values()];
 }
 
@@ -239,7 +257,7 @@ router.get('/event-seats', async (_req, res, next) => {
     if (!eventSeatsCache.data || Date.now() - eventSeatsCache.at > 30000) {
       const events = (await siteEvents(await config())).filter(event => event.active && event.seats);
       const data = await Promise.all(events.map(async event => {
-        const left = Math.max(0, event.seats - await eventSeatsTaken(event.id));
+        const left = Math.max(0, event.seats - await eventSeatsUsed(event));
         return { id: event.id, seatsLeft: left, full: left === 0 };
       }));
       eventSeatsCache = { at: Date.now(), data };
@@ -250,7 +268,7 @@ router.get('/event-seats', async (_req, res, next) => {
     next(error);
   }
 });
-router.get('/config',async(_req,res)=>{const c=await config();const events=await siteEvents(c);const counters=await CapacityCounter.find({}).lean();const count=k=>counters.find(x=>x.key===k);res.json({...feeDetails(),overallAccommodationCap:c.overallAccommodationCap,overallRemaining:Math.max(0,(count('overall')?.cap??c.overallAccommodationCap)-(count('overall')?.reserved||0)),colleges:c.colleges.filter(x=>x.active).map(x=>({name:x.name,key:x.key,cap:x.cap,remaining:Math.max(0,(count(`college:${x.key}`)?.cap??x.cap)-(count(`college:${x.key}`)?.reserved||0))})),otherCap:c.otherCap,otherRemaining:Math.max(0,(count('other')?.cap??c.otherCap)-(count('other')?.reserved||0)),accommodationFull:{male:await accommodationFullFor('male'),female:await accommodationFullFor('female')},accommodationClosed:!!c.accommodationClosed,accommodationClosedMessage:c.accommodationClosed?accommodationClosedText(c):'',registrationsPaused:!!c.registrationsPaused,registrationsPausedMessage:c.registrationsPaused?registrationsPausedText(c):'',paymentsPaused:!!c.paymentsPaused,paymentsPausedMessage:c.paymentsPaused?paymentsPausedText(c):'',formFields:c.formFields,events:await Promise.all(events.filter(x=>x.active).map(async x=>({...x,full:!!x.seats&&await eventSeatsTaken(x.id)>=x.seats}))),eventNames:Object.fromEntries(events.map(event=>[event.id,event.name]))});});
+router.get('/config',async(_req,res)=>{const c=await config();const events=await siteEvents(c);const counters=await CapacityCounter.find({}).lean();const count=k=>counters.find(x=>x.key===k);res.json({...feeDetails(),overallAccommodationCap:c.overallAccommodationCap,overallRemaining:Math.max(0,(count('overall')?.cap??c.overallAccommodationCap)-(count('overall')?.reserved||0)),colleges:c.colleges.filter(x=>x.active).map(x=>({name:x.name,key:x.key,cap:x.cap,remaining:Math.max(0,(count(`college:${x.key}`)?.cap??x.cap)-(count(`college:${x.key}`)?.reserved||0))})),otherCap:c.otherCap,otherRemaining:Math.max(0,(count('other')?.cap??c.otherCap)-(count('other')?.reserved||0)),accommodationFull:{male:await accommodationFullFor('male'),female:await accommodationFullFor('female')},accommodationClosed:!!c.accommodationClosed,accommodationClosedMessage:c.accommodationClosed?accommodationClosedText(c):'',registrationsPaused:!!c.registrationsPaused,registrationsPausedMessage:c.registrationsPaused?registrationsPausedText(c):'',paymentsPaused:!!c.paymentsPaused,paymentsPausedMessage:c.paymentsPaused?paymentsPausedText(c):'',formFields:c.formFields,events:await Promise.all(events.filter(x=>x.active).map(async x=>({...x,full:!!x.seats&&await eventSeatsUsed(x)>=x.seats}))),eventNames:Object.fromEntries(events.map(event=>[event.id,event.name]))});});
 router.post('/documents/:kind',requireParticipant,upload.single('file'),async(req,res)=>{if(!['collegeId','governmentId'].includes(req.params.kind))return res.status(400).json({message:'Invalid document type.'});if(!req.file)return res.status(400).json({message:'Upload a PDF or image up to 1 MB.'});try{const doc=await uploadPrivateDocument(req.file);res.status(201).json({document:{publicId:doc.publicId,cloud:doc.cloud,format:doc.format}});}catch(e){res.status(503).json({message:e.message})}});
 // Participant sign-up now lives on the separate registration site, which calls
 // /external/register below. The old in-site form endpoint is retired so nobody can bypass it.
@@ -765,7 +783,9 @@ router.post('/events/register', requireParticipant, async (req, res, next) => {
         if (!event) return { status: 400, message: 'This event is not open for registration right now.' };
         const applicant = await Registration.findOne({ _id: req.participantId, ...activeAccounts }).select('degree events').session(session).lean();
         if (!isEligible(event.eligibility, applicant?.degree)) return { status: 403, message: notEligibleMessage(event, applicant?.degree) };
-        if (event.seats && !applicant?.events?.includes(event.id) && await eventSeatsTaken(event.id, session) >= event.seats) {
+        // Joining an existing team uses no new place when the event counts entries (the team already holds one).
+        const joiningTeam = event.seatMode === 'entries' && req.body?.mode === 'join';
+        if (event.seats && !joiningTeam && !applicant?.events?.includes(event.id) && await eventSeatsUsed(event, session) >= event.seats) {
           return { status: 409, message: eventFullMessage(event), eventFull: true };
         }
         // Team entries: one member creates the team and chooses its size; the others join it by name.
@@ -860,7 +880,7 @@ router.post('/events/team-requests', requireParticipant, async (req, res, next) 
           return { status: 409, message: `${target.name} is not eligible for ${event.name} (open to ${event.eligibility} students only).` };
         }
         if (target.paymentStatus !== 'paid') return { status: 409, message: `${target.name} has not completed payment yet.` };
-        if (event?.seats && await eventSeatsTaken(eventId, session) >= event.seats) return { status: 409, message: eventFullMessage(event) };
+        if (event?.seats && event.seatMode !== 'entries' && await eventSeatsUsed(event, session) >= event.seats) return { status: 409, message: eventFullMessage(event) };
         const size = mine.teamSize || 20;
         const count = await Registration.countDocuments(approvedTeam(eventId, mine.teamKey)).session(session);
         if (count >= size) return { status: 409, message: `Your team is already full (${size} members).` };
@@ -1030,7 +1050,7 @@ router.get('/external/participants', requireBridge, async (_req, res, next) => {
     const counter = key => { const c = genderCounters.find(x => x.key === key); return { cap: c?.cap || 0, reserved: c?.reserved || 0 }; };
     res.json({
       events: Object.fromEntries(events.map(event => [event.id, event.name])),
-      eventRules: Object.fromEntries(events.map(event => [event.id, { min: event.minGroupSize, max: event.maxGroupSize, active: event.active, seats: event.seats }])),
+      eventRules: Object.fromEntries(events.map(event => [event.id, { min: event.minGroupSize, max: event.maxGroupSize, active: event.active, seats: event.seats, seatMode: event.seatMode }])),
       accommodationCapacity: { male: counter('gender:male'), female: counter('gender:female') },
       payments: { paused: !!settings.paymentsPaused, message: settings.paymentsPausedMessage || '' },
       registrations: { paused: !!settings.registrationsPaused, message: settings.registrationsPausedMessage || '' },
@@ -1334,14 +1354,22 @@ router.put('/external/event-seats', requireBridge, async (req, res, next) => {
   try {
     const eventId = String(req.body?.eventId || '');
     const seats = Number(req.body?.seats);
+    const seatMode = req.body?.seatMode;
+    if (seatMode !== undefined && !['students', 'entries'].includes(seatMode)) return res.status(400).json({ message: 'Choose how seats are counted.' });
     if (!Number.isInteger(seats) || seats < 0 || seats > 100000) return res.status(400).json({ message: 'Enter a whole number of seats (0 for no limit).' });
     const c = await config();
     const event = (await siteEvents(c)).find(e => e.id === eventId);
     if (!event) return res.status(404).json({ message: 'Event not found.' });
     c.eventSeats = { ...(c.eventSeats || {}), [eventId]: seats };
     c.markModified('eventSeats');
+    if (seatMode) {
+      c.eventSeatModes = { ...(c.eventSeatModes || {}), [eventId]: seatMode };
+      c.markModified('eventSeatModes');
+    }
     await c.save();
-    res.json({ eventId, seats, taken: await eventSeatsTaken(eventId) });
+    eventSeatsCache = { at: 0, data: null };
+    const mode = c.eventSeatModes?.[eventId] === 'entries' ? 'entries' : 'students';
+    res.json({ eventId, seats, seatMode: mode, taken: await eventSeatsUsed({ ...event, seatMode: mode }) });
   } catch (error) {
     next(error);
   }
