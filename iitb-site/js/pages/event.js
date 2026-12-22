@@ -28,7 +28,6 @@
         const sponsorCard = sponsor ? `<div class="ev-card gv-ev-sponsor-card">
                             <h3>Event sponsor</h3>
                             <span class="gv-ev-sponsor-logo is-large">${sponsorLogo}</span>
-                            <p><strong>${esc(sponsor.name)}</strong> is the official sponsor of ${esc(event.name)}.</p>
                             ${sponsor.url ? `<a class="ev-secondary" href="${esc(sponsor.url)}" target="_blank" rel="noreferrer">Visit ${esc(sponsor.name)} ${icon('ArrowUpRight', 16)}</a>` : ''}
                         </div>` : '';
 
