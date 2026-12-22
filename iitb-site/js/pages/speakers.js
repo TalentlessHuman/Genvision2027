@@ -16,7 +16,7 @@
                         const when = [s.talkDate, s.talkTime].map(v => String(v || '').trim()).filter(Boolean).join(' · ');
                         return `
                         <a class="card color-card c${i % 4} interactive-card gv-card-link gv-speaker-card" href="${esc(speakerHref(slugs[i]))}">
-                            <span class="gv-speaker-photo">${s.img ? `<img src="${esc(img(s.img))}" alt="" loading="lazy">` : `<span class="gv-speaker-initials">${esc(String(s.name).trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase())}</span>`}</span>
+                            <span class="gv-speaker-photo">${s.img ? `<img src="${esc(img(s.img))}" alt="" loading="lazy">` : `<span class="gv-speaker-initials">${esc(String(s.name).trim().replace(/^(?:(?:prof|dr|mr|mrs|ms|miss|shri|smt)\.?\s+)+/i, '').split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase())}</span>`}</span>
                             <div class="card-body">
                                 <h3>${esc(s.name)}</h3>
                                 ${line ? `<p class="gv-speaker-line">${esc(line)}</p>` : ''}
