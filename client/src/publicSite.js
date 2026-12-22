@@ -20,6 +20,8 @@ export function publicUrl(path) {
     const hash = (path || '').includes('#') ? path.slice(path.indexOf('#')) : '';
     const event = clean.match(/^\/events\/([^/]+)$/);
     if (event) return `${PUBLIC_SITE}event.html?e=${encodeURIComponent(decodeURIComponent(event[1]))}`;
+    const speaker = clean.match(/^\/speakers\/([^/]+)$/);
+    if (speaker) return `${PUBLIC_SITE}speaker.html?s=${encodeURIComponent(decodeURIComponent(speaker[1]))}`;
     const file = FILES[clean];
     if (!file) return PUBLIC_SITE;
     return PUBLIC_SITE + (file === 'index.html' ? '' : file) + hash;
