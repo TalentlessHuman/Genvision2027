@@ -358,7 +358,7 @@
         return stats;
     };
     const statStrip = (event, seats) => `<dl class="gv-stats">${eventStats(event, seats).map(([label, value]) =>
-        `<div class="${label === 'Seats' ? 'is-full' : label === 'Seats left' ? 'is-seats' : ''}"><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>`;
+        `<div class="${label === 'Seats' ? 'is-full' : label === 'Seats left' ? 'is-seats' : label === 'Eligibility' ? 'is-wide' : ''}"><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>`;
 
     // Event sponsor: the event's "Sponsored by" name, matched to the Sponsors list for its logo and link.
     const eventSponsor = (data, event) => {
