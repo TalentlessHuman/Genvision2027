@@ -99,3 +99,18 @@
 @media (max-width: 640px) {
     .gv-speaker-hero .gv-speaker-hero-inner { grid-template-columns: 1fr; justify-items: start; }
 }
+
+/* Event sponsor ("Sponsored by" logo on event cards and the event page) */
+.gv-ev-sponsor { display: inline-flex; align-items: center; gap: 10px; margin-top: 14px; text-decoration: none; color: inherit; }
+.gv-ev-sponsor-label { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; opacity: .75; }
+.gv-ev-sponsor-logo { display: inline-flex; align-items: center; justify-content: center; background: #fff; border-radius: 10px; padding: 5px 12px; min-height: 36px; }
+.gv-ev-sponsor-logo img { height: 26px; width: auto; max-width: 140px; object-fit: contain; display: block; }
+.gv-ev-sponsor-logo b { color: #030912; font-size: 14px; }
+.gv-ev-sponsor.is-hero { margin: 4px 0 18px; color: #fff; }
+.gv-ev-sponsor.is-hero .gv-ev-sponsor-logo { min-height: 44px; padding: 6px 14px; box-shadow: 0 6px 20px rgba(0, 0, 0, .25); }
+.gv-ev-sponsor.is-hero .gv-ev-sponsor-logo img { height: 32px; max-width: 170px; }
+a.gv-ev-sponsor.is-hero:hover .gv-ev-sponsor-logo { transform: translateY(-1px); }
+.gv-ev-sponsor-card { margin-top: 18px; }
+.gv-ev-sponsor-logo.is-large { width: 100%; min-height: 90px; padding: 14px; margin: 6px 0 12px; }
+.gv-ev-sponsor-logo.is-large img { height: 60px; max-width: 220px; }
+.gv-ev-sponsor-card p { margin: 0 0 12px; }
