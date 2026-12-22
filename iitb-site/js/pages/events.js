@@ -1,7 +1,7 @@
 /* Events page: every published event as a card linking to its own page. */
 (function () {
     'use strict';
-    const { esc, img, eventHref, pageHeader, publicEvents, eventFacts, loadSeats, sponsorBadge } = window.GV;
+    const { esc, img, eventHref, pageHeader, publicEvents, eventFacts, loadSeats, sponsorBadge, statStrip } = window.GV;
 
     window.GV.start((data, { seats }) => {
         const events = publicEvents(data);
@@ -16,7 +16,7 @@
                             <div class="card-body">
                                 <h3>${esc(e.name)}</h3>
                                 <p>${esc(e.desc)}</p>
-                                <ul class="botanical-event-facts">${eventFacts(e, seats).map(f => `<li>${esc(f)}</li>`).join('')}</ul>
+                                ${statStrip(e, seats)}
                                 ${sponsorBadge(data, e)}
                                 <span class="card-open-hint">${esc(data.navigation.eventDetails)} ↗</span>
                             </div>

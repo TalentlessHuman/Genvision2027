@@ -21,7 +21,7 @@
                                 <h3>${esc(s.name)}</h3>
                                 ${line ? `<p class="gv-speaker-line">${esc(line)}</p>` : ''}
                                 ${s.talkTitle ? `<p class="gv-speaker-talk">${icon('Mic', 15)} ${esc(s.talkTitle)}</p>` : ''}
-                                ${when ? `<ul class="botanical-event-facts"><li>${esc(when)}</li></ul>` : ''}
+                                ${when ? `<p class="gv-icon-line">${icon('CalendarDays', 15)} ${esc(when)}</p>` : ''}
                                 <span class="card-open-hint">View speaker ↗</span>
                             </div>
                         </a>`;

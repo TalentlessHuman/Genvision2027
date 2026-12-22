@@ -65,7 +65,7 @@
                         <section class="ev-block">
                             <h2>About the speaker</h2>
                             ${text(s.bio) ? paragraphs(s.bio) : '<p class="ev-muted">More about this speaker will be shared soon.</p>'}
-                            ${topics.length ? `<ul class="botanical-event-facts gv-speaker-topics">${topics.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
+                            ${topics.length ? `<ul class="gv-topics">${topics.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
                         </section>
                         ${s.videoUrl ? `<section class="ev-block"><h2>Watch</h2><div class="ev-video">
                             <video src="${esc(img(s.videoUrl))}" controls playsinline preload="metadata"></video>
