@@ -1,0 +1,101 @@
+                .announcement-row {
+                    width: 100%;
+                    border: 0;
+                    background: transparent;
+                    color: inherit;
+                    text-align: left;
+                    cursor: pointer;
+                    font: inherit;
+                }
+                .announcement-row:hover .announcement-title { color: #5ce1e6 !important; }
+                .gv-announcement-backdrop {
+                    position: fixed; inset: 0; z-index: 3000;
+                    background: rgba(3, 9, 18, .68);
+                    backdrop-filter: blur(7px);
+                    display: flex; justify-content: flex-end;
+                }
+                .gv-announcement-drawer {
+                    position: relative; width: min(480px, 100%);
+                    height: 100%; overflow-y: auto; box-sizing: border-box;
+                    padding: 76px 42px 42px;
+                    color: #f3f6f9;
+                    background: linear-gradient(145deg, #08172c, #050e1c 75%);
+                    border-left: 1px solid rgba(92, 225, 230, .45);
+                    box-shadow: -18px 0 60px rgba(3, 9, 18, .35);
+                    animation: gvDrawerIn .28s ease-out;
+                }
+                .gv-announcement-close {
+                    position: absolute; top: 22px; right: 22px;
+                    width: 42px; height: 42px; display: grid; place-items: center;
+                    border: 1px solid rgba(92, 225, 230, .35); border-radius: 50%;
+                    background: rgba(255, 255, 255, .06); color: #f3f6f9; cursor: pointer;
+                }
+                .gv-announcement-kicker {
+                    display: inline-block; color: #5ce1e6; font-size: 11px;
+                    font-weight: 800; letter-spacing: 2px; text-transform: uppercase;
+                    margin-bottom: 18px;
+                }
+                .gv-announcement-drawer h2 {
+                    margin: 0; font-size: clamp(26px, 4vw, 36px);
+                    line-height: 1.2; color: #ffffff;
+                }
+                .gv-announcement-drawer-rule {
+                    width: 64px; height: 3px; margin: 26px 0;
+                    background: #5ce1e6; border-radius: 5px;
+                }
+                .gv-announcement-drawer p {
+                    color: rgba(243, 246, 249, .86); font-size: 16px; line-height: 1.8;
+                    white-space: pre-wrap;
+                }
+                .gv-announcement-drawer time {
+                    display: block; margin-top: 28px; color: #5ce1e6;
+                    font-size: 13px;
+                }
+                @keyframes gvDrawerIn { from { transform: translateX(35px); opacity: .5; } to { transform: translateX(0); opacity: 1; } }
+                @media (max-width: 600px) {
+                    .latest-announcements { padding: 18px 5% !important; }
+                    .latest-announcements .announcement-panel { width: 100% !important; }
+                    .gv-announcement-backdrop { align-items: flex-end; }
+                    .gv-announcement-drawer {
+                        width: 100%; height: auto; max-height: 82vh;
+                        border-left: 0; border-top: 1px solid rgba(92, 225, 230, .45);
+                        border-radius: 22px 22px 0 0; padding: 68px 25px 32px;
+                        animation: gvDrawerUp .28s ease-out;
+                    }
+                    @keyframes gvDrawerUp { from { transform: translateY(35px); opacity: .5; } to { transform: translateY(0); opacity: 1; } }
+                }
+
+/* Loading screen */
+.gv-loader{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:#061223}.gv-loader img{width:min(150px,38vw);height:auto;animation:gv-loader-pulse 1.4s ease-in-out infinite}@keyframes gv-loader-pulse{0%,100%{opacity:.55;transform:scale(.96)}50%{opacity:1;transform:scale(1)}}@media (prefers-reduced-motion:reduce){.gv-loader img{animation:none}}
+
+/* Page links are <a> elements; give them the same look as the menu buttons. */
+#root a.brand, #root a.menu-link, #root .desktop-nav a, #root a.register-top { text-decoration: none; }
+#root .desktop-nav a { display: inline-flex; align-items: center; }
+#root a.menu-link { box-sizing: border-box; }
+.gv-menu-layer[hidden] { display: none; }
+#root a.gv-card-link { display: block; color: inherit; text-decoration: none; }
+#root a.ev-back, #root a.ev-more-card { text-decoration: none; }
+
+/* Speakers list: cards like the Events page */
+.gv-speaker-grid .gv-speaker-card { display: flex; flex-direction: column; }
+.gv-speaker-photo { display: block; aspect-ratio: 4 / 3; overflow: hidden; background: linear-gradient(150deg, #0b2a5c, #030912); }
+.gv-speaker-photo img { width: 100%; height: 100%; object-fit: cover; object-position: center 20%; display: block; }
+.gv-speaker-initials { display: grid; place-items: center; width: 100%; height: 100%; color: #5ce1e6; font: 700 2.4rem Poppins, 'DM Sans', sans-serif; letter-spacing: .02em; }
+.gv-speaker-card .gv-speaker-line { margin: 2px 0 6px; font-weight: 600; opacity: .85; }
+.gv-speaker-card .gv-speaker-talk { display: flex; gap: 6px; align-items: flex-start; margin: 0 0 8px; font-style: italic; }
+.gv-speaker-card .gv-speaker-talk svg { flex: none; margin-top: 3px; color: #0097b2; }
+
+/* Speaker page */
+.gv-speaker-hero { min-height: 0; }
+.gv-speaker-hero .gv-speaker-hero-inner { display: grid; grid-template-columns: auto 1fr; gap: clamp(18px, 4vw, 40px); align-items: center; }
+.gv-speaker-hero-photo { display: block; width: clamp(120px, 18vw, 200px); aspect-ratio: 1; border-radius: 50%; overflow: hidden; background: linear-gradient(150deg, #0b2a5c, #030912); box-shadow: 0 0 0 4px #5ce1e6; }
+.gv-speaker-hero-photo img { width: 100%; height: 100%; object-fit: cover; object-position: center 20%; display: block; }
+.gv-speaker-hero-talk { display: flex; gap: 8px; align-items: flex-start; margin: 4px 0 12px; color: #5ce1e6; font-weight: 600; font-size: 1.05rem; }
+.gv-speaker-hero-talk svg { flex: none; margin-top: 4px; }
+.gv-speaker-topics { margin-top: 14px; }
+.gv-speaker-links { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 8px; }
+.gv-speaker-links a { display: flex; align-items: center; gap: 8px; color: inherit; font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+.gv-speaker-links a:hover { color: #0097b2; }
+@media (max-width: 640px) {
+    .gv-speaker-hero .gv-speaker-hero-inner { grid-template-columns: 1fr; justify-items: start; }
+}

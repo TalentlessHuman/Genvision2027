@@ -1,0 +1,2240 @@
+:root {
+    --forest: #08162b;
+    --forest-dark: #061223;
+    --cream: #ebf0f4;
+    --sage: #e4eaee;
+    --ink: #08172d;
+    --serif: 'Poppins', 'DM Sans', sans-serif;
+}
+
+body:has(.botanical-header) {
+    background: radial-gradient(ellipse at 90% 12%, #0a1c37, var(--forest-dark) 65%);
+    color: var(--cream);
+}
+
+body:has(.botanical-header)::before {
+    display: none;
+}
+
+#root > .botanical-header {
+    background: var(--forest-dark) !important;
+    color: var(--cream);
+    border-color: #ffffff24;
+}
+
+#root > .botanical-header .navbar-logo {
+    aspect-ratio: 1;
+    height: auto;
+    object-fit: cover;
+    border-radius: 10px !important;
+}
+
+#root > .botanical-header :is(.brand, .desktop-nav :is(button, a), .icon-btn) {
+    color: var(--cream);
+}
+
+#root > .botanical-header .desktop-nav :is(button, a):hover {
+    color: var(--sage) !important;
+}
+
+#root > .botanical-header :is(.register-top, .icon-btn) {
+    border: 1px solid #ffffff45;
+    box-shadow: none;
+}
+
+#root > .botanical-header .register-top {
+    background: var(--cream) !important;
+    color: var(--ink) !important;
+}
+
+#root > .botanical-header .icon-btn {
+    background: transparent;
+}
+
+#root > .botanical-home {
+    max-width: none;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    background: var(--forest);
+    color: var(--cream);
+    text-align: start;
+}
+
+.botanical-home > :is(.botanical-hero, .botanical-about, .botanical-events, .botanical-schedule) {
+    width: 100%;
+    max-width: none;
+    margin-inline: 0;
+}
+
+.botanical-inner {
+    width: min(100% - clamp(36px, 10vw, 144px), 1280px);
+    margin-inline: auto;
+}
+
+.botanical-hero {
+    position: relative;
+    isolation: isolate;
+    padding-block: clamp(32px, 6vw, 78px);
+    background: linear-gradient(120deg, var(--forest-dark), #091931);
+    color: var(--cream);
+}
+
+.botanical-hero::before {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    content: '';
+    pointer-events: none;
+    background: repeating-radial-gradient(ellipse at 104% -14%, transparent 0 26px, #ccd4dc40 27px 28px, transparent 29px 43px);
+    mask-image: radial-gradient(ellipse at 100% 0%, #030912 0%, transparent 57%);
+}
+
+.botanical-hero-layout {
+    display: grid;
+    align-items: center;
+    gap: clamp(24px, 5vw, 68px);
+}
+
+.botanical-hero-layout.has-gallery {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+}
+
+.botanical-slideshow {
+    position: relative;
+    margin: 0;
+    padding: 8px;
+    overflow: hidden;
+    border: 1px solid #e4eaee75;
+    border-radius: 24px;
+    background: #091a32;
+    box-shadow: 0 16px 32px #050e1b50;
+}
+
+.botanical-slide-frame {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    border-radius: 16px 16px 0 0;
+}
+
+.botanical-slideshow figcaption {
+    padding: 11px 16px;
+    border-radius: 0 0 16px 16px;
+    background: var(--cream);
+    color: var(--ink);
+    text-align: right;
+    font-size: .88rem;
+    font-weight: 700;
+}
+
+.botanical-slideshow figcaption a,
+.botanical-text-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    text-underline-offset: 4px;
+}
+
+.botanical-hero-actions,
+.botanical-section-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 20px;
+}
+
+.botanical-section-heading {
+    justify-content: space-between;
+    margin-bottom: 24px;
+}
+
+.botanical-section-heading h2 {
+    margin-bottom: 0;
+}
+
+.botanical-slideshow img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+}
+
+.botanical-slide-controls {
+    position: absolute;
+    bottom: 12px;
+    right: 12px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 999px;
+    background: var(--forest-dark);
+    color: var(--cream);
+    font-size: .78rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.botanical-slide-controls button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--cream);
+    color: var(--ink);
+}
+
+.botanical-slide-controls button:hover {
+    background: var(--sage);
+}
+
+.botanical-kicker {
+    font-size: .72rem;
+    font-weight: 800;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+}
+
+.botanical-hero h1,
+.botanical-home h2,
+.botanical-home h3 {
+    font-family: var(--serif);
+    font-weight: 400;
+    line-height: 1.03;
+    letter-spacing: -.045em;
+}
+
+.botanical-hero h1 {
+    margin: 12px 0 18px;
+    text-transform: capitalize;
+    font-size: clamp(2.7rem, 6.1vw, 6.4rem);
+}
+
+.botanical-hero h1 span {
+    display: block;
+    color: var(--sage);
+}
+
+.botanical-tagline {
+    max-width: 30ch;
+    margin: 0 0 22px;
+    color: var(--cream);
+    font-size: clamp(1rem, 1.6vw, 1.2rem);
+}
+
+.botanical-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 18px;
+    border-radius: 999px;
+    background: var(--cream);
+    color: var(--ink);
+    font-weight: 750;
+    text-decoration: none;
+}
+
+.botanical-button:hover {
+    background: var(--sage);
+    color: var(--ink);
+}
+
+.botanical-home :is(a, button):focus-visible,
+#root > .botanical-header button:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 4px;
+}
+
+#root .botanical-hero .gv-countdown {
+    width: min(100%, 355px);
+    margin: 24px 0 0;
+    padding: 16px 0;
+    border: 0;
+    border-block: 1px solid #e4eaee5e;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+#root .botanical-hero .gv-time-box strong {
+    color: var(--cream);
+    font: 400 clamp(1.65rem, 4vw, 2.45rem)/1 var(--serif);
+    font-variant-numeric: lining-nums tabular-nums;
+    text-shadow: none;
+}
+
+.botanical-hero .gv-time-box span {
+    color: var(--sage);
+    font-size: .61rem;
+    letter-spacing: .09em;
+}
+
+.botanical-hero .gv-time-box:not(:last-child) {
+    border-color: #e4eaee45;
+}
+
+.botanical-home .latest-announcements {
+    margin: 0 auto;
+    padding: 16px 0;
+}
+
+.botanical-home .latest-announcements .announcement-panel {
+    background: var(--forest-dark) !important;
+    border-color: #e4eaee4d !important;
+    box-shadow: none !important;
+}
+
+.botanical-home .announcement-panel :is(h2, .announcement-arrow) {
+    color: var(--sage);
+    text-shadow: none;
+}
+
+.botanical-about,
+.botanical-schedule {
+    padding-block: clamp(50px, 7vw, 108px);
+    background: var(--cream);
+    color: var(--ink);
+}
+
+.botanical-about {
+    border-radius: 0 clamp(28px, 7vw, 104px) 0 clamp(28px, 7vw, 104px);
+}
+
+.botanical-schedule {
+    border-radius: clamp(28px, 7vw, 104px) 0 0;
+}
+
+.botanical-home :is(.botanical-about, .botanical-events, .botanical-schedule) h2::before {
+    display: block;
+    width: 42px;
+    height: 2px;
+    margin-bottom: 15px;
+    background: currentColor;
+    opacity: .55;
+    content: '';
+}
+
+.botanical-hero-copy > .botanical-kicker {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.botanical-hero-copy > .botanical-kicker::before {
+    width: 22px;
+    height: 1px;
+    background: #cbd3db;
+    content: '';
+}
+
+.botanical-about-grid.has-photo,
+.botanical-schedule-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.15fr;
+    align-items: center;
+    gap: clamp(28px, 6vw, 90px);
+}
+
+.botanical-about-grid img {
+    width: 100%;
+    height: clamp(285px, 33vw, 470px);
+    object-fit: cover;
+    object-position: 77% center;
+    border-radius: 42% 58% 43% 57% / 34% 40% 60% 66%;
+    background: var(--sage);
+}
+
+.botanical-home h2 {
+    margin: 0 0 24px;
+    font-size: clamp(2.4rem, 5vw, 4.8rem);
+    color: inherit;
+}
+
+.botanical-about p,
+.botanical-dates p {
+    margin: 0 0 12px;
+    color: inherit;
+}
+
+.botanical-home .botanical-about p {
+    text-align: justify !important;
+    hyphens: auto;
+}
+
+.botanical-about p:last-child,
+.botanical-dates p:last-child {
+    margin-bottom: 0;
+}
+
+.botanical-events {
+    padding-block: clamp(50px, 7vw, 96px);
+    background: radial-gradient(ellipse at 88% 0%, #0b1f3c, var(--forest) 58%);
+}
+
+.botanical-event-grid {
+    --event-columns: 4;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 17px;
+}
+
+.botanical-event-grid article {
+    display: flex;
+    flex: 0 0 calc((100% - (var(--event-columns) - 1) * 17px) / var(--event-columns));
+    min-width: 0;
+    flex-direction: column;
+    min-height: 125px;
+    overflow: hidden;
+    border-radius: 18px;
+    background: var(--cream);
+    color: var(--ink);
+}
+
+.botanical-event-image {
+    display: block;
+    width: 100%;
+    height: 170px;
+    object-fit: cover;
+}
+
+.botanical-event-info {
+    display: grid;
+    align-content: center;
+    text-align: center;
+    gap: 6px;
+    flex: 1;
+    padding: 18px;
+}
+
+.botanical-home h3 {
+    margin: 0;
+    font-size: clamp(1.35rem, 2.5vw, 1.85rem);
+}
+
+.botanical-event-info :is(button, a) {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 3px 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    text-align: center;
+}
+
+.botanical-event-info :is(button, a) svg {
+    flex: none;
+}
+
+@media (max-width: 1000px) {
+    .botanical-event-grid { --event-columns: 3; }
+}
+
+@media (max-width: 750px) {
+    .botanical-event-grid { --event-columns: 2; }
+}
+
+@media (max-width: 480px) {
+    .botanical-event-grid { --event-columns: 1; }
+}
+
+.botanical-event-info :is(button, a):hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+.botanical-schedule-grid {
+    grid-template-columns: .8fr 1.2fr;
+}
+
+.botanical-schedule .botanical-button {
+    background: var(--forest);
+    color: var(--cream);
+}
+
+.botanical-schedule .botanical-button:hover {
+    background: var(--forest-dark);
+}
+
+.botanical-dates {
+    display: grid;
+    gap: 12px;
+}
+
+.botanical-dates article {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    border: 1px solid #08172d29;
+    border-radius: 15px;
+    padding: 16px 20px;
+    background: #f3f6f9;
+}
+
+.botanical-dates h3 {
+    margin: 4px 0;
+}
+
+#root .botanical-footer,
+#root .botanical-footer .footer-overlay {
+    background: var(--forest-dark);
+    color: var(--cream);
+}
+
+#root .botanical-footer .footer-overlay::before,
+#root .botanical-footer .footer-overlay::after {
+    display: none;
+}
+
+#root .botanical-footer :is(.footer-social a, .footer-location-icon) {
+    color: var(--sage) !important;
+}
+
+#root .botanical-footer .footer-social a:hover {
+    color: var(--cream) !important;
+}
+
+#root .botanical-footer .footer-background {
+    display: none;
+}
+
+#root .botanical-footer .footer-overlay {
+    position: relative;
+    inset: auto;
+    height: auto;
+    margin: 0;
+    padding: clamp(32px, 5vw, 72px) clamp(20px, 5vw, 72px);
+    border-top: 1px solid #e4eaee30;
+}
+
+#root .botanical-footer .footer-content {
+    position: relative;
+    inset: auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 20px clamp(24px, 6vw, 84px);
+    width: 100%;
+    max-width: 1190px;
+    height: auto;
+    margin: auto;
+    padding: 0;
+    transform: none;
+}
+
+.botanical-footer-brand {
+    grid-column: 1;
+    align-self: end;
+    justify-self: center;
+    width: min(100%, 360px);
+}
+
+.botanical-footer-brand svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+#root .botanical-footer .footer-social {
+    grid-column: 1;
+    flex-direction: row;
+    align-self: start;
+}
+
+#root .botanical-footer .footer-right {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    width: 100%;
+    min-width: 0;
+}
+
+@media (max-width: 760px) {
+    #root .botanical-footer .footer-content {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #root .botanical-footer .footer-right {
+        grid-column: 1;
+        grid-row: auto;
+    }
+}
+
+@media (max-width: 700px) {
+    .botanical-hero-layout.has-gallery {
+        grid-template-columns: 1fr;
+    }
+
+    .botanical-hero h1 {
+        font-size: clamp(2.7rem, 10vw, 4.75rem);
+    }
+
+    .botanical-about-grid.has-photo,
+    .botanical-schedule-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .botanical-about-grid img {
+        height: clamp(220px, 62vw, 365px);
+    }
+}
+
+.botanical-page,
+.side-menu:has(.menu-link),
+.gv-portal-page {
+    --bg: var(--forest-dark);
+    --card: #0a1b36;
+    --tx: var(--cream);
+    --mu: var(--sage);
+    --bd: #e4eaee45;
+    --acid: var(--sage);
+    color: var(--tx);
+}
+
+.botanical-page .page-heading {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding: clamp(24px, 5vw, 60px);
+    border: 1px solid var(--bd);
+    border-radius: 24px;
+    background: linear-gradient(118deg, #071326 25%, #0a1c36);
+}
+
+.botanical-page .page-heading::before {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    content: '';
+    pointer-events: none;
+    background: repeating-radial-gradient(ellipse at 100% 28%, transparent 0 17px, #dfe5eb50 18px 19px, transparent 20px 30px);
+    mask-image: linear-gradient(90deg, transparent 40%, black);
+    opacity: .38;
+}
+
+.botanical-page .page-heading p {
+    max-width: 58ch;
+}
+
+.botanical-home :is(.botanical-about, .botanical-schedule) {
+    background-image: radial-gradient(ellipse at 100% 0%, #e4eaee7a, transparent 58%);
+}
+
+.botanical-page :is(.gv-team-group-title, .ev-more h2) {
+    border-bottom: 1px solid var(--bd);
+    padding-bottom: 12px;
+}
+
+.botanical-page .gallery figure {
+    overflow: hidden;
+}
+
+.botanical-page .gallery figcaption {
+    background: var(--cream);
+}
+
+.botanical-page :is(.page-heading h1, .section-title, .gv-team-group-title, .card h3, .gv-schedule-day-head h2, .ev-page h1, .ev-page h2),
+.gv-portal-page :is(h2, h3),
+.admin-page .admin-page-header h1 {
+    font-family: var(--serif);
+    font-weight: 400;
+    letter-spacing: -.035em;
+    text-shadow: none;
+}
+
+.botanical-page :is(.page-heading h1, .page-heading p, .section-title, .section-sub, .gv-team-group-title) {
+    color: var(--tx);
+}
+
+.botanical-page .heading-rule span {
+    background: var(--sage);
+}
+
+.botanical-page :is(.color-card, .person-card, .gv-contact-card, .gv-contact-person, .gv-schedule-day, .faq, .game-wrap, .gallery figure) {
+    background: var(--cream);
+    color: var(--ink);
+    border: 1px solid #e4eaee80;
+    border-radius: 18px;
+    box-shadow: 0 12px 28px #0612232e;
+}
+
+.botanical-page :is(.color-card h3, .color-card p, .card-open-hint, .person-card h3, .person-card p,
+    .gv-contact-card h3, .gv-contact-card p, .gv-contact-card a, .gv-contact-person h3,
+    .gv-contact-person p, .gv-schedule-day h2, .gv-schedule-day h3, .gv-schedule-day p,
+    .gv-schedule-day small, .gv-schedule-day span, .gallery figcaption, .faq summary, .faq p) {
+    color: var(--ink) !important;
+    text-shadow: none;
+}
+
+#root .botanical-page :is(.person-card, .color-card) {
+    background: var(--cream) !important;
+    color: var(--ink);
+    border-color: var(--sage);
+}
+
+#root .botanical-page .color-card .card-body {
+    background: var(--cream);
+    color: var(--ink);
+}
+
+#root .botanical-page .person-card :is(h3, b, p, .card-open-hint),
+#root .botanical-page .gv-contact-card .gv-contact-text :is(small, b) {
+    color: var(--ink) !important;
+    opacity: 1;
+}
+
+#root .botanical-page .person-card .avatar {
+    border-color: #5c728e !important;
+}
+
+.botanical-page :is(.person-card, .gv-contact-card):focus-visible {
+    outline: 3px solid var(--sage);
+    outline-offset: 3px;
+}
+
+.botanical-page .gv-contact-people h2 {
+    color: var(--cream);
+}
+
+.botanical-page .gv-contact-people h2::before {
+    background: var(--sage);
+}
+
+.botanical-page .gv-contact-people .gv-contact-person {
+    background: linear-gradient(135deg, #f3f6f9, var(--sage));
+}
+
+.botanical-page .gv-contact-person :is(b, small, a, span) {
+    color: var(--ink);
+}
+
+.botanical-page .gv-contact-person a:hover {
+    text-decoration-thickness: 2px;
+}
+
+.botanical-page .gv-contact-person a:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 3px;
+}
+
+.botanical-page :is(.gv-schedule-event, .gv-schedule-rule, .gv-schedule-time, .gv-schedule-details) {
+    background: #f3f6f9;
+    border-color: #08172d32;
+    box-shadow: none;
+}
+
+.botanical-page :is(.gv-contact-icon, .gv-contact-go, .gv-schedule-date-icon, .gv-timeline-dot) {
+    color: var(--ink);
+    background: var(--sage);
+    border-color: #08172d32;
+    box-shadow: none;
+}
+
+.botanical-page :is(.btn, .gv-schedule-details) {
+    background: var(--sage) !important;
+    color: var(--ink) !important;
+    border-color: transparent;
+    box-shadow: none;
+}
+
+.botanical-page .game-wrap {
+    --tx: var(--ink);
+    --mu: #2d486c;
+    --card: #f3f6f9;
+    --bd: #08172d32;
+}
+
+.botanical-empty {
+    padding: 18px 22px;
+    border: 1px solid var(--bd);
+    border-radius: 14px;
+    background: var(--card);
+    color: var(--cream);
+}
+
+#root .botanical-page .ev-page {
+    --ev-lime: var(--sage);
+    --ev-teal: #cbd4dc;
+    --ev-mint: var(--sage);
+    --ev-text: var(--cream);
+    --ev-muted: #e1e7ec;
+    --ev-card: #091931;
+    --ev-line: #e4eaee45;
+}
+
+.botanical-page :is(.ev-hero, .ev-card, .ev-more-card) {
+    background-color: var(--forest);
+    box-shadow: none;
+}
+
+.side-menu:has(.menu-link) {
+    background: var(--forest-dark);
+    border-color: var(--bd);
+}
+
+.side-menu:has(.menu-link) :is(.menu-link, .theme-toggle) {
+    color: var(--cream);
+}
+
+html:has(.gv-portal-page) {
+    background: radial-gradient(ellipse at top, #0b1e3b, var(--forest-dark) 70%);
+}
+
+#root .gv-portal.gv-portal-page {
+    background: var(--forest-dark);
+    color: var(--cream);
+}
+
+#root .gv-portal.gv-portal-page.gv-portal-login {
+    background: var(--cream);
+    color: var(--ink);
+    --card: #f3f6f9;
+    --mu: #2d486c;
+    --bd: #08172d35;
+}
+
+#root .gv-portal-page .gv-portal-primary {
+    background: var(--sage);
+    color: var(--ink);
+}
+
+#root .gv-portal-login .gv-portal-primary {
+    background: var(--forest);
+    color: var(--cream);
+}
+
+.gv-portal-login .gv-portal-register-link {
+    color: var(--forest);
+}
+
+.gv-portal-grid article {
+    background: #091931;
+}
+
+#root .admin-page {
+    --bg: var(--cream);
+    --card: #fffaf1;
+    --tx: var(--ink);
+    --mu: #476052;
+    --bd: #15382d33;
+    --a: var(--sage);
+    --d: var(--sage);
+    --ink: #15382d;
+    background: var(--bg);
+    color: var(--tx);
+}
+
+body:has(.admin-page) {
+    background: var(--cream);
+}
+
+#root .admin-page :is(.admin-toolbar, .editor-savebar) {
+    background: var(--card);
+    border-color: var(--bd);
+}
+
+#root .admin-page :is(.admin-toolbar, .content-section-tabs, .editor-section-heading, .editor-section-fields, .editor-savebar) {
+    padding-inline: clamp(14px, 3vw, 28px) !important;
+}
+
+#root .admin-page .editor-workspace {
+    width: 100%;
+    max-width: 100%;
+}
+
+.admin-crawler-setting {
+    margin-block: 12px;
+    padding: 14px clamp(14px, 3vw, 28px);
+    border: 1px solid var(--bd);
+    border-radius: 10px;
+    background: var(--card);
+}
+
+.admin-crawler-setting label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+}
+
+.admin-crawler-setting input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--forest);
+}
+
+.admin-crawler-setting p {
+    margin: 4px 0 0;
+    color: var(--mu);
+}
+
+.botanical-jellyfish {
+    position: fixed;
+    inset: 0 auto auto 0;
+    z-index: 60;
+    width: 52px;
+    height: 68px;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.botanical-jellyfish[data-visible] {
+    visibility: visible;
+}
+
+.botanical-jellyfish svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    filter: drop-shadow(0 2px 3px #09182f80);
+}
+
+.botanical-jelly-tentacles {
+    stroke-width: 2.2px;
+    transform-origin: 50% 46%;
+    animation: jelly-drift 1.3s ease-in-out infinite alternate;
+}
+
+.botanical-jelly-bell {
+    transform-origin: 50% 40%;
+    animation: jelly-pulse 2.6s ease-in-out infinite;
+}
+
+@keyframes jelly-drift {
+    from { transform: skewX(-9deg); }
+    to { transform: skewX(9deg); }
+}
+
+@keyframes jelly-pulse {
+    50% { transform: scale(1.08, .93); }
+}
+
+@media (prefers-reduced-motion: reduce), (pointer: coarse) {
+    .botanical-jellyfish {
+        display: none;
+    }
+}
+
+#root .admin-page :is(.btn, .admin-toolbar button.active, .content-section-tabs button.active) {
+    background: var(--forest) !important;
+    color: var(--cream) !important;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .botanical-hero-copy,
+    .botanical-page .page-heading > :is(h1, p, .heading-rule),
+    .botanical-page .ev-hero-inner {
+        animation: botanical-arrive 440ms ease-out both;
+    }
+
+    .botanical-page .page-heading p {
+        animation-delay: 70ms;
+    }
+
+    .botanical-page .page-heading .heading-rule {
+        animation-delay: 120ms;
+    }
+
+    .botanical-slide-frame img {
+        animation: botanical-photo-in 460ms ease-out both;
+    }
+
+    .botanical-home :is(.botanical-button, .botanical-text-link, .botanical-event-grid article),
+    .botanical-page :is(.color-card, .person-card, .gv-contact-card, .gv-contact-person) {
+        transition: transform 200ms ease-out, box-shadow 200ms ease-out, background-color 200ms ease-out;
+    }
+
+    .botanical-home :is(.botanical-button, .botanical-text-link) svg,
+    .botanical-slideshow figcaption svg,
+    .botanical-event-info :is(button, a) svg {
+        transition: transform 180ms ease-out;
+    }
+
+    .botanical-home :is(a, button):is(:hover, :focus-visible) svg {
+        transform: translate(2px, -2px);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+        .botanical-home .botanical-event-grid article:hover,
+        .botanical-page :is(.color-card, .person-card, .gv-contact-card):hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 24px #06122345;
+        }
+
+        .botanical-page .gallery img {
+            transition: filter 200ms ease-out;
+        }
+
+        .botanical-page .gallery figure:hover img {
+            filter: brightness(1.08);
+        }
+    }
+
+    @supports (animation-timeline: view()) {
+        .botanical-home :is(.botanical-about-grid, .botanical-event-grid, .botanical-schedule-grid),
+        .botanical-page :is(.people-grid, .gv-schedule-day, .gv-contact-people, .ev-more) {
+            animation: botanical-arrive linear both;
+            animation-timeline: view();
+            animation-range: entry 0% entry 35%;
+        }
+
+        .botanical-home :is(.botanical-about-grid, .botanical-event-grid, .botanical-schedule-grid):focus-within,
+        .botanical-page :is(.people-grid, .gv-schedule-day, .gv-contact-people, .ev-more):focus-within {
+            animation: none;
+        }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .botanical-page :is(.ev-page, .heading-rule span) {
+        animation: none;
+    }
+}
+
+@keyframes botanical-arrive {
+    from { opacity: .65; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes botanical-photo-in {
+    from { opacity: .65; }
+    to { opacity: 1; }
+}
+
+/* ---- Home page clarity fixes (dates in hero, still announcement, readable About, informative event cards) ---- */
+.botanical-when {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 22px;
+    margin: -6px 0 24px;
+    color: var(--cream);
+    font-size: 1.02rem;
+    font-weight: 600;
+}
+
+.botanical-when span {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.botanical-when svg {
+    color: var(--sage);
+    flex: none;
+}
+
+.botanical-countdown {
+    margin-top: 34px;
+}
+
+#root .botanical-hero .botanical-countdown .gv-countdown {
+    margin-top: 0 !important;
+}
+
+.botanical-countdown-label {
+    margin: 0 0 10px;
+    color: var(--sage);
+    font-size: .74rem;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+}
+
+.announcement-ticker.is-static .announcement-track {
+    width: 100%;
+    animation: none !important;
+    transform: none !important;
+}
+
+.announcement-ticker.is-static,
+.announcement-ticker.is-static .announcement-track,
+.announcement-ticker.is-static .announcement-item {
+    white-space: normal;
+}
+
+.announcement-ticker.is-static .announcement-item {
+    padding-inline: 0;
+    text-align: left;
+}
+
+/* Header on phones: keep the brand and the Register/Login button side by side without overlapping. */
+@media (max-width: 480px) {
+    #root > .botanical-header .nav { gap: 8px; }
+    #root > .botanical-header .brand { gap: 8px; min-width: 0; }
+    #root > .botanical-header .brand img { width: 34px; height: 34px; }
+    #root > .botanical-header .brand span { font-size: 17px !important; white-space: nowrap; }
+    #root > .botanical-header .register-top { padding: 7px 11px !important; font-size: .76rem !important; white-space: nowrap; }
+}
+
+@media (max-width: 360px) {
+    #root > .botanical-header .brand span { display: none; }
+}
+
+.botanical-home .botanical-about p {
+    max-width: 68ch;
+    text-align: left !important;
+    hyphens: manual;
+    line-height: 1.7;
+}
+
+.botanical-event-grid {
+    --event-columns: 3;
+}
+
+.botanical-event-info {
+    align-content: start;
+    text-align: left;
+    gap: 8px;
+}
+
+.botanical-event-info :is(button, a) {
+    justify-content: space-between;
+    text-align: left;
+}
+
+.botanical-event-summary {
+    display: -webkit-box;
+    margin: 0;
+    overflow: hidden;
+    font-size: .92rem;
+    line-height: 1.5;
+    opacity: .85;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.botanical-event-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 2px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.botanical-event-facts li {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: #08162b14;
+    font-size: .78rem;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+@media (max-width: 1000px) {
+    .botanical-event-grid { --event-columns: 2; }
+}
+
+/* Phones: compact cards with a small photo beside the text, so all events fit in about two screens. */
+@media (max-width: 640px) {
+    .botanical-event-grid { --event-columns: 1; gap: 12px; }
+    .botanical-event-grid article {
+        display: grid;
+        grid-template-columns: 96px 1fr;
+        min-height: 0;
+    }
+    .botanical-event-image {
+        width: 96px;
+        height: 100%;
+        min-height: 118px;
+    }
+    .botanical-event-grid article:not(:has(.botanical-event-image)) { grid-template-columns: 1fr; }
+    .botanical-event-info { padding: 12px 14px; gap: 6px; }
+    .botanical-event-info h3 { font-size: 1.15rem; }
+    .botanical-event-summary { font-size: .84rem; -webkit-line-clamp: 2; }
+    .botanical-event-facts li { font-size: .72rem; padding: 2px 8px; }
+    .botanical-when { font-size: .95rem; margin-bottom: 20px; }
+}
+
+/* Phone menu: one readable style for every link */
+.side-menu:has(.menu-link) .menu-link:is(.c0, .c1, .c2, .c3) {
+    background: #0a1b36;
+    color: var(--cream);
+}
+
+.side-menu:has(.menu-link) .menu-link:is(.c0, .c1, .c2, .c3).active {
+    background: var(--cream);
+    color: var(--forest-dark);
+    outline: none;
+}
+
+/* Games corner: name prompt shown over the game after each game over */
+.game-stage {
+    position: relative;
+}
+
+.game-name-prompt {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 18px;
+    text-align: center;
+    background: var(--card, #f3f6f9);
+    border-radius: 20px;
+}
+
+.game-name-prompt label {
+    display: grid;
+    gap: 6px;
+    width: min(300px, 100%);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.game-name-prompt .player-name {
+    margin: 0;
+}
+
+.game-stage:has(.game-name-prompt) {
+    min-height: 330px;
+}
+
+/* Our Team page: team tabs */
+.gv-team-tabs {
+    margin: 0 0 26px;
+}
+
+.gv-team-tabs button.selected {
+    background: var(--cream) !important;
+    border-color: var(--cream) !important;
+    color: var(--forest-dark) !important;
+}
+
+/* Home page on phones: only the first 3 featured events, and the first About paragraph with Read more */
+.botanical-read-more {
+    display: none;
+}
+
+@media (max-width: 640px) {
+    .botanical-event-grid article:nth-child(n + 4) {
+        display: none;
+    }
+
+    .botanical-about-copy:not(.is-open) p:nth-of-type(n + 2) {
+        display: none;
+    }
+
+    .botanical-read-more {
+        display: inline-flex;
+        margin-top: 4px;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        font: inherit;
+        font-weight: 700;
+        text-decoration: underline;
+        text-underline-offset: 4px;
+        cursor: pointer;
+    }
+}
+
+/* Games corner: leaderboard beside the game on wider screens */
+@media (min-width: 860px) {
+    .game-wrap {
+        display: grid;
+        grid-template-columns: minmax(0, 460px) minmax(260px, 340px);
+        gap: 0 28px;
+        align-items: start;
+        max-width: 830px;
+    }
+
+    .game-wrap > .tabs {
+        grid-column: 1 / -1;
+    }
+
+    .game-wrap > .leaderboard {
+        margin: 0;
+        position: sticky;
+        top: 96px;
+    }
+}
+
+/* Home page: participant testimonials. Phones scroll the cards sideways instead of stacking them. */
+.botanical-testimonials {
+    padding-block: clamp(50px, 7vw, 96px);
+    background: var(--cream);
+    color: var(--ink);
+}
+
+.botanical-testimonials .botanical-section-heading p {
+    margin: 0;
+    opacity: .75;
+}
+
+.botanical-testimonial-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 17px;
+}
+
+.botanical-testimonial-list figure {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 18px;
+    margin: 0;
+    padding: 22px;
+    border-radius: 18px;
+    background: #f3f6f9;
+}
+
+.botanical-testimonial-list blockquote {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: 1.05rem;
+    line-height: 1.55;
+}
+
+.botanical-testimonial-list blockquote::before {
+    content: '\201C';
+}
+
+.botanical-testimonial-list blockquote::after {
+    content: '\201D';
+}
+
+.botanical-testimonial-list figcaption {
+    display: grid;
+    gap: 2px;
+    font-size: .88rem;
+}
+
+.botanical-testimonial-list figcaption span {
+    opacity: .7;
+}
+
+@media (max-width: 1000px) {
+    .botanical-testimonial-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 640px) {
+    .botanical-testimonial-list {
+        display: flex;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        gap: 12px;
+        margin-inline: -20px;
+        padding: 0 20px 8px;
+    }
+
+    .botanical-testimonial-list figure {
+        flex: 0 0 85%;
+        scroll-snap-align: center;
+        padding: 18px;
+    }
+
+    .botanical-testimonial-list blockquote { font-size: .98rem; }
+}
+
+/* Feedback page: same cards as the home page, on the dark page background */
+.gv-feedback-list figure {
+    color: var(--ink);
+}
+
+@media (max-width: 640px) {
+    .botanical-testimonial-list.gv-feedback-list {
+        display: grid;
+        grid-template-columns: 1fr;
+        overflow: visible;
+        margin-inline: 0;
+        padding: 0;
+    }
+}
+
+/* Home testimonials sit on the dark band after Featured Events, so the Schedule section's rounded corner meets
+   dark green as designed, and the band spans the full width like the other home sections. */
+.botanical-home > .botanical-testimonials {
+    width: 100%;
+    max-width: none;
+    margin-inline: 0;
+    padding-block: 0 clamp(50px, 7vw, 96px);
+    background: var(--forest);
+    color: var(--cream);
+}
+
+.botanical-home .botanical-testimonials h2::before {
+    display: block;
+    width: 42px;
+    height: 2px;
+    margin-bottom: 15px;
+    background: currentColor;
+    opacity: .55;
+    content: '';
+}
+
+.botanical-testimonial-list figure {
+    color: var(--ink);
+}
+
+/* Voices now comes after Event Schedule on the home page */
+.botanical-home > .botanical-testimonials {
+    padding-block: clamp(50px, 7vw, 96px);
+}
+
+/* Home photo carousel: no control bar. Laptops get arrow buttons on each side; phones swipe. */
+.botanical-slide-frame {
+    touch-action: pan-y;
+}
+
+.botanical-slide-arrow {
+    position: absolute;
+    top: 50%;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(235, 240, 244, .9);
+    color: var(--ink);
+    box-shadow: 0 6px 18px rgba(3, 9, 18, .25);
+    cursor: pointer;
+    transform: translateY(-50%);
+}
+
+.botanical-slide-arrow:hover {
+    background: var(--cream);
+}
+
+.botanical-slide-arrow.prev {
+    left: 12px;
+}
+
+.botanical-slide-arrow.next {
+    right: 12px;
+}
+
+@media (max-width: 640px), (hover: none) {
+    .botanical-slide-arrow {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .botanical-slide-frame img.slide-next {
+        animation: botanical-slide-next 420ms ease-out both;
+    }
+
+    .botanical-slide-frame img.slide-prev {
+        animation: botanical-slide-prev 420ms ease-out both;
+    }
+}
+
+@keyframes botanical-slide-next {
+    from { opacity: .3; transform: translateX(12%); }
+    to { opacity: 1; transform: none; }
+}
+
+@keyframes botanical-slide-prev {
+    from { opacity: .3; transform: translateX(-12%); }
+    to { opacity: 1; transform: none; }
+}
+
+/* Bio-Arcade: game colours in the site's forest green, cream and sage */
+.game-wrap .tabs button.selected {
+    background: var(--forest) !important;
+    border-color: var(--forest) !important;
+    color: var(--cream) !important;
+}
+
+.game-wrap .catcher {
+    border-color: var(--bd);
+    background: #f3f6f9;
+}
+
+.game-wrap .memory-card {
+    border-color: transparent;
+    background: var(--forest);
+    color: var(--cream);
+}
+
+.game-wrap .memory-card.flipped {
+    border-color: var(--sage);
+    background: #f3f6f9;
+    color: var(--ink);
+}
+
+.game-wrap .memory-card.matched {
+    border-color: var(--sage);
+    background: var(--sage);
+    color: var(--ink);
+}
+
+.game-wrap .quiz > button.correct {
+    border-color: #546b88;
+    background: #e2e8ed;
+    color: var(--ink);
+}
+
+.game-wrap .quiz > button.incorrect {
+    border-color: #5ce1e6;
+    background: #e6ecf1;
+    color: var(--ink);
+}
+
+.game-wrap .reflex {
+    border-color: transparent;
+    background: var(--forest);
+    color: var(--cream);
+}
+
+.game-wrap .reflex.go {
+    background: #546b88;
+    color: #ffffff;
+}
+
+.game-wrap .reflex.done {
+    background: var(--sage);
+    color: var(--ink);
+}
+
+.game-wrap .reflex.early {
+    background: #5ce1e6;
+    color: var(--ink);
+}
+
+/* Header logo: quick repeated taps on phones count as taps, not a double-tap zoom (5 taps open the admin) */
+.header .brand {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* Bio-Arcade: short rules under the game tabs */
+.game-rules {
+    margin: 0 0 14px;
+    font-size: .92rem;
+    line-height: 1.55;
+    color: var(--mu);
+}
+
+.game-rules b {
+    color: var(--tx);
+}
+
+@media (min-width: 860px) {
+    .game-wrap > .game-rules {
+        grid-column: 1 / -1;
+    }
+}
+
+/* Footer: BSBE department logo (white on the footer's dark green) under the social icons */
+.botanical-footer-bsbe {
+    grid-column: 1;
+    justify-self: center;
+    display: block;
+    width: min(180px, 55%);
+    margin-top: 6px;
+    opacity: .92;
+}
+
+.botanical-footer-bsbe:hover {
+    opacity: 1;
+}
+
+.botanical-footer-bsbe img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+@media (min-width: 761px) {
+    #root .botanical-footer .footer-right {
+        grid-row: 1 / span 3;
+    }
+}
+
+/* Footer: IIT Bombay and BSBE logos side by side */
+.botanical-footer-logos {
+    grid-column: 1;
+    justify-self: center;
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    margin-top: 6px;
+}
+
+.botanical-footer-logos .botanical-footer-bsbe {
+    width: 150px;
+    margin-top: 0;
+}
+
+.botanical-footer-iitb {
+    display: block;
+    width: 78px;
+    opacity: .92;
+}
+
+.botanical-footer-iitb:hover {
+    opacity: 1;
+}
+
+.botanical-footer-iitb img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+/* Announcement: optional button (e.g. Register now) */
+.gv-announcement-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 6px 0 16px;
+    padding: 11px 20px;
+    border-radius: 999px;
+    background: var(--cream, #ebf0f4);
+    color: var(--forest-dark, #061223) !important;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.gv-announcement-link:hover {
+    background: #ffffff;
+}
+
+/* Genvision logo as a faint background watermark */
+body:has(.botanical-header) {
+    isolation: isolate;
+}
+
+/* keep the old hex pattern hidden (it was always covered by the page background) */
+body:has(.botanical-header) .hex-bg {
+    display: none;
+}
+
+body:has(.botanical-header)::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: url('https://res.cloudinary.com/nlzahcrj/image/upload/w_700/v1796513057/genvision2027/hpmilqzmw0ipouybpvds.png') center 55% / min(62vmin, 560px) no-repeat;
+    filter: brightness(0) invert(1);
+    opacity: 0.05;
+}
+
+/* Home page: its dark sections have solid backgrounds, so the same faint logo is drawn as a fixed layer
+   in their own backgrounds. It shows on the dark page areas only, never over the cream containers or cards. */
+body:has(.botanical-home)::after {
+    display: none;
+}
+
+#root > .botanical-home,
+.botanical-home > :is(.botanical-hero, .botanical-events, .botanical-testimonials) {
+    --gv-watermark: url('https://res.cloudinary.com/nlzahcrj/image/upload/e_colorize:100,co_rgb:ffffff,o_5,w_700/v1796513057/genvision2027/hpmilqzmw0ipouybpvds.png') center 55% / min(62vmin, 560px) no-repeat fixed;
+}
+
+#root > .botanical-home {
+    background: var(--gv-watermark), var(--forest);
+}
+
+.botanical-home > .botanical-hero {
+    background: var(--gv-watermark), linear-gradient(120deg, var(--forest-dark), #091931);
+}
+
+.botanical-home > .botanical-events {
+    background: var(--gv-watermark), radial-gradient(ellipse at 88% 0%, #0b1f3c, var(--forest) 58%);
+}
+
+.botanical-home > .botanical-testimonials {
+    background: var(--gv-watermark), var(--forest);
+}
+
+/* Stay & Food nearby page */
+.gv-nearby-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+    gap: 18px;
+    margin-top: 6px;
+}
+
+.gv-nearby-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 20px 22px;
+    border-radius: 18px;
+    background: var(--cream);
+    color: var(--ink);
+    box-shadow: 0 12px 28px #0612232e;
+}
+
+.gv-nearby-card :is(h3, p) {
+    margin: 0;
+    color: var(--ink) !important;
+}
+
+.gv-nearby-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.gv-nearby-card h3 {
+    font-family: var(--serif);
+    font-size: 1.3rem;
+    line-height: 1.2;
+}
+
+.gv-nearby-price {
+    flex: none;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--sage);
+    color: var(--forest-dark);
+    font-size: .8rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.gv-nearby-card .gv-nearby-distance {
+    color: #304c6f !important;
+    font-weight: 700;
+    font-size: .92rem;
+}
+
+.gv-nearby-card .gv-nearby-address {
+    display: flex;
+    gap: 6px;
+    align-items: flex-start;
+    font-size: .92rem;
+    opacity: .85;
+}
+
+.gv-nearby-address svg {
+    flex: none;
+    margin-top: 3px;
+}
+
+.gv-nearby-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    margin-top: auto;
+    padding-top: 6px;
+}
+
+.gv-nearby-actions a {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--forest) !important;
+    font-weight: 700;
+    font-size: .92rem;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.gv-portal-page .gv-nearby-link,
+.gv-nearby-link {
+    margin: 10px 0 0;
+}
+
+.gv-nearby-link a {
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+/* Stay & Food: meals note on the Places to eat tab */
+.gv-nearby-meals {
+    margin: 0 0 18px;
+    padding: 14px 18px;
+    border-radius: 14px;
+    background: var(--sage);
+    color: var(--forest-dark) !important;
+    line-height: 1.5;
+}
+
+/* Participant dashboard: change accommodation request or ID card link */
+.gv-portal .gv-details-toggle {
+    margin: 4px 0 0;
+}
+
+.gv-portal .gv-details-toggle button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+
+/* Home hero: BioVinci logo above the title */
+.botanical-hero-logo {
+    display: block;
+    width: clamp(110px, 11vw, 160px);
+    height: auto;
+    margin: 14px 0 0;
+}
+
+/* Home: Biomimicry theme section */
+.botanical-theme {
+    padding-block: clamp(44px, 6vw, 84px);
+    background: var(--sage);
+    color: var(--ink);
+}
+
+.botanical-theme-grid {
+    display: grid;
+    grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+    align-items: center;
+    gap: clamp(24px, 5vw, 72px);
+}
+
+.botanical-home .botanical-theme h2 {
+    margin: 10px 0 16px;
+}
+
+.botanical-theme p {
+    max-width: 46ch;
+    margin: 0;
+    color: inherit;
+    font-size: clamp(1rem, 1.4vw, 1.12rem);
+    line-height: 1.6;
+}
+
+.botanical-theme-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.botanical-theme-list li {
+    display: grid;
+    gap: 4px;
+    padding: 16px 18px;
+    border-radius: 16px;
+    background: var(--cream);
+}
+
+.botanical-theme-list b {
+    font-family: var(--serif);
+    font-size: 1.2rem;
+    font-weight: 400;
+}
+
+.botanical-theme-list span {
+    font-size: .92rem;
+    line-height: 1.45;
+    opacity: .85;
+}
+
+@media (max-width: 760px) {
+    .botanical-theme-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 420px) {
+    .botanical-theme-list { grid-template-columns: 1fr; }
+}
+
+/* Home About: short intro with a Read more link to the About page */
+.botanical-about-more {
+    margin-top: 6px;
+    font-weight: 700;
+    text-decoration: underline;
+}
+
+/* About page */
+.gv-about-page {
+    display: grid;
+    gap: clamp(18px, 3vw, 28px);
+}
+
+.gv-about-block {
+    display: grid;
+    gap: clamp(22px, 4vw, 56px);
+    align-items: center;
+    padding: clamp(24px, 4vw, 52px);
+    border-radius: 28px;
+    background: var(--cream);
+    color: var(--ink);
+}
+
+.gv-about-block.has-photo,
+.gv-about-biovinci {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr);
+}
+
+.gv-about-copy h2 {
+    margin: 10px 0 16px;
+    font-family: var(--serif);
+    font-size: clamp(2.2rem, 4.4vw, 3.6rem);
+    font-weight: 400;
+    line-height: 1.05;
+    letter-spacing: -.04em;
+    color: inherit;
+}
+
+.gv-about-copy p {
+    margin: 0 0 12px;
+    color: inherit;
+    font-size: clamp(.98rem, 1.3vw, 1.06rem);
+    line-height: 1.65;
+}
+
+.gv-about-copy p:last-child {
+    margin-bottom: 0;
+}
+
+.gv-about-photo {
+    width: 100%;
+    height: clamp(240px, 30vw, 420px);
+    object-fit: cover;
+    border-radius: 42% 58% 43% 57% / 34% 40% 60% 66%;
+    background: var(--sage);
+}
+
+.gv-about-facts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin: 0;
+}
+
+.gv-about-facts div {
+    padding: 18px 20px;
+    border-radius: 20px;
+    background: #0a1b36;
+}
+
+.gv-about-facts dt {
+    margin-bottom: 6px;
+    color: var(--sage);
+    font-size: .72rem;
+    font-weight: 800;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+}
+
+.gv-about-facts dd {
+    margin: 0;
+    color: var(--cream);
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.gv-about-biovinci {
+    align-items: start;
+    background: var(--sage);
+}
+
+.gv-about-logo {
+    display: block;
+    width: clamp(150px, 18vw, 230px);
+    height: auto;
+    margin: 12px 0 18px;
+    padding: 14px 18px;
+    border-radius: 16px;
+    background: var(--forest);
+    box-sizing: content-box;
+}
+
+.gv-about-theme {
+    display: grid;
+    gap: 12px;
+}
+
+.gv-about-theme .botanical-theme-list {
+    grid-template-columns: 1fr;
+}
+
+.gv-about-theme .botanical-theme-list li {
+    color: var(--ink);
+}
+
+.gv-about-cta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 22px;
+}
+
+@media (max-width: 820px) {
+    .gv-about-block.has-photo,
+    .gv-about-biovinci,
+    .gv-about-facts {
+        grid-template-columns: 1fr;
+    }
+
+    .gv-about-photo {
+        order: -1;
+    }
+}
+
+/* About page on phones: first paragraph of each card, then Read more */
+.gv-about-toggle {
+    display: none;
+    justify-self: start;
+    margin-top: 4px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+
+@media (max-width: 640px) {
+    .gv-about-block:not(.is-open) .gv-about-copy p:nth-of-type(n + 2),
+    .gv-about-block:not(.is-open) .gv-about-theme {
+        display: none;
+    }
+
+    .gv-about-toggle {
+        display: inline-flex;
+    }
+
+    .gv-about-biovinci:not(.is-open) {
+        row-gap: 14px;
+    }
+}
+
+/* Home: sponsors */
+.botanical-sponsors {
+    padding-block: clamp(46px, 6vw, 88px);
+    background: radial-gradient(ellipse at 12% 0%, #0b1f3c, var(--forest) 60%);
+    color: var(--cream);
+    text-align: center;
+}
+
+.botanical-home .botanical-sponsors h2 {
+    margin: 0 0 10px;
+}
+
+.botanical-home .botanical-sponsors :is(.botanical-sponsors-sub, .botanical-sponsors-soon) {
+    margin: 0 auto;
+    text-align: center !important;
+    max-width: 52ch;
+    color: var(--sage);
+}
+
+.botanical-sponsors-soon {
+    margin-top: 22px;
+    font-weight: 600;
+}
+
+.botanical-sponsor-grid {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 14px;
+    margin: 28px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.botanical-sponsor-grid li {
+    flex: 0 1 200px;
+}
+
+.botanical-sponsor-grid :is(a, div) {
+    display: grid;
+    gap: 8px;
+    justify-items: center;
+    color: inherit;
+    text-decoration: none;
+}
+
+.botanical-sponsor-logo {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 110px;
+    padding: 16px;
+    border-radius: 18px;
+    background: var(--cream);
+    color: var(--ink);
+    box-sizing: border-box;
+    transition: transform .2s ease;
+}
+
+.botanical-sponsor-grid a:hover .botanical-sponsor-logo {
+    transform: translateY(-3px);
+}
+
+.botanical-home .botanical-sponsor-logo img {
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 78px;
+    object-fit: contain;
+}
+
+.botanical-sponsor-logo b {
+    font-family: var(--serif);
+    font-size: 1.25rem;
+    font-weight: 400;
+}
+
+.botanical-sponsor-grid small {
+    color: var(--sage);
+    font-size: .74rem;
+    font-weight: 800;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+}
+
+/* Sponsor tile coloured like the logo's own background: let the logo fill the tile */
+.botanical-sponsor-logo.has-logo-bg {
+    padding: 10px 14px;
+}
+.botanical-home .botanical-sponsor-logo.has-logo-bg img {
+    max-height: 90px;
+}
+
+@media (max-width: 520px) {
+    .botanical-sponsor-grid li { flex-basis: calc(50% - 7px); }
+    .botanical-sponsor-logo { height: 86px; padding: 12px; }
+    .botanical-home .botanical-sponsor-logo img { max-height: 62px; }
+}
+
+/* Main admin: grouped section list on the left, editor on the right */
+#root .admin-page .editor-workspace.has-groups {
+    display: grid !important;
+    grid-template-columns: 220px minmax(0, 1fr);
+    align-items: start;
+    gap: 0 22px;
+    overflow: visible;
+    background: transparent;
+}
+
+#root .admin-page .editor-workspace.has-groups > :not(.content-section-tabs) {
+    grid-column: 2;
+}
+
+#root .admin-page .editor-workspace.has-groups > .content-section-tabs {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+    position: sticky;
+    top: 12px;
+    display: grid !important;
+    gap: 16px;
+    align-content: start;
+    min-height: 0;
+    overflow: visible !important;
+    padding: 16px !important;
+    border: 0;
+    border-radius: 12px;
+    background: var(--card);
+}
+
+.admin-section-group {
+    display: grid;
+    gap: 4px;
+}
+
+.admin-section-group h4 {
+    margin: 0 0 4px;
+    color: var(--mu);
+    font-size: .68rem;
+    font-weight: 800;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+}
+
+#root .admin-page .admin-section-group button {
+    width: 100% !important;
+    min-width: 0;
+    justify-content: flex-start;
+    padding: 8px 12px;
+    border-color: transparent;
+    background: transparent;
+    text-align: left;
+    font-size: 13px;
+}
+
+#root .admin-page .admin-section-group button:hover {
+    background: #eef3ea;
+}
+
+.admin-page .editor-help {
+    display: block;
+    margin-top: 6px;
+    color: var(--mu);
+    font-size: 12px;
+    font-weight: 400;
+}
+
+.nearby-editor-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.nearby-editor-error {
+    color: #962630;
+    font-weight: 700;
+}
+
+.admin-page .nearby-editor select {
+    display: block;
+    width: 100%;
+    margin-top: 7px;
+    padding: 10px 12px;
+    border-radius: 10px;
+}
+
+#root .admin-page .nearby-editor .editor-savebar {
+    position: sticky;
+    bottom: 0;
+    margin-top: 16px;
+    padding: 12px 16px !important;
+    border-radius: 10px;
+}
+
+@media (max-width: 860px) {
+    #root .admin-page .editor-workspace.has-groups {
+        grid-template-columns: 1fr;
+    }
+
+    #root .admin-page .editor-workspace.has-groups > * {
+        grid-column: 1 !important;
+    }
+
+    #root .admin-page .editor-workspace.has-groups > .content-section-tabs {
+        grid-row: auto;
+        position: static;
+        gap: 12px;
+    }
+
+    .admin-section-group {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .admin-section-group h4 {
+        flex-basis: 100%;
+    }
+
+    #root .admin-page .admin-section-group button {
+        width: auto !important;
+        background: #fff;
+        border-color: var(--bd);
+    }
+}
