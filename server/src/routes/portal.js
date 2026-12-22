@@ -1041,7 +1041,7 @@ router.get('/external/participants', requireBridge, async (_req, res, next) => {
   try {
     const [rows, events] = await Promise.all([
       Registration.find(activeAccounts)
-        .select('registrationId name email phone whatsapp gender institute degree branch teamName teamNameKey customAnswers.participationType createdAt events eventTeams paymentStatus paymentMethod amount paidAt receiptNumber razorpayOrderId razorpayPaymentId accommodationRequested accommodationStatus accommodationLocation accommodationCancelReason collegeIdMime')
+        .select('registrationId name email phone whatsapp gender institute degree branch teamName teamNameKey customAnswers.participationType createdAt emailDeliveryStatus events eventTeams paymentStatus paymentMethod amount paidAt receiptNumber razorpayOrderId razorpayPaymentId accommodationRequested accommodationStatus accommodationLocation accommodationCancelReason collegeIdMime')
         .sort({ createdAt: -1 }).lean(),
       siteEvents()
     ]);
@@ -1066,7 +1066,7 @@ router.get('/external/participants', requireBridge, async (_req, res, next) => {
         gender: row.gender, college: row.institute, degree: row.degree, branch: row.branch,
         teamName: row.teamName, teamNameKey: row.teamNameKey || normalizeTeam(row.teamName),
         participationType: row.customAnswers?.participationType || (row.teamName ? 'group' : 'individual'),
-        createdAt: row.createdAt, events: row.events.filter(id => events.some(event => event.id === id))
+        createdAt: row.createdAt, emailStatus: row.emailDeliveryStatus || '', events: row.events.filter(id => events.some(event => event.id === id))
       }))
     });
   } catch (error) {
