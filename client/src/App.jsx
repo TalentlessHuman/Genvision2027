@@ -3552,7 +3552,7 @@ function CellCatcher({ onScore }) {
 
             x.fillStyle = document.documentElement.dataset.theme === 'dark'
                 ? '#0b101b'
-                : '#fffaf1';
+                : '#f3f6f9';
 
             x.fillRect(0, 0, W, H);
 
@@ -3642,7 +3642,7 @@ function CellCatcher({ onScore }) {
 
                 if (q.bad) {
 
-                    x.strokeStyle = '#15382d';
+                    x.strokeStyle = '#030912';
                     x.lineWidth = 2;
 
                     x.stroke();
@@ -3652,7 +3652,7 @@ function CellCatcher({ onScore }) {
             });
 
 
-            x.fillStyle = '#073831';
+            x.fillStyle = '#003c87';
 
             x.beginPath();
 
