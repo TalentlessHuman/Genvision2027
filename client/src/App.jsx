@@ -682,6 +682,39 @@ const teamRank = role => /^\s*(overall|oc\b)/i.test(role || '') ? 0 : /^\s*manag
 const teamOf = role => String(role || '').split(' · ').slice(1).join(' · ');
 const initials = name => String(name || '').trim().split(/\s+/).slice(0, 2).map(part => part[0]?.toUpperCase() || '').join('');
 
+// Sponsor tiles take the colour of the logo's own background (read from its corners), so a logo on black
+// sits in a black tile instead of a black box on cream. Transparent logos, or images we can't read, keep the cream tile.
+function logoBackground(url, done) {
+    if (!url || typeof document === 'undefined') return;
+    const probe = new window.Image();
+    probe.crossOrigin = 'anonymous';
+    probe.onload = () => {
+        try {
+            const canvas = document.createElement('canvas');
+            canvas.width = canvas.height = 16;
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            ctx.drawImage(probe, 0, 0, 16, 16);
+            const corners = [[0, 0], [15, 0], [0, 15], [15, 15]].map(([x, y]) => ctx.getImageData(x, y, 1, 1).data);
+            if (corners.some(c => c[3] < 230)) return;
+            const avg = i => Math.round(corners.reduce((sum, c) => sum + c[i], 0) / 4);
+            const spread = Math.max(...[0, 1, 2].map(i => Math.max(...corners.map(c => c[i])) - Math.min(...corners.map(c => c[i]))));
+            if (spread > 40) return;
+            done(`rgb(${avg(0)}, ${avg(1)}, ${avg(2)})`);
+        } catch { /* image not readable: keep the default tile */ }
+    };
+    probe.src = url;
+}
+
+function SponsorLogo({ logo, name }) {
+    const [background, setBackground] = useState('');
+    useEffect(() => { setBackground(''); logoBackground(logo, setBackground); }, [logo]);
+    return (
+        <span className={`botanical-sponsor-logo${background ? ' has-logo-bg' : ''}`} style={background ? { background } : undefined}>
+            {logo ? <img src={logo} alt={name || 'Sponsor'} loading="lazy" /> : <b>{name}</b>}
+        </span>
+    );
+}
+
 function GallerySlideshow({ photos }) {
     const [index, setIndex] = useState(0);
     const [playing] = useState(() => !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -1584,9 +1617,7 @@ setAnnouncements(res.data);
                                                 {sponsors.map((item, index) => {
                                                     const logo = siteImage(item.logo);
                                                     const body = <>
-                                                        <span className="botanical-sponsor-logo">
-                                                            {logo ? <img src={logo} alt={item.name || 'Sponsor'} loading="lazy" /> : <b>{item.name}</b>}
-                                                        </span>
+                                                        <SponsorLogo logo={logo} name={item.name} />
                                                         {item.tier?.trim() && <small>{item.tier.trim()}</small>}
                                                     </>;
                                                     return (
