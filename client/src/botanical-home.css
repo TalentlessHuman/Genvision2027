@@ -2099,6 +2099,14 @@ body:has(.botanical-home)::after {
     text-transform: uppercase;
 }
 
+/* Sponsor tile coloured like the logo's own background: let the logo fill the tile */
+.botanical-sponsor-logo.has-logo-bg {
+    padding: 10px 14px;
+}
+.botanical-home .botanical-sponsor-logo.has-logo-bg img {
+    max-height: 90px;
+}
+
 @media (max-width: 520px) {
     .botanical-sponsor-grid li { flex-basis: calc(50% - 7px); }
     .botanical-sponsor-logo { height: 86px; padding: 12px; }
