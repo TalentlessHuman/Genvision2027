@@ -116,3 +116,37 @@ a.gv-ev-sponsor.is-hero:hover .gv-ev-sponsor-logo { transform: translateY(-1px);
 .gv-ev-sponsor-card p { margin: 0 0 12px; }
 .gv-ev-sponsor-logo.has-logo-bg { box-shadow: 0 0 0 1px rgba(255, 255, 255, .14); }
 .gv-ev-sponsor-card .gv-ev-sponsor-logo.is-large { margin-bottom: 14px; }
+
+/* ---------- No oval chips: stat strip on event cards, icon lines elsewhere ---------- */
+.gv-stats { display: flex; flex-wrap: wrap; row-gap: 10px; margin: 14px 0 4px; padding: 0; }
+.gv-stats > div { min-width: 0; padding: 0 14px; border-left: 1px solid rgba(3, 9, 18, .14); }
+.gv-stats > div:first-child { padding-left: 0; border-left: 0; }
+.gv-stats dt { margin: 0 0 2px; font-size: 10.5px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: #4a5f78; }
+.gv-stats dd { margin: 0; font-family: 'Poppins', 'DM Sans', sans-serif; font-size: 15px; font-weight: 700; line-height: 1.25; color: #030912; }
+.gv-stats .is-seats dd { color: #0097b2; }
+.gv-stats .is-full dd { color: #b42318; }
+@media (max-width: 520px) { .gv-stats > div { padding: 0 10px; } .gv-stats dd { font-size: 14px; } }
+
+/* Labels that were pills: plain cyan text */
+.ev-pill, .ev-pill.small {
+    padding: 0 !important; border-radius: 0 !important; background: none !important;
+    color: var(--ev-lime, #5ce1e6) !important; font-size: 12px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase;
+}
+.ev-pill.small { display: block; font-size: 10.5px; margin-bottom: 4px; }
+.ev-kicker .ev-pill + .ev-kicker-text::before { content: '·'; margin-right: 12px; color: var(--ev-lime, #5ce1e6); }
+.ev-more-card .ev-pill.small { color: #0097b2 !important; }
+
+/* Date / time / venue on event and speaker pages: icon + text, no boxes */
+.ev-quick { gap: 8px 22px; }
+.ev-quick li {
+    padding: 0 !important; border-radius: 0 !important; background: none !important;
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+    font-size: 15px; text-shadow: 0 1px 10px rgba(3, 9, 18, .7);
+}
+
+/* Speaker card date and research areas */
+.gv-icon-line { display: flex; align-items: center; gap: 7px; margin: 8px 0 0; font-size: 14px; color: #2d496d; }
+.gv-icon-line svg { color: #0097b2; flex: none; }
+.gv-topics { display: flex; flex-wrap: wrap; gap: 6px 0; margin: 16px 0 0; padding: 0; list-style: none; }
+.gv-topics li { font-size: 14.5px; font-weight: 600; color: var(--ev-text, #e9f2f8); }
+.gv-topics li + li::before { content: ''; display: inline-block; width: 5px; height: 5px; margin: 0 12px 2px; border-radius: 50%; background: #5ce1e6; vertical-align: middle; }
