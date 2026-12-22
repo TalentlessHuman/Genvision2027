@@ -152,3 +152,12 @@ a.gv-ev-sponsor.is-hero:hover .gv-ev-sponsor-logo { transform: translateY(-1px);
 .gv-topics li + li::before { content: ''; display: inline-block; width: 5px; height: 5px; margin: 0 12px 2px; border-radius: 50%; background: #5ce1e6; vertical-align: middle; }
 .gv-stats > div.is-wide { flex-basis: 100%; padding: 10px 0 0; border-left: 0; border-top: 1px solid rgba(3, 9, 18, .1); }
 .gv-stats > div.is-wide:first-child { padding-top: 0; border-top: 0; }
+/* Shorter event cards: seats and eligibility side by side, smaller sponsor badge */
+.gv-stats > div.is-wide, .gv-stats > div.is-wide:first-child { flex: 1 1 0; flex-basis: 0; min-width: 120px; padding: 0 0 0 14px; border-top: 0; border-left: 1px solid rgba(3, 9, 18, .14); }
+.gv-stats > div.is-wide:first-child { padding-left: 0; border-left: 0; }
+.gv-stats { margin: 10px 0 2px; }
+.card-body > p:empty { display: none; }
+.card .gv-ev-sponsor, .botanical-event-info .gv-ev-sponsor { margin-top: 10px; gap: 8px; }
+.card .gv-ev-sponsor-logo, .botanical-event-info .gv-ev-sponsor-logo { min-height: 28px; padding: 3px 9px; border-radius: 8px; }
+.card .gv-ev-sponsor-logo img, .botanical-event-info .gv-ev-sponsor-logo img { height: 20px; max-width: 110px; }
+.card .gv-ev-sponsor-label, .botanical-event-info .gv-ev-sponsor-label { font-size: 10.5px; }
