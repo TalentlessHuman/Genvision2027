@@ -1,0 +1,180 @@
+/* BIOVINCI theme (design team palette): #030912 #003c87 #0097b2 #5ce1e6 #c8d1d9 #ffffff.
+   Loaded after the other stylesheets; only colours, fonts and accents change, the layout stays the same. */
+:root {
+    --bv-black: #030912;
+    --bv-navy: #003c87;
+    --bv-teal: #0097b2;
+    --bv-cyan: #5ce1e6;
+    --bv-gray: #c8d1d9;
+    --forest: #030912;
+    --forest-dark: #02060d;
+    --cream: #ffffff;
+    --sage: #c8d1d9;
+    --ink: #030912;
+    --serif: 'Poppins', 'DM Sans', sans-serif;
+}
+
+/* Dark sections: deep navy with a soft blue glow, like the poster */
+.botanical-hero,
+.botanical-sponsors {
+    background: radial-gradient(ellipse at 85% 0%, #0b2a5c 0%, transparent 55%), linear-gradient(165deg, #030912 0%, #061430 70%, #082050 100%);
+}
+
+/* Headings: bold sans-serif like the poster */
+.botanical-hero h1,
+.botanical-home h2,
+.botanical-home h3,
+.botanical-page .page-heading h1,
+.botanical-page h2 {
+    font-weight: 700;
+    letter-spacing: -.02em;
+}
+
+.botanical-hero h1 {
+    color: var(--bv-cyan);
+    text-transform: uppercase;
+}
+
+.botanical-hero h1 span {
+    color: #ffffff;
+}
+
+.botanical-kicker,
+.botanical-hero-copy > .botanical-kicker {
+    color: var(--bv-cyan);
+}
+
+.botanical-hero-copy > .botanical-kicker::before {
+    background: var(--bv-cyan);
+}
+
+/* Buttons: cyan with dark text; teal on hover */
+.botanical-button,
+.botanical-schedule .botanical-button {
+    background: var(--bv-cyan);
+    color: var(--bv-black);
+}
+
+.botanical-button:hover,
+.botanical-schedule .botanical-button:hover {
+    background: var(--bv-teal);
+    color: #ffffff;
+}
+
+.botanical-text-link {
+    color: var(--bv-cyan);
+}
+
+/* Light sections (About, Schedule): white panels with navy headings and a cyan bar */
+.botanical-about,
+.botanical-schedule {
+    background: #ffffff;
+    color: var(--bv-black);
+}
+
+.botanical-about h2,
+.botanical-schedule h2 {
+    color: var(--bv-navy);
+}
+
+.botanical-about .botanical-text-link,
+.botanical-schedule .botanical-text-link {
+    color: var(--bv-teal);
+}
+
+.botanical-home :is(.botanical-about, .botanical-events, .botanical-schedule) h2::before {
+    width: 56px;
+    height: 4px;
+    border-radius: 4px;
+    background: var(--bv-cyan);
+    opacity: 1;
+}
+
+.botanical-dates > * {
+    background: #eef6fb;
+}
+
+/* Event cards: white cards, navy titles, cyan chips */
+.botanical-event-grid article {
+    background: #ffffff;
+    color: var(--bv-black);
+}
+
+.botanical-event-grid h3 {
+    color: var(--bv-navy);
+}
+
+.botanical-event-facts li {
+    background: #e3f9fa;
+    color: var(--bv-navy);
+}
+
+/* Countdown numbers in cyan */
+.botanical-countdown strong,
+.botanical-countdown b {
+    color: var(--bv-cyan);
+}
+
+/* Navigation: cyan underline for the current/hovered page */
+.desktop-nav :is(button, a)::after,
+.desktop-nav :is(button, a):after {
+    background: var(--bv-cyan);
+}
+
+.botanical-hero .gv-countdown strong,
+.gv-countdown strong {
+    color: var(--bv-cyan) !important;
+}
+
+/* Register/Login in the header */
+#root > .botanical-header .register-top,
+body .botanical-header .register-top {
+    background: var(--bv-cyan) !important;
+    color: var(--bv-black) !important;
+}
+
+#root > .botanical-header .register-top:hover,
+body .botanical-header .register-top:hover {
+    background: var(--bv-teal) !important;
+    color: #ffffff !important;
+}
+
+/* Student dashboard: main buttons in cyan */
+#root .gv-portal-page .gv-portal-primary,
+#root .gv-portal-login .gv-portal-primary {
+    background: var(--bv-cyan);
+    color: var(--bv-black);
+}
+
+#root .gv-portal-page .gv-portal-primary:hover:not(:disabled),
+#root .gv-portal-login .gv-portal-primary:hover:not(:disabled) {
+    background: var(--bv-teal);
+    color: #ffffff;
+}
+
+.gv-portal-login .gv-portal-register-link {
+    color: var(--bv-teal);
+}
+
+/* Poster image strip (DNA, Vitruvian man, neuron, robotic hand, microscope, AI) behind the hero and page headers */
+.botanical-hero {
+    background:
+        linear-gradient(90deg, rgba(3, 9, 18, .93) 0%, rgba(3, 9, 18, .78) 38%, rgba(3, 9, 18, .45) 100%),
+        url('https://res.cloudinary.com/nlzahcrj/image/upload/c_crop,x_40,y_300,w_1500,h_620/w_1800,q_auto,f_auto/v1797975515/genvision2027/vqhr2ddudoebodiffd8o.jpg') center / cover no-repeat,
+        #030912;
+}
+
+.botanical-page .page-heading {
+    background:
+        linear-gradient(90deg, rgba(3, 9, 18, .93) 0%, rgba(6, 20, 48, .8) 55%, rgba(3, 9, 18, .55) 100%),
+        url('https://res.cloudinary.com/nlzahcrj/image/upload/c_crop,x_40,y_300,w_1500,h_620/w_1400,q_auto,f_auto/v1797975515/genvision2027/vqhr2ddudoebodiffd8o.jpg') center / cover no-repeat;
+}
+
+@media (max-width: 700px) {
+    .botanical-hero {
+        background:
+            linear-gradient(180deg, rgba(3, 9, 18, .82) 0%, rgba(3, 9, 18, .9) 60%, rgba(3, 9, 18, .97) 100%),
+            url('https://res.cloudinary.com/nlzahcrj/image/upload/c_crop,x_40,y_300,w_1500,h_620/w_900,q_auto,f_auto/v1797975515/genvision2027/vqhr2ddudoebodiffd8o.jpg') center top / auto 520px no-repeat,
+            #030912;
+    }
+}
