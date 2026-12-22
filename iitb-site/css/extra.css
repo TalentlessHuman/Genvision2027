@@ -161,3 +161,23 @@ a.gv-ev-sponsor.is-hero:hover .gv-ev-sponsor-logo { transform: translateY(-1px);
 .card .gv-ev-sponsor-logo, .botanical-event-info .gv-ev-sponsor-logo { min-height: 28px; padding: 3px 9px; border-radius: 8px; }
 .card .gv-ev-sponsor-logo img, .botanical-event-info .gv-ev-sponsor-logo img { height: 20px; max-width: 110px; }
 .card .gv-ev-sponsor-label, .botanical-event-info .gv-ev-sponsor-label { font-size: 10.5px; }
+
+/* Home: About and Announcements side by side */
+.botanical-about-grid.has-news { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 72px); align-items: start; }
+.gv-news { background: #030912; color: #f3f6f9; border-radius: 22px; padding: clamp(20px, 2.4vw, 30px); box-shadow: 0 18px 44px rgba(3, 9, 18, .18); }
+.botanical-home .gv-news .gv-news-title { margin: 0 0 14px; font-size: clamp(20px, 2vw, 26px); color: #ffffff; letter-spacing: -.01em; }
+.botanical-home .gv-news .gv-news-title::before { background: #5ce1e6; opacity: 1; }
+.gv-news-list { list-style: none; margin: 0; padding: 0; max-height: 330px; overflow-y: auto; }
+.gv-news-list li + li { border-top: 1px solid rgba(255, 255, 255, .1); }
+.gv-news-item { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 14px; padding: 13px 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; font: inherit; }
+.gv-news-text { display: grid; gap: 2px; }
+.gv-news-text small { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #5ce1e6; }
+.gv-news-text span { font-size: 15.5px; font-weight: 600; line-height: 1.4; }
+.gv-news-item svg { flex: none; color: #5ce1e6; transition: transform .2s; }
+.gv-news-item:hover span, .gv-news-item:focus-visible span { color: #5ce1e6; }
+.gv-news-item:hover svg, .gv-news-item:focus-visible svg { transform: translate(2px, -2px); }
+.gv-news-item:focus-visible { outline: 2px solid #5ce1e6; outline-offset: 4px; border-radius: 6px; }
+@media (max-width: 860px) {
+    .botanical-about-grid.has-news { grid-template-columns: 1fr; }
+    .botanical-about-grid.has-news .gv-news { order: -1; }
+}
