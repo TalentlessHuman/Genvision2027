@@ -195,6 +195,7 @@
                                     <h3><a href="${esc(eventHref(event))}">${esc(event.name)} ${icon('ArrowUpRight', 17)}</a></h3>
                                     ${summary ? `<p class="botanical-event-summary">${esc(summary)}</p>` : ''}
                                     <ul class="botanical-event-facts">${eventFacts(event, seats).map(fact => `<li>${esc(fact)}</li>`).join('')}</ul>
+                                    ${window.GV.sponsorBadge(data, event)}
                                 </div>
                             </article>`;
                         }).join('')}

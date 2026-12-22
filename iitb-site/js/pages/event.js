@@ -1,7 +1,7 @@
 /* Event page (event.html?e=<event>): cover, details, gallery with "Show all photos" on phones, more events. */
 (function () {
     'use strict';
-    const { esc, icon, img, eventSlug, eventHref, publicEvents, MAIN_SITE } = window.GV;
+    const { esc, icon, img, eventSlug, eventHref, publicEvents, MAIN_SITE, eventSponsor } = window.GV;
     const wanted = decodeURIComponent(new URLSearchParams(location.search).get('e') || '').toLowerCase();
 
     window.GV.start(data => {
@@ -22,6 +22,15 @@
         const label = data.navigation.registerEvent;
         const others = events.filter(e => e !== event).slice(0, 3);
         const description = event.details || '';
+        const sponsor = eventSponsor(data, event);
+        const sponsorLogo = sponsor ? (sponsor.logo ? `<img src="${esc(img(sponsor.logo))}" alt="${esc(sponsor.name)}" loading="lazy">` : `<b>${esc(sponsor.name)}</b>`) : '';
+        const sponsorHero = sponsor ? `<${sponsor.url ? `a href="${esc(sponsor.url)}" target="_blank" rel="noreferrer"` : 'span'} class="gv-ev-sponsor is-hero"><span class="gv-ev-sponsor-label">Sponsored by</span><span class="gv-ev-sponsor-logo">${sponsorLogo}</span></${sponsor.url ? 'a' : 'span'}>` : '';
+        const sponsorCard = sponsor ? `<div class="ev-card gv-ev-sponsor-card">
+                            <h3>Event sponsor</h3>
+                            <span class="gv-ev-sponsor-logo is-large">${sponsorLogo}</span>
+                            <p><strong>${esc(sponsor.name)}</strong> is the official sponsor of ${esc(event.name)}.</p>
+                            ${sponsor.url ? `<a class="ev-secondary" href="${esc(sponsor.url)}" target="_blank" rel="noreferrer">Visit ${esc(sponsor.name)} ${icon('ArrowUpRight', 16)}</a>` : ''}
+                        </div>` : '';
 
         const html = `
             <article class="ev-page">
@@ -36,6 +45,7 @@
                         </div>
                         <h1>${esc(event.name)}</h1>
                         ${event.desc ? `<p class="ev-tagline">${esc(event.desc)}</p>` : ''}
+                        ${sponsorHero}
                         ${quick.length ? `<ul class="ev-quick">${quick.map(([ic, l, v]) => `<li>${icon(ic, 17)}<span class="ev-sr">${l}: </span>${esc(v)}</li>`).join('')}</ul>` : ''}
                         <div class="ev-actions">
                             <a class="ev-cta" href="${esc(register)}">${esc(label)} ${icon('ArrowUpRight', 18)}</a>
@@ -67,6 +77,7 @@
                                 : '<p class="ev-muted">Timings and venue will be announced soon.</p>'}
                             <a class="ev-cta ev-cta-block" href="${esc(register)}">${esc(label)}</a>
                         </div>
+                        ${sponsorCard}
                     </aside>
                 </div>
                 ${others.length ? `<section class="ev-more"><h2>More events</h2><div class="ev-more-grid">
