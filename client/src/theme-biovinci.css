@@ -157,8 +157,10 @@ body .botanical-header .register-top:hover {
 }
 
 /* Poster image strip (DNA, Vitruvian man, neuron, robotic hand, microscope, AI) behind the hero and page headers */
+.botanical-home > .botanical-hero,
 .botanical-hero {
     background:
+        var(--gv-watermark, none),
         linear-gradient(90deg, rgba(3, 9, 18, .93) 0%, rgba(3, 9, 18, .78) 38%, rgba(3, 9, 18, .45) 100%),
         url('https://res.cloudinary.com/nlzahcrj/image/upload/c_crop,x_40,y_300,w_1500,h_620/w_1800,q_auto,f_auto/v1797975515/genvision2027/vqhr2ddudoebodiffd8o.jpg') center / cover no-repeat,
         #030912;
@@ -171,8 +173,10 @@ body .botanical-header .register-top:hover {
 }
 
 @media (max-width: 700px) {
+    .botanical-home > .botanical-hero,
     .botanical-hero {
         background:
+            var(--gv-watermark, none),
             linear-gradient(180deg, rgba(3, 9, 18, .82) 0%, rgba(3, 9, 18, .9) 60%, rgba(3, 9, 18, .97) 100%),
             url('https://res.cloudinary.com/nlzahcrj/image/upload/c_crop,x_40,y_300,w_1500,h_620/w_900,q_auto,f_auto/v1797975515/genvision2027/vqhr2ddudoebodiffd8o.jpg') center top / auto 520px no-repeat,
             #030912;
