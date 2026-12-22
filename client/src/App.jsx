@@ -565,7 +565,7 @@ const initial = {
 
 
 const contentItemTemplates = {
-    'events.items': { name: '', category: '', desc: '', details: '', date: '', time: '', venue: '', duration: '', eligibility: '', capacity: '', minGroupSize: 1, maxGroupSize: 1, fee: '', img: '', img2: '', img3: '', img4: '', videoUrl: '', documentUrl: '', active: true, featured: true, questionnaire: [] },
+    'events.items': { name: '', category: '', desc: '', details: '', date: '', time: '', venue: '', duration: '', eligibility: '', capacity: '', minGroupSize: 1, maxGroupSize: 1, fee: '', img: '', img2: '', img3: '', img4: '', videoUrl: '', documentUrl: '', sponsor: '', active: true, featured: true, questionnaire: [] },
     'team.items': { name: '', role: '', contact: '', bio: '', img: '', order: '' },
     'speakers.items': { name: '', role: '', organisation: '', img: '', talkTitle: '', talkDate: '', talkTime: '', talkVenue: '', talkAbstract: '', bio: '', topics: '', linkedin: '', website: '', contact: '', img2: '', img3: '', img4: '', videoUrl: '', documentUrl: '' },
     'gallery.items': { img: '', caption: '' },
@@ -4124,7 +4124,8 @@ const ADMIN_LABELS = {
     'speakers.items.talkAbstract': 'About the talk (abstract)', 'speakers.items.bio': 'About the speaker (bio)', 'speakers.items.topics': 'Research areas',
     'speakers.items.linkedin': 'LinkedIn link', 'speakers.items.website': 'Website or Google Scholar link', 'speakers.items.contact': 'Email',
     'speakers.items.img2': 'Extra photo 1', 'speakers.items.img3': 'Extra photo 2', 'speakers.items.img4': 'Extra photo 3',
-    'speakers.items.videoUrl': 'Video', 'speakers.items.documentUrl': 'Slides (PDF)'
+    'speakers.items.videoUrl': 'Video', 'speakers.items.documentUrl': 'Slides (PDF)',
+    'events.items.sponsor': 'Sponsored by'
 };
 // Short help shown under some fields.
 const ADMIN_HELP = {
@@ -4134,7 +4135,8 @@ const ADMIN_HELP = {
     'about.biovinciText': 'Leave a blank line between paragraphs. On phones only the first paragraph shows until "Read more".',
     'about.text': 'Added after the About Genvision text from the Home page.',
     'speakers.items.topics': 'Separate with commas, e.g. Biomaterials, Tissue engineering.',
-    'speakers.items.talkAbstract': 'Every speaker detail is optional: empty fields are not shown on the speaker page. Leave a blank line between paragraphs.'
+    'speakers.items.talkAbstract': 'Every speaker detail is optional: empty fields are not shown on the speaker page. Leave a blank line between paragraphs.',
+    'events.items.sponsor': 'Pick a sponsor from the Sponsors list. Their logo shows as "Sponsored by" on this event\'s card and page. Leave as "No sponsor" to hide it.'
 };
 
 function AdminEditor({
@@ -4520,7 +4522,20 @@ function AdminEditor({
                     {label}
 
 
-                    {String(val ?? '').length > 90 ||
+                    {fieldKey === 'events.items.sponsor'
+
+                        ? (
+
+                            <select value={val ?? ''} onChange={e => update(p, e.target.value)}>
+                                <option value="">No sponsor</option>
+                                {[...new Set([...(data.sponsors?.items || []).map(s => String(s.name || '').trim()).filter(Boolean), ...(val ? [val] : [])])].map(name => (
+                                    <option key={name} value={name}>{name}</option>
+                                ))}
+                            </select>
+
+                        )
+
+                        : String(val ?? '').length > 90 ||
                         ['text', 'bio', 'desc', 'details', 'address', 'question', 'quote', 'talkAbstract'].includes(key)
 
                         ? (
