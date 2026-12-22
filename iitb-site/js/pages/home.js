@@ -166,15 +166,31 @@
                 </div>
             </section>` : '';
 
+        // Announcements sit beside the About text (stacked on phones, announcements first).
+        const newsDate = item => {
+            const d = item.publishDate || item.createdAt;
+            return d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : '';
+        };
+        const newsPanel = announcements.length ? `
+                    <aside class="gv-news" aria-label="${esc(h.announcementsTitle)}">
+                        <h2 class="gv-news-title">${esc(h.announcementsTitle)}</h2>
+                        <ul class="gv-news-list">
+                            ${announcements.map((item, i) => `<li><button type="button" class="gv-news-item" data-announcement="${i}">
+                                <span class="gv-news-text">${newsDate(item) ? `<small>${esc(newsDate(item))}</small>` : ''}<span>${esc(item.title)}</span></span>
+                                ${icon('ArrowUpRight', 17)}
+                            </button></li>`).join('')}
+                        </ul>
+                    </aside>` : '';
+        const showPhoto = aboutPhoto && !newsPanel;
         const about = `
             <section class="botanical-about">
-                <div class="botanical-inner botanical-about-grid${aboutPhoto ? ' has-photo' : ''}">
-                    ${aboutPhoto ? `<img src="${esc(img(aboutPhoto))}" alt="" loading="lazy">` : ''}
+                <div class="botanical-inner botanical-about-grid${showPhoto ? ' has-photo' : ''}${newsPanel ? ' has-news' : ''}">
+                    ${showPhoto ? `<img src="${esc(img(aboutPhoto))}" alt="" loading="lazy">` : ''}
                     <div class="botanical-about-copy is-open">
                         <h2>${esc(aboutTitle)}</h2>
                         ${D.splitParagraphs(h.aboutText).slice(0, 1).map(line => `<p>${esc(line)}</p>`).join('')}
                         <a class="botanical-text-link botanical-about-more" href="about.html">${esc(h.aboutLink || 'Read more')} ${icon('ArrowUpRight', 16)}</a>
-                    </div>
+                    </div>${newsPanel}
                 </div>
             </section>`;
 
@@ -255,7 +271,7 @@
             </section>`;
 
         return {
-            html: hero + announcementBar + about + events + schedule + testimonials + sponsorSection,
+            html: hero + about + events + schedule + testimonials + sponsorSection,
             after(main) {
                 wireSlideshow(main, photos);
                 wireSponsorTiles(main);
