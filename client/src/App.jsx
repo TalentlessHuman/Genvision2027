@@ -567,7 +567,7 @@ const initial = {
 const contentItemTemplates = {
     'events.items': { name: '', category: '', desc: '', details: '', date: '', time: '', venue: '', duration: '', eligibility: '', capacity: '', minGroupSize: 1, maxGroupSize: 1, fee: '', img: '', img2: '', img3: '', img4: '', videoUrl: '', documentUrl: '', active: true, featured: true, questionnaire: [] },
     'team.items': { name: '', role: '', contact: '', bio: '', img: '', order: '' },
-    'speakers.items': { name: '', role: '', contact: '', bio: '', img: '' },
+    'speakers.items': { name: '', role: '', organisation: '', img: '', talkTitle: '', talkDate: '', talkTime: '', talkVenue: '', talkAbstract: '', bio: '', topics: '', linkedin: '', website: '', contact: '', img2: '', img3: '', img4: '', videoUrl: '', documentUrl: '' },
     'gallery.items': { img: '', caption: '' },
     'faq.items': { q: '', a: '' },
     'testimonials.items': { quote: '', name: '', institute: '', event: '' },
@@ -4118,7 +4118,13 @@ const ADMIN_LABELS = {
     'about.biovinciText': 'BioVinci text', 'about.themeLabel': 'Theme heading', 'about.themeItems': 'Theme examples', 'about.eventsButton': '"View events" link',
     'about.facts.label': 'Label', 'about.facts.value': 'Value', 'about.themeItems.title': 'Example (e.g. Gecko feet)', 'about.themeItems.text': 'What it inspired',
     'sponsors.soonText': 'Message before sponsors are added', emptyText: 'Message when the list is empty',
-    'brand.name': 'Site name (header)', 'brand.logo': 'Header logo'
+    'brand.name': 'Site name (header)', 'brand.logo': 'Header logo',
+    'speakers.items.name': 'Name', 'speakers.items.role': 'Designation', 'speakers.items.organisation': 'Organisation', 'speakers.items.img': 'Photo',
+    'speakers.items.talkTitle': 'Talk title', 'speakers.items.talkDate': 'Talk date', 'speakers.items.talkTime': 'Talk time', 'speakers.items.talkVenue': 'Talk venue',
+    'speakers.items.talkAbstract': 'About the talk (abstract)', 'speakers.items.bio': 'About the speaker (bio)', 'speakers.items.topics': 'Research areas',
+    'speakers.items.linkedin': 'LinkedIn link', 'speakers.items.website': 'Website or Google Scholar link', 'speakers.items.contact': 'Email',
+    'speakers.items.img2': 'Extra photo 1', 'speakers.items.img3': 'Extra photo 2', 'speakers.items.img4': 'Extra photo 3',
+    'speakers.items.videoUrl': 'Video', 'speakers.items.documentUrl': 'Slides (PDF)'
 };
 // Short help shown under some fields.
 const ADMIN_HELP = {
@@ -4126,7 +4132,9 @@ const ADMIN_HELP = {
     'home.heroLogo': 'Leave empty to hide the logo.',
     'about.facts': 'Leave the "When" value empty to use the event days from the Home page.',
     'about.biovinciText': 'Leave a blank line between paragraphs. On phones only the first paragraph shows until "Read more".',
-    'about.text': 'Added after the About Genvision text from the Home page.'
+    'about.text': 'Added after the About Genvision text from the Home page.',
+    'speakers.items.topics': 'Separate with commas, e.g. Biomaterials, Tissue engineering.',
+    'speakers.items.talkAbstract': 'Every speaker detail is optional: empty fields are not shown on the speaker page. Leave a blank line between paragraphs.'
 };
 
 function AdminEditor({
@@ -4513,7 +4521,7 @@ function AdminEditor({
 
 
                     {String(val ?? '').length > 90 ||
-                        ['text', 'bio', 'desc', 'details', 'address', 'question', 'quote'].includes(key)
+                        ['text', 'bio', 'desc', 'details', 'address', 'question', 'quote', 'talkAbstract'].includes(key)
 
                         ? (
 
