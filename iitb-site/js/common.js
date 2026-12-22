@@ -346,6 +346,20 @@
         }
     }
 
+    // Event card facts as a stat strip: small label above a bold value.
+    const eventStats = (event, seats) => {
+        const max = Math.max(1, Number.parseInt(event.maxGroupSize, 10) || 1);
+        const min = Math.min(max, Math.max(1, Number.parseInt(event.minGroupSize, 10) || 1));
+        const team = max === 1 ? ['Format', 'Solo'] : ['Team', min === max ? `${max} members` : `${min}–${max}`];
+        const info = seats?.[event.portalId || event.name];
+        const stats = [team];
+        if (info) stats.push(info.full ? ['Seats', 'Full'] : ['Seats left', String(info.seatsLeft)]);
+        if (event.eligibility?.trim()) stats.push(['Eligibility', event.eligibility.trim()]);
+        return stats;
+    };
+    const statStrip = (event, seats) => `<dl class="gv-stats">${eventStats(event, seats).map(([label, value]) =>
+        `<div class="${label === 'Seats' ? 'is-full' : label === 'Seats left' ? 'is-seats' : ''}"><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>`;
+
     // Event sponsor: the event's "Sponsored by" name, matched to the Sponsors list for its logo and link.
     const eventSponsor = (data, event) => {
         const name = String(event?.sponsor || '').trim();
@@ -359,5 +373,5 @@
         return `<span class="gv-ev-sponsor ${extra}"><span class="gv-ev-sponsor-label">Sponsored by</span><span class="gv-ev-sponsor-logo">${s.logo ? `<img src="${esc(img(s.logo))}" alt="${esc(s.name)}" loading="lazy">` : `<b>${esc(s.name)}</b>`}</span></span>`;
     };
 
-    window.GV = { start, eventSponsor, sponsorBadge, pageHeader, openCard, wireCards, wireTabs, publicEvents, eventFacts, loadSeats, esc, icon, href, img, eventSlug, eventHref, speakerSlugs, speakerHref, getJSON, openAnnouncement, isExternal, PAGES, MAIN_SITE, REGISTRATION_URL, D };
+    window.GV = { start, eventStats, statStrip, eventSponsor, sponsorBadge, pageHeader, openCard, wireCards, wireTabs, publicEvents, eventFacts, loadSeats, esc, icon, href, img, eventSlug, eventHref, speakerSlugs, speakerHref, getJSON, openAnnouncement, isExternal, PAGES, MAIN_SITE, REGISTRATION_URL, D };
 })();
