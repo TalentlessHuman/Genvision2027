@@ -1,0 +1,323 @@
+/*
+ * Genvision 2027 – shared code for every page (plain JavaScript, no frameworks).
+ * - Loads the website content from the Genvision server (live, so admin edits show straight away).
+ *   If the server can't be reached, it uses the copy bundled in the data/ folder.
+ * - Draws the header, phone menu, footer and announcement pop-up.
+ * - Each page file (js/pages/*.js) calls GV.start(renderPage).
+ */
+(function () {
+    'use strict';
+
+    // Server that holds the content, registration and admin. Change here if it ever moves.
+    const MAIN_SITE = 'https://genvision2027.onrender.com';
+    const API = MAIN_SITE + '/api';
+    const REGISTRATION_URL = 'https://genvision-registration.onrender.com/';
+
+    // Page files of this site. Bio-Arcade and the student dashboard stay on the main server.
+    const PAGES = {
+        home: 'index.html',
+        about: 'about.html',
+        events: 'events.html',
+        schedule: 'schedule.html',
+        team: 'team.html',
+        speakers: 'speakers.html',
+        gallery: 'gallery.html',
+        game: MAIN_SITE + '/game',
+        testimonials: 'feedback.html',
+        nearby: 'stay-food.html',
+        faq: 'faq.html',
+        contact: 'contact.html'
+    };
+    // Images kept in this folder; any other "/..." image is loaded from the main server.
+    const LOCAL_ASSETS = { '/biovinci-logo.svg': 'assets/biovinci-logo.svg', '/genvision-footer-logo.png': 'assets/genvision-footer-logo.png' };
+
+    const D = window.GVD;
+
+    // ---------- small helpers ----------
+    const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    const icon = (name, size = 24, cls = '') => {
+        const svg = (window.GVI[name] || '').replaceAll('__S__', size);
+        return cls ? svg.replace('class="lucide', `class="${cls} lucide`) : svg;
+    };
+    const eventSlug = event => String(event?.name || event?.portalId || 'event')
+        .toLowerCase().normalize('NFKD').replace(/[^\w\s-]/g, '').trim()
+        .replace(/[\s_]+/g, '-').replace(/-+/g, '-') || 'event';
+    const eventHref = event => `event.html?e=${encodeURIComponent(eventSlug(event))}`;
+    // Speaker pages (speaker.html?s=<name>). Speakers with the same name get -2, -3… so every page link is unique.
+    const speakerSlugs = items => {
+        const seen = {};
+        return (items || []).map(item => {
+            const base = eventSlug({ name: item?.name || 'speaker' });
+            seen[base] = (seen[base] || 0) + 1;
+            return seen[base] > 1 ? `${base}-${seen[base]}` : base;
+        });
+    };
+    const speakerHref = slug => `speaker.html?s=${encodeURIComponent(slug)}`;
+
+    // Turns a link from the content (e.g. "/schedule", "/events/quiz") into a link that works on this site.
+    function href(url) {
+        const value = String(url || '').trim();
+        if (!value) return '';
+        if (!value.startsWith('/') || value.startsWith('//')) return value;
+        const [path, rest = ''] = value.split(/(?=[?#])/);
+        const clean = path.replace(/\/$/, '') || '/';
+        if (clean === '/') return PAGES.home + rest;
+        const event = clean.match(/^\/events\/([^/]+)$/);
+        if (event) return `event.html?e=${event[1]}`;
+        const speaker = clean.match(/^\/speakers\/([^/]+)$/);
+        if (speaker) return `speaker.html?s=${speaker[1]}`;
+        const page = Object.entries({ '/about': 'about', '/events': 'events', '/schedule': 'schedule', '/team': 'team', '/speakers': 'speakers',
+            '/gallery': 'gallery', '/game': 'game', '/feedback': 'testimonials', '/nearby': 'nearby', '/faq': 'faq', '/contact': 'contact' })
+            .find(([route]) => route === clean);
+        if (page) return PAGES[page[1]] + rest;
+        return MAIN_SITE + value;
+    }
+    const img = url => {
+        const value = String(url || '').trim();
+        if (!value) return '';
+        if (LOCAL_ASSETS[value]) return LOCAL_ASSETS[value];
+        return value.startsWith('/') && !value.startsWith('//') ? MAIN_SITE + value : value;
+    };
+    const isExternal = url => /^https?:/i.test(url) && !String(url).startsWith(location.origin);
+
+    // ---------- data ----------
+    // Asks the server first; if that fails (offline, blocked), uses the bundled copy in data/site-data.json.
+    // That file is downloaded from the server (see README.txt) and holds: content, announcements, nearby, seats.
+    let bundled = null;
+    const bundledCopy = () => bundled || (bundled = fetch('data/site-data.json', { cache: 'no-store' })
+        .then(response => (response.ok ? response.json() : {}))
+        .catch(() => ({})));
+    async function getJSON(path, fallbackKey) {
+        try {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 12000);
+            const response = await fetch(API + path, { cache: 'no-store', signal: controller.signal });
+            clearTimeout(timer);
+            if (!response.ok) throw new Error(String(response.status));
+            return await response.json();
+        } catch {
+            if (!fallbackKey) return null;
+            return (await bundledCopy())[fallbackKey] ?? null;
+        }
+    }
+
+    // ---------- header, menu, footer ----------
+    function header(data, page) {
+        const links = D.NAV_PAGES.map(key => {
+            const active = page === key || (page === 'event' && key === 'events') || (page === 'speaker' && key === 'speakers');
+            return { key, label: data.navigation[key], url: PAGES[key], active };
+        });
+        return `
+            <div class="hex-bg"></div>
+            <header class="header botanical-header">
+                <div class="nav">
+                    <a class="brand" href="${PAGES.home}" title="${esc(data.brand.name)}">
+                        <img src="${esc(img(data.brand.logo || D.initial.brand.logo))}" alt="" class="navbar-logo">
+                        <span>${esc(data.brand.name)}</span>
+                    </a>
+                    <nav class="desktop-nav">
+                        ${links.map(l => `<a class="${l.active ? 'active' : ''}" href="${esc(l.url)}">${esc(l.label)}</a>`).join('')}
+                    </nav>
+                    <div class="nav-actions">
+                        <a class="btn register-top" href="${MAIN_SITE}/participant">Register/Login</a>
+                        <button class="icon-btn" type="button" aria-label="Open menu" data-open-menu>${icon('Menu')}</button>
+                    </div>
+                </div>
+            </header>
+            <div class="gv-menu-layer" hidden>
+                <div class="backdrop" data-close-menu></div>
+                <nav class="side-menu">
+                    <button class="icon-btn close-menu" type="button" aria-label="Close menu" data-close-menu>${icon('X')}</button>
+                    ${links.map((l, i) => `<a class="menu-link c${i % 4} ${l.active ? 'active' : ''}" href="${esc(l.url)}">${esc(l.label)}</a>`).join('')}
+                </nav>
+            </div>`;
+    }
+
+    function footer(data) {
+        const f = data.footer;
+        const background = D.siteImage(f.backgroundImage);
+        return `
+            <footer class="gv-footer-image botanical-footer">
+                ${background ? `<img src="${esc(img(background))}" alt="" class="footer-background">` : ''}
+                <div class="footer-overlay">
+                    <div class="footer-content">
+                        <a href="${PAGES.home}" class="botanical-footer-brand">
+                            <svg viewBox="0 0 443 175" role="img" aria-label="Symbiotek Council presents Genvision 2027 BioVinci">
+                                <defs>
+                                    <filter id="genvision-logo-cutout" color-interpolation-filters="sRGB">
+                                        <feColorMatrix in="SourceGraphic" type="luminanceToAlpha"></feColorMatrix>
+                                        <feComponentTransfer result="logoAlpha"><feFuncA type="table" tableValues="0 0 .38 1 1"></feFuncA></feComponentTransfer>
+                                        <feComposite in="SourceGraphic" in2="logoAlpha" operator="in"></feComposite>
+                                    </filter>
+                                    <clipPath id="genvision-logo-trim"><path d="M0 0h443v156H340v11H0Z"></path></clipPath>
+                                </defs>
+                                <image href="assets/genvision-footer-logo.png" width="443" height="175" filter="url(#genvision-logo-cutout)" clip-path="url(#genvision-logo-trim)"></image>
+                            </svg>
+                        </a>
+                        <div class="footer-social">
+                            <a href="${esc(f.linkedin)}" target="_blank" rel="noreferrer" aria-label="LinkedIn">${icon('Linkedin')}</a>
+                            <a href="${esc(f.youtube)}" target="_blank" rel="noreferrer" aria-label="YouTube">${icon('Youtube')}</a>
+                            <a href="${esc(f.instagram)}" target="_blank" rel="noreferrer" aria-label="Instagram">${icon('Instagram')}</a>
+                            <a href="mailto:${esc(f.email)}" aria-label="Email">${icon('Mail')}</a>
+                        </div>
+                        <div class="botanical-footer-logos">
+                            <a href="https://www.iitb.ac.in/" target="_blank" rel="noreferrer" class="botanical-footer-iitb" aria-label="IIT Bombay">
+                                <img src="https://res.cloudinary.com/nlzahcrj/image/upload/w_240/v1796517370/genvision2027/yicur45rhv1ymfytmjty.png" alt="IIT Bombay" loading="lazy">
+                            </a>
+                            <a href="https://www.bio.iitb.ac.in/" target="_blank" rel="noreferrer" class="botanical-footer-bsbe" aria-label="Department of Biosciences and Bioengineering, IIT Bombay">
+                                <img src="https://res.cloudinary.com/nlzahcrj/image/upload/w_400/v1796517260/genvision2027/x6mxocgmd7kfjdwcpktd.png" alt="BSBE, IIT Bombay" loading="lazy">
+                            </a>
+                        </div>
+                        <div class="footer-right">
+                            <div class="footer-address">
+                                ${icon('MapPin', 24, 'footer-location-icon')}
+                                <div>
+                                    <h3>${esc(f.institution)}</h3>
+                                    <p>${esc(f.address)}</p>
+                                    <small>${esc(f.text)}</small>
+                                </div>
+                            </div>
+                            <div class="footer-map">
+                                <iframe title="${esc(f.institution)}" src="https://www.google.com/maps?q=${encodeURIComponent(f.mapQuery || '')}&amp;output=embed"
+                                    loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </footer>`;
+    }
+
+    // Announcement pop-up (opened from the announcements bar on the home page).
+    function openAnnouncement(item) {
+        const date = item.publishDate || item.createdAt;
+        const link = item.linkUrl ? href(item.linkUrl) : '';
+        const layer = document.createElement('div');
+        layer.className = 'gv-announcement-backdrop';
+        layer.innerHTML = `
+            <article class="gv-announcement-drawer" role="dialog" aria-modal="true" aria-label="Announcement details">
+                <button class="gv-announcement-close" type="button" aria-label="Close announcement">${icon('X')}</button>
+                <span class="gv-announcement-kicker">${esc(item.category || 'Genvision update')}</span>
+                <h2>${esc(item.title || 'Announcement')}</h2>
+                <div class="gv-announcement-drawer-rule"></div>
+                <p>${esc(item.description || item.desc || 'More information will be announced soon.')}</p>
+                ${link ? `<a class="gv-announcement-link" href="${esc(link)}"${isExternal(link) ? ' target="_blank" rel="noreferrer"' : ''}>${esc(item.linkLabel || 'Open link')} ${icon('ArrowUpRight', 16)}</a>` : ''}
+                ${date ? `<time>${esc(new Date(date).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }))}</time>` : ''}
+            </article>`;
+        const close = () => { layer.remove(); document.removeEventListener('keydown', onKey); };
+        const onKey = event => { if (event.key === 'Escape') close(); };
+        layer.addEventListener('mousedown', event => { if (event.target === layer) close(); });
+        layer.querySelector('.gv-announcement-close').addEventListener('click', close);
+        document.addEventListener('keydown', onKey);
+        document.body.appendChild(layer);
+        layer.querySelector('.gv-announcement-close').focus();
+    }
+
+    function wireMenu(root) {
+        const layer = root.querySelector('.gv-menu-layer');
+        root.querySelector('[data-open-menu]')?.addEventListener('click', () => { layer.hidden = false; });
+        root.querySelectorAll('[data-close-menu]').forEach(el => el.addEventListener('click', () => { layer.hidden = true; }));
+        document.addEventListener('keydown', event => { if (event.key === 'Escape') layer.hidden = true; });
+    }
+
+
+    // Page title block used at the top of every inner page.
+    function pageHeader(data, key, title, sub) {
+        const heading = title ?? (data[key]?.title || data.navigation?.[key] || key);
+        const text = sub ?? data[key]?.sub;
+        return `<div class="page-heading"><span class="eyebrow"></span><h1>${esc(heading)}</h1>${text ? `<p>${esc(text)}</p>` : ''}<div class="heading-rule"><span></span></div></div>`;
+    }
+
+    // Detail pop-up for schedule items, team members, speakers and gallery photos.
+    function openCard(kind, item) {
+        const layer = document.createElement('div');
+        layer.className = 'card-focus-backdrop';
+        const title = item.name || item.caption || item.title || kind;
+        layer.innerHTML = `
+            <article class="card-focus" role="dialog" aria-modal="true" aria-label="${esc(kind)} details">
+                <button class="card-focus-close" type="button" aria-label="Close details">${icon('X')}</button>
+                <div class="card-focus-media">
+                    ${item.img ? `<img src="${esc(img(item.img))}" alt="${esc(item.name || item.caption || kind)}">`
+                        : `<div class="card-focus-placeholder">${icon('HeartPulse', 54)}<span>Genvision 2027</span></div>`}
+                </div>
+                <div class="card-focus-content">
+                    <span class="eyebrow">${esc(kind)} · Genvision 2027</span>
+                    <h2>${esc(title)}</h2>
+                    ${item.role ? `<b>${esc(item.role)}</b>` : ''}
+                    ${kind === 'Schedule' ? `<p class="schedule-modal-time">${esc([item.start, item.end].filter(Boolean).join(' – '))}</p>` : ''}
+                    ${kind === 'Schedule' && item.venue ? `<p>${esc(item.venue)}</p>` : ''}
+                    ${item.desc ? `<p>${esc(item.desc)}</p>` : ''}
+                    ${item.caption && kind === 'Gallery image' ? `<p>${esc(item.caption)}</p>` : ''}
+                </div>
+            </article>`;
+        const close = () => { layer.remove(); document.removeEventListener('keydown', onKey); };
+        const onKey = event => { if (event.key === 'Escape') close(); };
+        layer.addEventListener('mousedown', event => { if (event.target === layer) close(); });
+        layer.querySelector('.card-focus-close').addEventListener('click', close);
+        document.addEventListener('keydown', onKey);
+        document.body.appendChild(layer);
+        layer.querySelector('.card-focus-close').focus();
+    }
+
+    // Makes cards marked with data-card open their pop-up (click, Enter or Space).
+    function wireCards(main, kind, items) {
+        main.querySelectorAll('[data-card]').forEach(card => {
+            const open = () => openCard(kind, items[Number(card.dataset.card)]);
+            card.addEventListener('click', open);
+            card.addEventListener('keydown', event => {
+                if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open(); }
+            });
+        });
+    }
+
+    // Tabs: buttons with data-tab switch which [data-panel] is shown.
+    function wireTabs(main, onChange) {
+        main.querySelectorAll('[data-tab]').forEach(button => button.addEventListener('click', () => onChange(button.dataset.tab)));
+    }
+
+    // Public events (hides old sample events), as on the current site.
+    const publicEvents = data => data.events.items.filter(event =>
+        event.active !== false &&
+        (!D.starterEventDescriptions.has(event.name) || event.img || event.img2 || event.img3 || event.img4 || event.videoUrl ||
+            D.starterEventDescriptions.get(event.name) !== event.desc));
+    const eventFacts = (event, seats) => [D.teamSizeLabel(event), D.seatsLabel(seats?.[event.portalId || event.name]), event.eligibility?.trim()].filter(Boolean);
+    async function loadSeats() {
+        const seats = await getJSON('/portal/event-seats', 'seats');
+        return Object.fromEntries((seats?.events || []).map(item => [item.id, item]));
+    }
+
+    // ---------- page start ----------
+    // renderPage(data, extra) returns { html, after } – html for <main>, and after(main) to add behaviour.
+    async function start(renderPage, options = {}) {
+        const root = document.getElementById('root');
+        const page = document.body.dataset.page || 'home';
+        let cached = null;
+        let extraPromise = null;
+        try { cached = JSON.parse(localStorage.getItem('gv_static_content') || 'null'); } catch { /* ignore */ }
+
+        const draw = async (saved, fresh) => {
+            const data = D.editableContent(saved || {});
+            // Extra data (announcements, seats…) is loaded once, even when the page is drawn twice.
+            extraPromise = extraPromise || (options.load ? options.load(data) : Promise.resolve({}));
+            const extra = await extraPromise;
+            const result = renderPage(data, extra);
+            if (result.title) document.title = `${result.title} · Genvision 2027`;
+            root.innerHTML = header(data, page)
+                + `<main class="${page === 'home' ? 'botanical-home' : 'botanical-page'}">${result.html}</main>`
+                + footer(data);
+            wireMenu(root);
+            result.after?.(root.querySelector('main'), data);
+            if (fresh && location.hash) root.querySelector(location.hash)?.scrollIntoView();
+        };
+
+        if (cached) await draw(cached, false);
+        const content = await getJSON('/content', 'content');
+        if (content) {
+            try { localStorage.setItem('gv_static_content', JSON.stringify(content)); } catch { /* storage full or blocked */ }
+            await draw(content, true);
+        } else if (!cached) {
+            await draw({}, true);
+        }
+    }
+
+    window.GV = { start, pageHeader, openCard, wireCards, wireTabs, publicEvents, eventFacts, loadSeats, esc, icon, href, img, eventSlug, eventHref, speakerSlugs, speakerHref, getJSON, openAnnouncement, isExternal, PAGES, MAIN_SITE, REGISTRATION_URL, D };
+})();
