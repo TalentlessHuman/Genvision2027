@@ -4,6 +4,7 @@ import App from './App.jsx';
 import './styles.css';
 import './portal.css';
 import './botanical-home.css';
+import './theme-biovinci.css';
 import { startPublicSite } from './publicSite';
 
 // Session handed over by the registration site (#gv_session=<token>&paid=1): log the participant in
