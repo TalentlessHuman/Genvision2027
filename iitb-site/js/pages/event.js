@@ -1,0 +1,109 @@
+/* Event page (event.html?e=<event>): cover, details, gallery with "Show all photos" on phones, more events. */
+(function () {
+    'use strict';
+    const { esc, icon, img, eventSlug, eventHref, publicEvents, MAIN_SITE } = window.GV;
+    const wanted = decodeURIComponent(new URLSearchParams(location.search).get('e') || '').toLowerCase();
+
+    window.GV.start(data => {
+        const events = publicEvents(data);
+        const event = events.find(e => eventSlug(e) === wanted || String(e.portalId || '').toLowerCase() === wanted);
+        const back = `<a class="ev-back" href="events.html">${icon('ArrowLeft', 18)} All events</a>`;
+        if (!event) {
+            return { html: `<section class="ev-page ev-missing">${back}<h1>Event not found</h1><p>This event may have been renamed or removed. Have a look at the full list of events.</p></section>`, title: 'Event not found' };
+        }
+        const images = [event.img, event.img2, event.img3, event.img4].filter(Boolean).map(img);
+        const [cover, ...gallery] = images;
+        const facts = [
+            ['CalendarDays', 'Date', event.date], ['Clock', 'Time', event.time], ['MapPin', 'Venue', event.venue],
+            ['Hourglass', 'Duration', event.duration], ['GraduationCap', 'Eligibility', event.eligibility], ['Ticket', 'Fee', event.fee]
+        ].filter(([, , value]) => value && String(value).trim());
+        const quick = facts.filter(([, label]) => ['Date', 'Time', 'Venue'].includes(label));
+        const register = `${MAIN_SITE}/participant?event=${encodeURIComponent(event.portalId || event.name)}`;
+        const label = data.navigation.registerEvent;
+        const others = events.filter(e => e !== event).slice(0, 3);
+        const description = event.details || '';
+
+        const html = `
+            <article class="ev-page">
+                ${back}
+                <header class="ev-hero ${cover ? 'has-cover' : ''}">
+                    ${cover ? `<img class="ev-hero-bg" src="${esc(cover)}" alt="">` : ''}
+                    <div class="ev-hero-shade"></div>
+                    <div class="ev-hero-inner">
+                        <div class="ev-kicker">
+                            ${event.category ? `<span class="ev-pill">${esc(event.category)}</span>` : ''}
+                            <span class="ev-kicker-text">Genvision 2027 · BSBE, IIT Bombay</span>
+                        </div>
+                        <h1>${esc(event.name)}</h1>
+                        ${event.desc ? `<p class="ev-tagline">${esc(event.desc)}</p>` : ''}
+                        ${quick.length ? `<ul class="ev-quick">${quick.map(([ic, l, v]) => `<li>${icon(ic, 17)}<span class="ev-sr">${l}: </span>${esc(v)}</li>`).join('')}</ul>` : ''}
+                        <div class="ev-actions">
+                            <a class="ev-cta" href="${esc(register)}">${esc(label)} ${icon('ArrowUpRight', 18)}</a>
+                            ${event.documentUrl ? `<a class="ev-secondary" href="${esc(img(event.documentUrl))}" target="_blank" rel="noreferrer">${icon('FileText', 17)} Event brochure (PDF)</a>` : ''}
+                        </div>
+                    </div>
+                </header>
+                <div class="ev-body">
+                    <div class="ev-main">
+                        <section class="ev-block">
+                            <h2>About this event</h2>
+                            ${description ? description.split(/\n{2,}/).map(p => `<p>${esc(p)}</p>`).join('') : '<p class="ev-muted">More details about this event will be announced soon.</p>'}
+                        </section>
+                        ${event.videoUrl ? `<section class="ev-block"><h2>Watch</h2><div class="ev-video">
+                            <video src="${esc(img(event.videoUrl))}" controls playsinline preload="metadata"${cover ? ` poster="${esc(cover)}"` : ''}></video>
+                        </div></section>` : ''}
+                        ${gallery.length || (cover && !event.videoUrl) ? `<section class="ev-block">
+                            <h2>Gallery</h2>
+                            <div class="ev-gallery count-${images.length}">
+                                ${images.map((src, i) => `<button type="button" class="ev-shot" data-src="${esc(src)}" aria-label="Open image ${i + 1} of ${images.length}"><img src="${esc(src)}" alt="${esc(event.name)} — image ${i + 1}" loading="lazy"></button>`).join('')}
+                            </div>
+                            ${images.length > 1 ? `<button type="button" class="ev-gallery-more" aria-expanded="false">Show all ${images.length} photos</button>` : ''}
+                        </section>` : ''}
+                    </div>
+                    <aside class="ev-side">
+                        <div class="ev-card">
+                            <h3>Event details</h3>
+                            ${facts.length ? `<dl>${facts.map(([ic, l, v]) => `<div class="ev-fact"><span class="ev-fact-icon">${icon(ic, 18)}</span><div><dt>${l}</dt><dd>${esc(v)}</dd></div></div>`).join('')}</dl>`
+                                : '<p class="ev-muted">Timings and venue will be announced soon.</p>'}
+                            <a class="ev-cta ev-cta-block" href="${esc(register)}">${esc(label)}</a>
+                        </div>
+                    </aside>
+                </div>
+                ${others.length ? `<section class="ev-more"><h2>More events</h2><div class="ev-more-grid">
+                    ${others.map(o => `<a class="ev-more-card" href="${esc(eventHref(o))}">
+                        ${o.img ? `<img src="${esc(img(o.img))}" alt="" loading="lazy">` : '<span class="ev-more-art" aria-hidden="true"></span>'}
+                        <span class="ev-more-text">${o.category ? `<span class="ev-pill small">${esc(o.category)}</span>` : ''}<strong>${esc(o.name)}</strong>${o.desc ? `<small>${esc(o.desc)}</small>` : ''}</span>
+                        ${icon('ArrowUpRight', 18, 'ev-more-arrow')}
+                    </a>`).join('')}
+                </div></section>` : ''}
+            </article>`;
+
+        return {
+            html,
+            title: event.name,
+            after(main) {
+                // Phones: one photo until "Show all photos" is tapped.
+                const more = main.querySelector('.ev-gallery-more');
+                more?.addEventListener('click', () => {
+                    const open = main.querySelector('.ev-gallery').classList.toggle('is-open');
+                    more.setAttribute('aria-expanded', String(open));
+                    more.textContent = open ? 'Show fewer photos' : `Show all ${images.length} photos`;
+                });
+                // Larger view of a photo.
+                main.querySelectorAll('.ev-shot').forEach(shot => shot.addEventListener('click', () => {
+                    const box = document.createElement('div');
+                    box.className = 'ev-lightbox';
+                    box.setAttribute('role', 'dialog');
+                    box.setAttribute('aria-modal', 'true');
+                    box.setAttribute('aria-label', 'Image preview');
+                    box.innerHTML = `<button type="button" class="ev-lightbox-close" aria-label="Close image">${icon('X')}</button><img src="${esc(shot.dataset.src)}" alt="">`;
+                    const close = () => { box.remove(); document.removeEventListener('keydown', onKey); };
+                    const onKey = e => { if (e.key === 'Escape') close(); };
+                    box.addEventListener('click', e => { if (e.target.tagName !== 'IMG') close(); });
+                    document.addEventListener('keydown', onKey);
+                    document.body.appendChild(box);
+                }));
+            }
+        };
+    });
+})();
