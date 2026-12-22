@@ -346,18 +346,15 @@
         }
     }
 
-    // Event card facts as a stat strip: small label above a bold value.
+    // Event card facts as a stat strip: small label above a bold value (seats left, eligibility).
     const eventStats = (event, seats) => {
-        const max = Math.max(1, Number.parseInt(event.maxGroupSize, 10) || 1);
-        const min = Math.min(max, Math.max(1, Number.parseInt(event.minGroupSize, 10) || 1));
-        const team = max === 1 ? ['Format', 'Solo'] : ['Team', min === max ? `${max} members` : `${min}–${max}`];
         const info = seats?.[event.portalId || event.name];
-        const stats = [team];
+        const stats = [];
         if (info) stats.push(info.full ? ['Seats', 'Full'] : ['Seats left', String(info.seatsLeft)]);
         if (event.eligibility?.trim()) stats.push(['Eligibility', event.eligibility.trim()]);
         return stats;
     };
-    const statStrip = (event, seats) => `<dl class="gv-stats">${eventStats(event, seats).map(([label, value]) =>
+    const statStrip = (event, seats) => !eventStats(event, seats).length ? '' : `<dl class="gv-stats">${eventStats(event, seats).map(([label, value]) =>
         `<div class="${label === 'Seats' ? 'is-full' : label === 'Seats left' ? 'is-seats' : label === 'Eligibility' ? 'is-wide' : ''}"><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>`;
 
     // Event sponsor: the event's "Sponsored by" name, matched to the Sponsors list for its logo and link.
