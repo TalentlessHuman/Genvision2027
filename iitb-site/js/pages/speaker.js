@@ -37,7 +37,7 @@
         const line = [s.role, s.organisation].map(text).filter(Boolean);
         const others = items.map((o, i) => ({ o, slug: slugs[i] })).filter((_, i) => i !== index).slice(0, 3);
         const paragraphs = value => text(value).split(/\n{2,}/).map(p => `<p>${esc(p)}</p>`).join('');
-        const initials = text(s.name).split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase();
+        const initials = String(text(s.name)).trim().replace(/^(?:(?:prof|dr|mr|mrs|ms|miss|shri|smt)\.?\s+)+/i, '').split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase();
 
         const html = `
             <article class="ev-page gv-speaker-page">
