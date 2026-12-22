@@ -285,6 +285,32 @@
         return Object.fromEntries((seats?.events || []).map(item => [item.id, item]));
     }
 
+    // Sponsor logos: give the logo box the colour of the logo's own background (read from its corners),
+    // so a logo on a dark or coloured square doesn't sit inside a white box.
+    function matchLogoBackgrounds(main) {
+        main.querySelectorAll('.gv-ev-sponsor-logo img').forEach(shown => {
+            const probe = new Image();
+            probe.crossOrigin = 'anonymous';
+            probe.onload = () => {
+                try {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = canvas.height = 16;
+                    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+                    ctx.drawImage(probe, 0, 0, 16, 16);
+                    const corners = [[0, 0], [15, 0], [0, 15], [15, 15]].map(([x, y]) => ctx.getImageData(x, y, 1, 1).data);
+                    if (corners.some(c => c[3] < 230)) return;
+                    const spread = Math.max(...[0, 1, 2].map(i => Math.max(...corners.map(c => c[i])) - Math.min(...corners.map(c => c[i]))));
+                    if (spread > 40) return;
+                    const avg = i => Math.round(corners.reduce((sum, c) => sum + c[i], 0) / 4);
+                    const box = shown.parentElement;
+                    box.style.background = `rgb(${avg(0)}, ${avg(1)}, ${avg(2)})`;
+                    box.classList.add('has-logo-bg');
+                } catch (e) { /* keep the white box */ }
+            };
+            probe.src = shown.currentSrc || shown.src;
+        });
+    }
+
     // ---------- page start ----------
     // renderPage(data, extra) returns { html, after } – html for <main>, and after(main) to add behaviour.
     async function start(renderPage, options = {}) {
@@ -306,6 +332,7 @@
                 + footer(data);
             wireMenu(root);
             result.after?.(root.querySelector('main'), data);
+            matchLogoBackgrounds(root.querySelector('main'));
             if (fresh && location.hash) root.querySelector(location.hash)?.scrollIntoView();
         };
 
