@@ -319,5 +319,18 @@
         }
     }
 
-    window.GV = { start, pageHeader, openCard, wireCards, wireTabs, publicEvents, eventFacts, loadSeats, esc, icon, href, img, eventSlug, eventHref, speakerSlugs, speakerHref, getJSON, openAnnouncement, isExternal, PAGES, MAIN_SITE, REGISTRATION_URL, D };
+    // Event sponsor: the event's "Sponsored by" name, matched to the Sponsors list for its logo and link.
+    const eventSponsor = (data, event) => {
+        const name = String(event?.sponsor || '').trim();
+        if (!name) return null;
+        const found = (data?.sponsors?.items || []).find(s => String(s.name || '').trim().toLowerCase() === name.toLowerCase());
+        return found ? { ...found, name: found.name.trim() } : { name };
+    };
+    const sponsorBadge = (data, event, extra = '') => {
+        const s = eventSponsor(data, event);
+        if (!s) return '';
+        return `<span class="gv-ev-sponsor ${extra}"><span class="gv-ev-sponsor-label">Sponsored by</span><span class="gv-ev-sponsor-logo">${s.logo ? `<img src="${esc(img(s.logo))}" alt="${esc(s.name)}" loading="lazy">` : `<b>${esc(s.name)}</b>`}</span></span>`;
+    };
+
+    window.GV = { start, eventSponsor, sponsorBadge, pageHeader, openCard, wireCards, wireTabs, publicEvents, eventFacts, loadSeats, esc, icon, href, img, eventSlug, eventHref, speakerSlugs, speakerHref, getJSON, openAnnouncement, isExternal, PAGES, MAIN_SITE, REGISTRATION_URL, D };
 })();
