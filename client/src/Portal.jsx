@@ -455,11 +455,10 @@ function Portal({ onClose }) {
               </article>
 
               <article id="participant-meals">
-                <small>MEALS</small>
+                <small>WHAT'S INCLUDED</small>
                 <b>{user.paymentStatus === 'paid' ? 'Included' : 'Included after payment'}</b>
-                <p>{user.paymentStatus === 'paid'
-                  ? 'Breakfast, lunch and high tea are provided on both event days.'
-                  : 'Breakfast, lunch and high tea are provided on both event days once you pay the registration fee.'}</p>
+                <p><strong>Meals:</strong> breakfast, lunch and high tea on both event days.</p>
+                <p><strong>Participation certificate:</strong> one combined certificate listing the events you take part in and any awards you win.</p>
               </article>
 
               <article id="participant-events">
