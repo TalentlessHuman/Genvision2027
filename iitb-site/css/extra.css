@@ -181,3 +181,40 @@ a.gv-ev-sponsor.is-hero:hover .gv-ev-sponsor-logo { transform: translateY(-1px);
     .botanical-about-grid.has-news { grid-template-columns: 1fr; }
     .botanical-about-grid.has-news .gv-news { order: -1; }
 }
+
+/* ---------- Event posters ---------- */
+/* Poster wall on the Events page */
+.gv-poster-wall { margin: 8px 0 40px; }
+.gv-poster-wall-title { margin: 0 0 18px; font-size: clamp(20px, 2.2vw, 26px); color: #ffffff; }
+.gv-poster-row { display: flex; flex-wrap: wrap; gap: clamp(22px, 3vw, 40px); padding: 10px 4px 6px; }
+.gv-poster-pin {
+    position: relative; display: grid; gap: 10px; width: clamp(150px, 18vw, 210px);
+    text-decoration: none; color: #e9f2f8; transform: rotate(var(--tilt, 0deg));
+    transition: transform .25s ease, filter .25s ease;
+}
+.gv-poster-pin img { width: 100%; aspect-ratio: 376 / 531; object-fit: cover; border-radius: 6px; box-shadow: 0 18px 38px rgba(0, 0, 0, .45); }
+.gv-poster-pin::before {
+    content: ''; position: absolute; z-index: 2; top: -7px; left: 50%; width: 14px; height: 14px; margin-left: -7px;
+    border-radius: 50%; background: #5ce1e6; box-shadow: 0 3px 6px rgba(0, 0, 0, .45);
+}
+.gv-poster-pin span { font-size: 14px; font-weight: 700; text-align: center; }
+.gv-poster-pin:hover, .gv-poster-pin:focus-visible { transform: rotate(0deg) translateY(-6px) scale(1.03); }
+.gv-poster-pin:focus-visible { outline: 2px solid #5ce1e6; outline-offset: 6px; border-radius: 8px; }
+
+/* Event page: poster floating in the header, and in the side column */
+.ev-hero-poster { display: none; }
+@media (min-width: 900px) {
+    .ev-hero.has-poster .ev-hero-inner { padding-right: clamp(240px, 26vw, 330px); }
+    .ev-hero-poster {
+        display: block; position: absolute; z-index: 1; right: clamp(28px, 4vw, 56px); top: 50%;
+        width: clamp(170px, 18vw, 230px); transform: translateY(-50%) rotate(3deg);
+        transition: transform .3s ease;
+    }
+    .ev-hero-poster img { width: 100%; aspect-ratio: 376 / 531; object-fit: cover; border-radius: 8px; box-shadow: 0 24px 50px rgba(0, 0, 0, .55); display: block; }
+    .ev-hero-poster:hover { transform: translateY(-52%) rotate(0deg) scale(1.03); }
+}
+.gv-poster-card { margin-top: 18px; }
+.gv-poster-card-img { display: block; margin: 4px 0 14px; }
+.gv-poster-card-img img { width: 100%; aspect-ratio: 376 / 531; object-fit: cover; border-radius: 10px; display: block; box-shadow: 0 12px 28px rgba(0, 0, 0, .35); }
+.gv-poster-card-img:hover img { transform: translateY(-2px); }
+@media (min-width: 900px) { .gv-poster-card { display: none; } }
