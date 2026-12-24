@@ -9,8 +9,7 @@
     const TILTS = ['-2.2deg', '1.8deg', '-1.2deg', '2.4deg', '-1.8deg', '1.2deg'];
 
     // Torn paper edges. Each poster gets its own outline from a seed (so it stays the same on every
-    // visit): the sheet's edge wanders slightly, with a nick here and there and sometimes a torn-off
-    // corner, and the printed layer stops short of the edge in patches, showing the white paper under it.
+    // visit): the sheet's edge wanders slightly, with a nick here and there and sometimes a torn-off corner.
     const tornEdges = (seed, AR = 531 / 376, opts = {}) => {
         let s = seed % 2147483646 + 1;
         const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -46,6 +45,13 @@
             inner.push(`${i[0].toFixed(2)}% ${i[1].toFixed(2)}%`);
         }
         return { outer: outer.join(','), inner: inner.join(',') };
+    };
+    // Each strip of tape is cut a little differently and stuck on at a slightly different angle.
+    const tape = (side, seed) => {
+        const r = n => ((seed * (n + 3) * 9301 + 49297) % 233280) / 233280;
+        const rot = side === 'left' ? -(30 + r(1) * 14) : side === 'right' ? 30 + r(2) * 14 : -6 + r(3) * 12;
+        const w = side === 'label' ? 56 + r(4) * 22 : 74 + r(5) * 30;
+        return `<i class="gv-tape is-${side}" aria-hidden="true" style="--r:${rot.toFixed(1)}deg;--w:${w.toFixed(0)}px"></i>`;
     };
     const seedOf = (text, i) => [...String(text)].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 2147483647, 7919 + i * 104729);
 
@@ -88,7 +94,7 @@
             <section class="page-section">
                 <div class="gv-wall-surface">
                 <header class="gv-wall-sign">
-                    <i class="gv-tape is-left" aria-hidden="true"></i><i class="gv-tape is-right" aria-hidden="true"></i><i class="gv-paper" aria-hidden="true"></i>
+                    ${tape('left', 11)}${tape('right', 23)}<i class="gv-paper" aria-hidden="true"></i>
                     <small>29<sup>th</sup> Genvision · BIOVINCI</small>
                     <h1>${esc(title)}</h1>
                     ${sub ? `<p>${esc(sub)}</p>` : ''}
@@ -97,8 +103,8 @@
                 <div class="gv-wall" role="list">
                     ${events.map((e, i) => `
                         <a class="gv-wall-pin" role="listitem" style="--tilt:${TILTS[i % TILTS.length]}" href="${esc(eventHref(e))}">
-                            <div class="gv-wall-poster"><i class="gv-tape is-left" aria-hidden="true"></i><i class="gv-tape is-right" aria-hidden="true"></i>${(edge => `<div class="gv-wall-sheet"><div class="gv-wall-edge" style="clip-path:polygon(${edge.outer})"><div class="gv-wall-print" style="clip-path:polygon(${edge.inner})">${posterFace(e, i)}</div><i class="gv-paper" aria-hidden="true"></i></div></div>`)(tornEdges(seedOf(e.name, i)))}</div>
-                            <div class="gv-wall-caption"><i class="gv-slip" aria-hidden="true" style="clip-path:polygon(${tornEdges(seedOf(e.name, i + 50), .42, { points: 140, rough: 2.2, nick: 1.4, corner: .7 }).outer})"></i><i class="gv-tape is-label" aria-hidden="true"></i>
+                            <div class="gv-wall-poster">${tape('left', seedOf(e.name, i))}${tape('right', seedOf(e.name, i + 7))}${(edge => `<div class="gv-wall-sheet"><div class="gv-wall-edge"><div class="gv-wall-print" style="clip-path:polygon(${edge.outer})">${posterFace(e, i)}<i class="gv-paper" aria-hidden="true"></i></div></div></div>`)(tornEdges(seedOf(e.name, i)))}</div>
+                            <div class="gv-wall-caption"><i class="gv-slip" aria-hidden="true" style="clip-path:polygon(${tornEdges(seedOf(e.name, i + 50), .42, { points: 140, rough: 2.2, nick: 1.4, corner: .7 }).outer})"></i>${tape('label', seedOf(e.name, i + 13))}
                                 <h2>${esc(e.name.trim())}</h2>
                                 ${posterFacts(data, e, seats)}
                                 <span class="gv-wall-open">${esc(data.navigation?.eventDetails || 'Event details')} ↗</span>
