@@ -966,7 +966,7 @@ button.gv-lightbox-frame { border: 0; font: inherit; color: inherit; cursor: zoo
 /* 3. Helix */
 .gv-helix { position: relative; max-width: 1240px; margin: 0 auto; padding: clamp(40px, 7vh, 70px) clamp(16px, 4vw, 40px) clamp(30px, 5vh, 60px); display: grid; gap: clamp(40px, 8vh, 90px); }
 .gv-helix-col { position: absolute; top: 0; bottom: 0; left: 50%; width: 200px; transform: translateX(-50%); pointer-events: none; }
-.gv-helix-canvas { position: sticky; top: 0; display: block; width: 100%; height: 100vh; }
+.gv-helix-canvas { position: absolute; top: 0; left: 0; display: block; width: 100%; height: 100vh; will-change: transform; }
 .gv-hx-node { position: relative; display: grid; grid-template-columns: 1fr 170px 1fr; align-items: start; }
 .gv-hx-node.is-l .gv-hx-card { grid-column: 1; }
 .gv-hx-node.is-r .gv-hx-card { grid-column: 3; }
