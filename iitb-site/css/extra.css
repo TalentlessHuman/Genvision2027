@@ -702,3 +702,58 @@ button.gv-lightbox-frame { border: 0; font: inherit; color: inherit; cursor: zoo
     .gv-ticket dl { gap: 10px 14px; }
     .gv-ticket dd { font-size: 14px; }
 }
+
+/* ================= Speaker page: keynote profile on the spotlight stage ================= */
+.gv-sp { position: relative; width: 100vw; margin-left: calc(50% - 50vw); color: #eef4fb; background: #02060f; overflow: hidden; }
+.gv-sp-hero { position: relative; isolation: isolate; overflow: hidden; padding: clamp(18px, 3vh, 30px) clamp(16px, 5vw, 70px) 0;
+    background: radial-gradient(ellipse 40% 30% at 70% 100%, rgba(92, 225, 230, .26), transparent 70%), radial-gradient(ellipse 70% 60% at 60% 0%, rgba(53, 51, 205, .35), transparent 70%), linear-gradient(180deg, #030912, #0a0f33 60%, #02060f); }
+.gv-sp-hero::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 14%; z-index: 2; pointer-events: none; background: linear-gradient(180deg, transparent, #02060f); }
+.gv-sp-word { position: absolute; z-index: -1; left: 0; right: 0; top: 16%; text-align: center; white-space: nowrap; pointer-events: none;
+    font: 400 min(24vw, calc(175vw / var(--len)), 340px)/.85 'Anton', 'Oswald', sans-serif; letter-spacing: .02em;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .2), rgba(92, 225, 230, .04) 85%); -webkit-background-clip: text; background-clip: text; color: transparent; animation: gvWordIn 1.4s cubic-bezier(.2, .7, .2, 1) backwards; }
+@keyframes gvWordIn { from { opacity: 0; transform: translateY(30px); } }
+.gv-sp-beam { position: absolute; z-index: -1; top: -10%; bottom: 0; left: 72%; width: min(56vw, 700px); transform: translateX(-50%); pointer-events: none; filter: blur(18px); animation: gvFade 1.6s ease .2s backwards; }
+.gv-sp-beam::before { content: ''; position: absolute; inset: 0; clip-path: polygon(43% 0, 57% 0, 100% 100%, 0 100%); background: linear-gradient(180deg, rgba(210, 240, 255, .32), rgba(92, 225, 230, .1) 60%, rgba(92, 225, 230, .02)); }
+@keyframes gvFade { from { opacity: 0; } }
+.gv-sp-inner { position: relative; z-index: 3; max-width: 1240px; margin: 0 auto; }
+#root .gv-sp-back { color: #5ce1e6; }
+.gv-sp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(20px, 4vw, 60px); align-items: end; min-height: min(78svh, 720px); }
+.gv-sp-info { align-self: center; padding-bottom: clamp(40px, 7vh, 80px); animation: gvSlideIn .9s ease .3s backwards; }
+@keyframes gvSlideIn { from { opacity: 0; transform: translateX(-24px); } }
+#root .gv-sp-kicker { margin: 0 0 12px; font: 500 13px 'Oswald', 'Poppins', sans-serif; letter-spacing: .3em; text-transform: uppercase; color: #5ce1e6; }
+#root .gv-sp-info h1 { margin: 0 0 12px; font: 400 clamp(44px, 5.6vw, 84px)/.95 'Anton', 'Oswald', sans-serif; letter-spacing: .01em; text-transform: uppercase; color: #fff; text-shadow: 0 0 40px rgba(92, 225, 230, .3); }
+#root .gv-sp-role { margin: 0 0 22px; max-width: 560px; font: 500 clamp(15px, 1.3vw, 18px)/1.5 'Poppins', sans-serif; color: rgba(238, 244, 251, .8); }
+.gv-sp-topics li { opacity: 1; transform: none; animation: gvSlideIn .6s ease backwards; animation-delay: calc(.6s + var(--k) * .1s); }
+.gv-sp-talk { max-width: 560px; }
+.gv-sp-links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+.gv-sp-links a { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 3px; background: rgba(92, 225, 230, .14); color: #eef4fb !important; font: 600 14px 'Poppins', sans-serif; text-decoration: none; transition: background .2s; }
+.gv-sp-links a:first-child { background: #5ce1e6; color: #02060f !important; }
+.gv-sp-links a:hover { background: rgba(92, 225, 230, .3); }
+.gv-sp-links a:first-child:hover { background: #8beef1; }
+.gv-sp-figure { position: relative; display: flex; justify-content: center; align-items: flex-end; height: clamp(380px, 76vh, 720px); animation: gvRiseUp 1s cubic-bezier(.2, .7, .2, 1) .15s backwards; }
+@keyframes gvRiseUp { from { opacity: 0; transform: translateY(50px); } }
+.gv-sp-figure img { height: 100%; width: auto; max-width: 100%; object-fit: contain; object-position: bottom; filter: drop-shadow(0 0 1px rgba(210, 240, 255, .6)) drop-shadow(0 -10px 40px rgba(92, 225, 230, .22)); }
+.gv-sp-body { position: relative; z-index: 1; }
+.gv-sp-body .gv-pm-about p:first-of-type::first-letter { color: #5ce1e6; }
+.gv-sp-more { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(14px, 2.4vw, 30px); }
+.gv-sp-more-card { display: flex; flex-direction: column; text-decoration: none; color: #eef4fb; }
+.gv-sp-more-photo { position: relative; display: flex; align-items: flex-end; justify-content: center; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 3px; margin-bottom: 12px;
+    background: radial-gradient(ellipse 70% 50% at 50% 100%, rgba(92, 225, 230, .3), transparent 70%), linear-gradient(180deg, #0a0f33, #050816); transition: box-shadow .3s; }
+.gv-sp-more-photo img { width: 92%; height: 92%; object-fit: contain; object-position: bottom; transition: transform .35s ease; }
+.gv-sp-more-initials { align-self: center; font: 400 54px 'Anton', sans-serif; color: rgba(92, 225, 230, .7); }
+.gv-sp-more-card:hover .gv-sp-more-photo { box-shadow: 0 0 0 2px #5ce1e6, 0 0 40px rgba(92, 225, 230, .3); }
+.gv-sp-more-card:hover img { transform: translateY(-6px) scale(1.03); }
+.gv-sp-more-card strong { font: 400 20px/1.1 'Anton', 'Oswald', sans-serif; letter-spacing: .02em; text-transform: uppercase; }
+.gv-sp-more-card small { margin-top: 4px; font: 500 13px/1.4 'Poppins', sans-serif; color: rgba(238, 244, 251, .6); }
+@media (max-width: 860px) {
+    .gv-sp-grid { grid-template-columns: 1fr; min-height: 0; }
+    .gv-sp-figure { order: -1; height: min(86vw, 420px); }
+    .gv-sp-beam { left: 50%; width: 110vw; }
+    .gv-sp-word { top: 70px; }
+    .gv-sp-info { padding-bottom: 30px; }
+    .gv-sp-more { grid-template-columns: repeat(2, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { .gv-sp-word, .gv-sp-beam, .gv-sp-info, .gv-sp-figure, .gv-sp-topics li { animation: none; } }
+#root .gv-sp-topics { list-style: none; padding: 0; }
+#root .gv-sp-topics li { position: relative; padding-left: 34px; }
+#root .gv-sp-topics li::before { content: ''; display: block; position: absolute; left: 0; top: .62em; width: 22px; height: 2px; margin: 0; border-radius: 0; background: #5ce1e6; box-shadow: 0 0 10px #5ce1e6, 0 0 2px #5ce1e6; }
