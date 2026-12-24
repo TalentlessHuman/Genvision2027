@@ -1,14 +1,13 @@
 /* Speakers page, built like a keynote announcement:
    1. The line-up: every speaker stands together, movie-poster style, in front of a giant title.
-   2. The spotlight: scrolling down, each speaker gets the whole stage in turn, their name huge behind them,
+   2. The spotlight: scrolling down, each speaker gets the whole stage in turn, their first name huge behind them,
       a beam of light from above and their areas of expertise lighting up one by one. */
 (function () {
     'use strict';
     const { esc, img, cloudImg, speakerSlugs, speakerHref } = window.GV;
     const text = v => String(v ?? '').trim();
-    const pad = n => String(n).padStart(2, '0');
     const bare = name => text(name).replace(/^(?:(?:prof|dr|mr|mrs|ms|miss|shri|smt)\.?\s+)+/i, '');
-    const lastName = name => { const w = bare(name).split(/\s+/); return w[w.length - 1] || bare(name); };
+    const firstName = name => bare(name).split(/\s+/)[0] || bare(name);
     const initials = name => bare(name).split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase();
     // Line-up heights: the middle of the group stands a little taller, like a poster.
     const HEIGHTS = { 1: [1], 2: [.96, 1], 3: [.92, 1, .92], 4: [.9, 1, 1, .9], 5: [.86, .95, 1, .95, .86], 6: [.86, .94, 1, 1, .94, .86] };
@@ -47,7 +46,7 @@
             const topics = text(s.topics).split(/[,;\n]+/).map(t => t.trim()).filter(Boolean).slice(0, 6);
             const line = [s.role, s.organisation].map(text).filter(Boolean).join(' · ');
             const when = [s.talkDate, s.talkTime, s.talkVenue].map(text).filter(Boolean).join(' · ');
-            const big = lastName(s.name).toUpperCase();
+            const big = firstName(s.name).toUpperCase();
             return `
                 <section class="gv-scene${i % 2 ? ' is-flip' : ''}" id="speaker-${esc(slugs[i])}" style="--len:${Math.max(big.length, 5)}">
                     <div class="gv-scene-word" aria-hidden="true">${esc(big)}</div>
@@ -56,7 +55,6 @@
                         ${photo(s) ? `<img src="${esc(photo(s))}" alt="${esc(s.name)}" loading="lazy">` : `<span class="gv-scene-initials">${esc(initials(s.name))}</span>`}
                     </div>
                     <div class="gv-scene-info">
-                        <p class="gv-scene-count">Speaker <b>${pad(i + 1)}</b> / ${pad(items.length)}</p>
                         <h2>${esc(s.name)}</h2>
                         ${line ? `<p class="gv-scene-role">${esc(line)}</p>` : ''}
                         ${topics.length ? `<ul class="gv-scene-topics">${topics.map((t, k) => `<li style="--k:${k}">${esc(t)}</li>`).join('')}</ul>` : ''}
