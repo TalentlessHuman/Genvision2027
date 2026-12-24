@@ -38,7 +38,7 @@
                 ${back}
                 <header class="ev-hero ${cover ? 'has-cover' : ''}${poster ? ' has-poster' : ''}">
                     ${cover ? `<img class="ev-hero-bg" src="${esc(cover)}" alt="">` : ''}
-                    ${poster ? `<a class="ev-hero-poster" href="${esc(img(poster))}" target="_blank" rel="noreferrer" aria-label="Open the ${esc(event.name)} poster"><img src="${esc(cloudImg(poster, 'w_600'))}" alt=""></a>` : ''}
+                    ${poster ? `<button type="button" class="ev-hero-poster gv-poster-view" data-src="${esc(cloudImg(poster, 'w_1400'))}" aria-label="View the ${esc(event.name)} poster"><img src="${esc(cloudImg(poster, 'w_600'))}" alt=""></button>` : ''}
                     <div class="ev-hero-shade"></div>
                     <div class="ev-hero-inner">
                         <div class="ev-kicker">
@@ -82,8 +82,8 @@
                         ${sponsorCard}
                         ${poster ? `<div class="ev-card gv-poster-card">
                             <h3>Official poster</h3>
-                            <a class="gv-poster-card-img" href="${esc(img(poster))}" target="_blank" rel="noreferrer"><img src="${esc(cloudImg(poster, 'w_700'))}" alt="${esc(event.name)} poster" loading="lazy"></a>
-                            <a class="ev-secondary" href="${esc(img(poster))}" target="_blank" rel="noreferrer">Open full size ${icon('ArrowUpRight', 16)}</a>
+                            <button type="button" class="gv-poster-card-img gv-poster-view" data-src="${esc(cloudImg(poster, 'w_1400'))}" aria-label="View the ${esc(event.name)} poster"><img src="${esc(cloudImg(poster, 'w_700'))}" alt="${esc(event.name)} poster" loading="lazy"></button>
+                            <button type="button" class="ev-secondary gv-poster-view" data-src="${esc(cloudImg(poster, 'w_1400'))}">View full poster</button>
                         </div>` : ''}
                     </aside>
                 </div>
@@ -107,14 +107,15 @@
                     more.setAttribute('aria-expanded', String(open));
                     more.textContent = open ? 'Show fewer photos' : `Show all ${images.length} photos`;
                 });
-                // Larger view of a photo.
-                main.querySelectorAll('.ev-shot').forEach(shot => shot.addEventListener('click', () => {
+                // Larger view of a photo or the poster, shown on this page (no link out to the image host).
+                main.querySelectorAll('.ev-shot, .gv-poster-view').forEach(shot => shot.addEventListener('click', () => {
                     const box = document.createElement('div');
                     box.className = 'ev-lightbox';
                     box.setAttribute('role', 'dialog');
                     box.setAttribute('aria-modal', 'true');
                     box.setAttribute('aria-label', 'Image preview');
-                    box.innerHTML = `<button type="button" class="ev-lightbox-close" aria-label="Close image">${icon('X')}</button><img src="${esc(shot.dataset.src)}" alt="">`;
+                    box.innerHTML = `<button type="button" class="ev-lightbox-close" aria-label="Close image">${icon('X')}</button><img src="${esc(shot.dataset.src)}" alt="" draggable="false">`;
+                    box.addEventListener('contextmenu', e => e.preventDefault());
                     const close = () => { box.remove(); document.removeEventListener('keydown', onKey); };
                     const onKey = e => { if (e.key === 'Escape') close(); };
                     box.addEventListener('click', e => { if (e.target.tagName !== 'IMG') close(); });
