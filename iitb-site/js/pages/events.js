@@ -4,7 +4,7 @@
    event's photo and name. Under each poster: live seats left, eligibility and sponsor. */
 (function () {
     'use strict';
-    const { esc, eventHref, pageHeader, publicEvents, loadSeats, cloudImg, eventSponsor } = window.GV;
+    const { esc, eventHref, publicEvents, loadSeats, cloudImg, eventSponsor } = window.GV;
 
     const TILTS = ['-2.2deg', '1.8deg', '-1.2deg', '2.4deg', '-1.8deg', '1.2deg'];
 
@@ -40,10 +40,19 @@
 
     window.GV.start((data, { seats }) => {
         const events = publicEvents(data);
+        // The page title is part of the wall: a paper sign taped up above the posters.
+        const title = data.events?.title || data.navigation?.events || 'Events';
+        const sub = data.events?.sub || '';
         const html = `
             <section class="page-section">
-                ${pageHeader(data, 'events')}
-                ${events.length ? `<div class="gv-wall-surface">
+                <div class="gv-wall-surface">
+                <header class="gv-wall-sign">
+                    <i class="gv-tape is-left" aria-hidden="true"></i><i class="gv-tape is-right" aria-hidden="true"></i><i class="gv-paper" aria-hidden="true"></i>
+                    <small>29<sup>th</sup> Genvision · BIOVINCI</small>
+                    <h1>${esc(title)}</h1>
+                    ${sub ? `<p>${esc(sub)}</p>` : ''}
+                </header>
+                ${events.length ? `
                 <div class="gv-wall" role="list">
                     ${events.map((e, i) => `
                         <a class="gv-wall-pin" role="listitem" style="--tilt:${TILTS[i % TILTS.length]}" href="${esc(eventHref(e))}">
@@ -54,7 +63,8 @@
                                 <span class="gv-wall-open">${esc(data.navigation?.eventDetails || 'Event details')} ↗</span>
                             </div>
                         </a>`).join('')}
-                </div></div>` : '<p class="botanical-empty" role="status">No events have been published yet.</p>'}
+                </div>` : '<p class="botanical-empty gv-wall-empty" role="status">No events have been published yet.</p>'}
+                </div>
             </section>`;
         return { html };
     }, { load: async () => ({ seats: await loadSeats() }) });
