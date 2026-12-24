@@ -11,10 +11,10 @@
     // Torn paper edges. Each poster gets its own outline from a seed (so it stays the same on every
     // visit): the sheet's edge wanders slightly, with a nick here and there and sometimes a torn-off
     // corner, and the printed layer stops short of the edge in patches, showing the white paper under it.
-    const tornEdges = seed => {
+    const tornEdges = (seed, AR = 531 / 376, opts = {}) => {
         let s = seed % 2147483646 + 1;
         const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
-        const AR = 531 / 376, P = 2 + 2 * AR, N = 170;
+        const P = 2 + 2 * AR, N = opts.points || 170;
         const waves = n => Array.from({ length: n }, () => ({ f: 3 + Math.floor(r() * 28), p: r() * 6.283, a: .3 + r() * .7 }));
         const noise = (w, t) => w.reduce((v, x) => v + x.a * Math.sin(x.f * 6.283 * t + x.p), 0) / w.reduce((v, x) => v + x.a, 0);
         const bites = (n, w, d) => Array.from({ length: n }, () => ({ c: r(), w: w[0] + r() * (w[1] - w[0]), d: d[0] + r() * (d[1] - d[0]) }));
@@ -23,8 +23,9 @@
             return dd < b.w ? v + b.d * (1 - dd / b.w) * (.55 + .45 * r()) : v;
         }, 0);
         const corners = [0, 1 / P, (1 + AR) / P, (2 + AR) / P];
-        const outerBites = bites(1 + Math.floor(r() * 2), [.006, .018], [.6, 1.6]);
-        if (r() < .55) outerBites.push({ c: corners[Math.floor(r() * 4)], w: .022 + r() * .02, d: 2.5 + r() * 2.5 });
+        const nick = opts.nick || 1, corner = opts.corner ?? .55;
+        const outerBites = bites(1 + Math.floor(r() * 2), [.006, .018], [.6 * nick, 1.6 * nick]);
+        if (r() < corner) outerBites.push({ c: corners[Math.floor(r() * 4)], w: .022 + r() * .02, d: (2.5 + r() * 2.5) * nick });
         const innerBites = bites(2 + Math.floor(r() * 2), [.015, .045], [1.2, 3.2]);
         const wOut = waves(4), wIn = waves(5);
         // d is measured in % of the width; on the top and bottom edges it is converted to % of the height.
@@ -38,7 +39,7 @@
         const outer = [], inner = [];
         for (let k = 0; k < N; k++) {
             const t = k / N;
-            const dOut = Math.max(0, .32 + .3 * noise(wOut, t) + .16 * (r() - .5)) + bite(outerBites, t);
+            const dOut = Math.max(0, (.32 + .3 * noise(wOut, t) + .16 * (r() - .5)) * (opts.rough || 1)) + bite(outerBites, t);
             const dIn = dOut + Math.max(0, .18 + .55 * noise(wIn, t) + .22 * (r() - .5)) + bite(innerBites, t);
             const o = at(t, dOut), i = at(t, dIn);
             outer.push(`${o[0].toFixed(2)}% ${o[1].toFixed(2)}%`);
@@ -97,7 +98,7 @@
                     ${events.map((e, i) => `
                         <a class="gv-wall-pin" role="listitem" style="--tilt:${TILTS[i % TILTS.length]}" href="${esc(eventHref(e))}">
                             <div class="gv-wall-poster"><i class="gv-tape is-left" aria-hidden="true"></i><i class="gv-tape is-right" aria-hidden="true"></i>${(edge => `<div class="gv-wall-sheet"><div class="gv-wall-edge" style="clip-path:polygon(${edge.outer})"><div class="gv-wall-print" style="clip-path:polygon(${edge.inner})">${posterFace(e, i)}</div><i class="gv-paper" aria-hidden="true"></i></div></div>`)(tornEdges(seedOf(e.name, i)))}</div>
-                            <div class="gv-wall-caption"><i class="gv-tape is-label" aria-hidden="true"></i>
+                            <div class="gv-wall-caption"><i class="gv-slip" aria-hidden="true" style="clip-path:polygon(${tornEdges(seedOf(e.name, i + 50), .42, { points: 140, rough: 2.2, nick: 1.4, corner: .7 }).outer})"></i><i class="gv-tape is-label" aria-hidden="true"></i>
                                 <h2>${esc(e.name.trim())}</h2>
                                 ${posterFacts(data, e, seats)}
                                 <span class="gv-wall-open">${esc(data.navigation?.eventDetails || 'Event details')} ↗</span>
