@@ -1,7 +1,7 @@
 /* Event page (event.html?e=<event>): cover, details, gallery with "Show all photos" on phones, more events. */
 (function () {
     'use strict';
-    const { esc, icon, img, eventSlug, eventHref, publicEvents, MAIN_SITE, eventSponsor } = window.GV;
+    const { esc, icon, img, eventSlug, eventHref, publicEvents, MAIN_SITE, eventSponsor, cloudImg, cardImage } = window.GV;
     const wanted = decodeURIComponent(new URLSearchParams(location.search).get('e') || '').toLowerCase();
 
     window.GV.start(data => {
@@ -12,7 +12,9 @@
             return { html: `<section class="ev-page ev-missing">${back}<h1>Event not found</h1><p>This event may have been renamed or removed. Have a look at the full list of events.</p></section>`, title: 'Event not found' };
         }
         const images = [event.img, event.img2, event.img3, event.img4].filter(Boolean).map(img);
-        const [cover, ...gallery] = images;
+        const poster = String(event.poster || '').trim();
+        // No photo of its own: the poster, softly blurred, becomes the header backdrop.
+        const [cover = poster ? cloudImg(poster, 'c_fill,g_center,ar_16:9,w_1400,e_blur:250') : undefined, ...gallery] = images;
         const facts = [
             ['CalendarDays', 'Date', event.date], ['Clock', 'Time', event.time], ['MapPin', 'Venue', event.venue],
             ['Hourglass', 'Duration', event.duration], ['GraduationCap', 'Eligibility', event.eligibility], ['Ticket', 'Fee', event.fee]
@@ -34,8 +36,9 @@
         const html = `
             <article class="ev-page">
                 ${back}
-                <header class="ev-hero ${cover ? 'has-cover' : ''}">
+                <header class="ev-hero ${cover ? 'has-cover' : ''}${poster ? ' has-poster' : ''}">
                     ${cover ? `<img class="ev-hero-bg" src="${esc(cover)}" alt="">` : ''}
+                    ${poster ? `<a class="ev-hero-poster" href="${esc(img(poster))}" target="_blank" rel="noreferrer" aria-label="Open the ${esc(event.name)} poster"><img src="${esc(cloudImg(poster, 'w_600'))}" alt=""></a>` : ''}
                     <div class="ev-hero-shade"></div>
                     <div class="ev-hero-inner">
                         <div class="ev-kicker">
@@ -77,11 +80,16 @@
                             <a class="ev-cta ev-cta-block" href="${esc(register)}">${esc(label)}</a>
                         </div>
                         ${sponsorCard}
+                        ${poster ? `<div class="ev-card gv-poster-card">
+                            <h3>Official poster</h3>
+                            <a class="gv-poster-card-img" href="${esc(img(poster))}" target="_blank" rel="noreferrer"><img src="${esc(cloudImg(poster, 'w_700'))}" alt="${esc(event.name)} poster" loading="lazy"></a>
+                            <a class="ev-secondary" href="${esc(img(poster))}" target="_blank" rel="noreferrer">Open full size ${icon('ArrowUpRight', 16)}</a>
+                        </div>` : ''}
                     </aside>
                 </div>
                 ${others.length ? `<section class="ev-more"><h2>More events</h2><div class="ev-more-grid">
                     ${others.map(o => `<a class="ev-more-card" href="${esc(eventHref(o))}">
-                        ${o.img ? `<img src="${esc(img(o.img))}" alt="" loading="lazy">` : '<span class="ev-more-art" aria-hidden="true"></span>'}
+                        ${cardImage(o) ? `<img src="${esc(cardImage(o))}" alt="" loading="lazy">` : '<span class="ev-more-art" aria-hidden="true"></span>'}
                         <span class="ev-more-text">${o.category ? `<span class="ev-pill small">${esc(o.category)}</span>` : ''}<strong>${esc(o.name)}</strong>${o.desc ? `<small>${esc(o.desc)}</small>` : ''}</span>
                         ${icon('ArrowUpRight', 18, 'ev-more-arrow')}
                     </a>`).join('')}

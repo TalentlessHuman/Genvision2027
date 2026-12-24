@@ -205,7 +205,7 @@
                         ${featured.map(event => {
                             const summary = D.eventSummaryLine(event);
                             return `<article>
-                                ${event.img ? `<img class="botanical-event-image" src="${esc(img(event.img))}" alt="" loading="lazy">` : ''}
+                                ${window.GV.cardImage(event) ? `<img class="botanical-event-image" src="${esc(window.GV.cardImage(event))}" alt="" loading="lazy">` : ''}
                                 <div class="botanical-event-info">
                                     ${event.category ? `<span class="botanical-kicker">${esc(event.category)}</span>` : ''}
                                     <h3><a href="${esc(eventHref(event))}">${esc(event.name)} ${icon('ArrowUpRight', 17)}</a></h3>
