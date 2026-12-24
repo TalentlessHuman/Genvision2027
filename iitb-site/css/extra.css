@@ -283,6 +283,30 @@ a.gv-ev-sponsor.is-hero:hover .gv-ev-sponsor-logo { transform: translateY(-1px);
 .gv-tape.is-right { right: -28px; transform: rotate(39deg); }
 .gv-tape.is-label { top: -14px; left: 50%; width: 74px; height: 24px; margin-left: -37px; transform: rotate(-3deg); }
 
+/* Page title: a torn paper sign taped to the wall above the posters */
+.gv-wall-sign {
+    position: relative; isolation: isolate; width: fit-content; max-width: min(620px, 92%);
+    margin: 0 auto clamp(46px, 5vw, 64px); padding: clamp(18px, 2.4vw, 26px) clamp(30px, 4vw, 54px) clamp(26px, 3vw, 36px);
+    text-align: center; transform: rotate(-1.6deg);
+    filter: drop-shadow(1px 1px 0 rgba(0, 0, 0, .12)) drop-shadow(5px 9px 9px rgba(15, 10, 4, .4));
+}
+.gv-wall-sign::before { /* the sheet, with a torn bottom edge */
+    content: ''; position: absolute; inset: 0; z-index: -1;
+    background: radial-gradient(70% 60% at 20% 20%, rgba(255, 255, 255, .5), transparent 70%), #f3eddd;
+    clip-path: polygon(0 0, 100% 0, 100% 91%, 98% 95%, 95.5% 92%, 92% 97%, 89% 93.5%, 84% 99%, 81% 94%, 77% 96.5%, 71% 92%, 66% 98%, 62% 95%, 57.5% 99%, 53% 93%, 47% 96%, 43% 91.5%, 38% 98.5%, 33% 94%, 29% 97%, 24% 92.5%, 19% 99%, 15% 95%, 11% 97.5%, 6% 92%, 2.5% 96%, 0 93%);
+}
+.gv-wall-sign .gv-paper { z-index: 1; clip-path: polygon(0 0, 100% 0, 100% 91%, 98% 95%, 95.5% 92%, 92% 97%, 89% 93.5%, 84% 99%, 81% 94%, 77% 96.5%, 71% 92%, 66% 98%, 62% 95%, 57.5% 99%, 53% 93%, 47% 96%, 43% 91.5%, 38% 98.5%, 33% 94%, 29% 97%, 24% 92.5%, 19% 99%, 15% 95%, 11% 97.5%, 6% 92%, 2.5% 96%, 0 93%); }
+.gv-wall-sign .gv-tape { top: -8px; }
+.gv-wall-sign .gv-tape.is-left { left: -22px; }
+.gv-wall-sign .gv-tape.is-right { right: -22px; }
+.gv-wall-sign small { display: block; margin-bottom: 4px; font-size: 12px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: #8a3b1f; }
+#root .botanical-page .gv-wall-sign h1 {
+    margin: 0; font-family: var(--serif, 'Poppins', sans-serif); font-weight: 800; text-transform: uppercase;
+    font-size: clamp(44px, 7vw, 86px); line-height: .95; letter-spacing: .02em; color: #15120d; text-shadow: none;
+}
+.gv-wall-sign p { margin: 10px 0 0; font-size: clamp(14px, 1.6vw, 17px); font-weight: 600; color: #4a4134; }
+.gv-wall-empty { position: relative; text-align: center; color: #fff; text-shadow: 0 2px 6px rgba(0, 0, 0, .6); }
+
 /* Stand-in poster for events without an official one */
 .gv-wall-gen { position: relative; background: linear-gradient(160deg, #0b3b5a, #071324); }
 .gv-wall-gen.tone1 { background: linear-gradient(160deg, #6b3a2a, #1a0f0b); }
@@ -331,6 +355,8 @@ a.gv-ev-sponsor.is-hero:hover .gv-ev-sponsor-logo { transform: translateY(-1px);
     .gv-wall-gen-text { padding: 12px 12px 14px; }
     .gv-wall-gen-text small { font-size: 9.5px; }
     .gv-wall-gen-text strong { font-size: 19px; }
+    .gv-wall-sign { padding: 14px 26px 22px; margin-bottom: 40px; }
+    .gv-wall-sign small { font-size: 10px; }
     .gv-wall-caption { padding: 11px 10px 10px; margin: 0 2px; }
     .gv-wall-caption h2 { font-size: 15.5px; }
     .gv-wall-caption p { font-size: 13px; }
