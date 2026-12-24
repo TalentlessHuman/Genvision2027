@@ -252,13 +252,9 @@ a.gv-ev-sponsor.is-hero:hover .gv-ev-sponsor-logo { transform: translateY(-1px);
     box-shadow: 8px 16px 14px rgba(15, 10, 4, .55); transform: rotate(5deg) skewX(6deg);
 }
 .gv-wall-img, .gv-wall-gen { display: block; width: 100%; aspect-ratio: 376 / 531; object-fit: cover; overflow: hidden; }
-/* Torn sheet: the outline (set per poster in events.js) cuts the paper, and the print is cut a little
-   further in, so white paper shows along the torn parts. The shadow follows the torn outline. */
+/* Torn sheet: the outline (set per poster in events.js) cuts the poster itself, and the shadow follows it. */
 .gv-wall-sheet { filter: drop-shadow(1px 1px 0 rgba(0, 0, 0, .16)) drop-shadow(4px 7px 6px rgba(15, 10, 4, .38)); }
-.gv-wall-edge {
-    position: relative;
-    background: radial-gradient(80% 60% at 30% 20%, rgba(255, 255, 255, .5), transparent 70%), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .3 0 0 0 0 .22 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"), #efe9db;
-}
+.gv-wall-edge { position: relative; }
 .gv-wall-print { position: relative; }
 .gv-paper { /* paper: grain, a soft sheen across the sheet, and faint waves where it sits unevenly on the wall */
     position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: 1px; mix-blend-mode: soft-light;
@@ -271,22 +267,23 @@ a.gv-ev-sponsor.is-hero:hover .gv-ev-sponsor-logo { transform: translateY(-1px);
 .gv-wall-pin:focus-visible { outline: none; }
 .gv-wall-pin:focus-visible .gv-wall-poster { outline: 3px solid #5ce1e6; outline-offset: 6px; }
 
-/* Sticky tape: see-through, glossy, slightly wrinkled, torn ends, with a faint shadow on the paper */
+/* Sticky tape: matte masking tape. Paper-fibre texture, slightly see-through, finely serrated torn
+   ends, and a soft contact shadow. Angle and length vary per strip (set in events.js). */
 .gv-tape {
-    position: absolute; z-index: 4; top: -13px; width: 92px; height: 30px; pointer-events: none;
-    filter: drop-shadow(1px 2px 1.5px rgba(30, 20, 5, .35));
+    position: absolute; z-index: 4; top: -11px; width: var(--w, 88px); height: 26px; pointer-events: none;
+    transform: rotate(var(--r, 0deg)); filter: drop-shadow(0 1px 1px rgba(25, 18, 6, .32));
 }
 .gv-tape::before {
-    content: ''; position: absolute; inset: 0;
+    content: ''; position: absolute; inset: 0; opacity: .86;
     background:
-        linear-gradient(172deg, rgba(255, 255, 255, .55) 0 18%, rgba(255, 255, 255, .05) 30% 70%, rgba(255, 255, 255, .3) 100%),
-        repeating-linear-gradient(98deg, rgba(255, 255, 255, 0) 0 11px, rgba(255, 255, 255, .28) 12px, rgba(120, 100, 60, .1) 13px, rgba(255, 255, 255, 0) 15px 23px),
-        rgba(238, 229, 200, .6);
-    clip-path: polygon(0 7%, 3% 0, 7% 9%, 11% 1%, 15% 7%, 50% 2%, 85% 5%, 89% 0, 93% 10%, 97% 2%, 100% 8%, 100% 93%, 96% 100%, 92% 90%, 88% 99%, 84% 93%, 50% 98%, 16% 95%, 12% 100%, 8% 91%, 4% 99%, 0 92%);
+        linear-gradient(180deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, 0) 40%, rgba(90, 70, 35, .1)),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .3 0 0 0 0 .22 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+        #e6d9ba;
+    clip-path: polygon(99.9% 0.0%, 97.6% 7.7%, 99.2% 15.4%, 94.7% 23.1%, 99.3% 30.8%, 96.9% 38.5%, 98.8% 46.2%, 98.3% 53.8%, 99.0% 61.5%, 97.3% 69.2%, 99.8% 76.9%, 98.0% 84.6%, 99.6% 92.3%, 95.2% 100.0%, 4.8% 100.0%, 0.5% 92.3%, 1.9% 84.6%, 0.1% 76.9%, 3.2% 69.2%, 0.0% 61.5%, 3.5% 53.8%, 0.1% 46.2%, 3.0% 38.5%, 0.6% 30.8%, 1.8% 23.1%, 0.8% 15.4%, 2.1% 7.7%, 0.4% 0.0%);
 }
-.gv-tape.is-left { left: -28px; transform: rotate(-37deg); }
-.gv-tape.is-right { right: -28px; transform: rotate(39deg); }
-.gv-tape.is-label { top: -14px; left: 50%; width: 74px; height: 24px; margin-left: -37px; transform: rotate(-3deg); }
+.gv-tape.is-left { left: -24px; }
+.gv-tape.is-right { right: -24px; }
+.gv-tape.is-label { top: -12px; left: 50%; height: 22px; margin-left: calc(var(--w, 64px) / -2); }
 
 /* Page title: a torn paper sign taped to the wall above the posters */
 .gv-wall-sign {
@@ -357,9 +354,9 @@ a.gv-ev-sponsor.is-hero:hover .gv-ev-sponsor-logo { transform: translateY(-1px);
 @media (max-width: 560px) {
     .gv-wall-surface { padding: 38px 14px 28px; border-radius: 10px; background-size: auto 100%; }
     .gv-wall { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 16px; }
-    .gv-tape { width: 60px; height: 21px; top: -10px; }
-    .gv-tape.is-left { left: -19px; } .gv-tape.is-right { right: -19px; }
-    .gv-tape.is-label { width: 52px; height: 18px; margin-left: -26px; top: -10px; }
+    .gv-tape { height: 19px; top: -9px; --w: 62px; }
+    .gv-tape.is-left { left: -18px; } .gv-tape.is-right { right: -18px; }
+    .gv-tape.is-label { height: 17px; top: -9px; --w: 48px; }
     .gv-wall-gen-text { padding: 12px 12px 14px; }
     .gv-wall-gen-text small { font-size: 10px; }
     .gv-wall-gen-text strong { font-size: 24px; }
