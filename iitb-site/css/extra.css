@@ -220,28 +220,61 @@ a.gv-ev-sponsor.is-hero:hover .gv-ev-sponsor-logo { transform: translateY(-1px);
 @media (min-width: 900px) { .gv-poster-card { display: none; } }
 
 /* ---------- Events page: poster wall ---------- */
+/* The wall: weathered plaster, with scraps of old torn-off posters under the Genvision ones. */
+.gv-wall-surface {
+    position: relative; isolation: isolate; overflow: hidden; margin: 6px 0 10px;
+    padding: clamp(38px, 5vw, 64px) clamp(18px, 4vw, 52px) clamp(30px, 4vw, 48px);
+    border-radius: 14px;
+    background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .25 0 0 0 0 .22 0 0 0 0 .18 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='900'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.008' numOctaves='4'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .26 0 0 0 0 .2 0 0 0 .35 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23s)'/%3E%3C/svg%3E"),
+        radial-gradient(120% 90% at 50% 0%, #d9d1c2 0%, #c6bba7 60%, #aea28c 100%);
+    box-shadow: inset 0 0 90px rgba(40, 30, 15, .35), 0 24px 60px rgba(0, 0, 0, .35);
+}
+.gv-scraps { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.gv-scrap {
+    position: absolute; transform: rotate(var(--rot)); opacity: .9;
+    background: #f7f3ea; /* the white paper backing left behind where the print tore away */
+    filter: drop-shadow(0 0 0 transparent) sepia(.2);
+}
+.gv-scrap::before {
+    content: ''; position: absolute; inset: 5%; clip-path: var(--inner);
+    background:
+        repeating-linear-gradient(180deg, transparent 0 9px, var(--ink) 9px 11px) 14% 64% / 70% 26% no-repeat,
+        linear-gradient(var(--ink), var(--ink)) 14% 16% / 58% 18% no-repeat,
+        linear-gradient(160deg, rgba(255, 255, 255, .2), rgba(120, 95, 60, .22)),
+        var(--paper);
+}
 .gv-wall {
-    display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr));
-    gap: clamp(34px, 4vw, 52px) clamp(24px, 3vw, 40px); padding: 18px 4px 10px;
+    position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+    gap: clamp(40px, 4.5vw, 58px) clamp(24px, 3.2vw, 44px);
 }
 .gv-wall-pin {
-    position: relative; display: flex; flex-direction: column; gap: 14px;
-    text-decoration: none; color: #e9f2f8;
+    position: relative; display: flex; flex-direction: column; gap: 16px;
+    text-decoration: none; color: #2b261e;
 }
 .gv-wall-poster {
     position: relative; transform: rotate(var(--tilt, 0deg)); transition: transform .28s ease;
 }
-.gv-wall-poster::before {
-    content: ''; position: absolute; z-index: 3; top: -8px; left: 50%; width: 16px; height: 16px; margin-left: -8px;
-    border-radius: 50%; background: #5ce1e6; box-shadow: 0 3px 7px rgba(0, 0, 0, .5);
-}
 .gv-wall-img, .gv-wall-gen {
-    display: block; width: 100%; aspect-ratio: 376 / 531; border-radius: 8px;
-    box-shadow: 0 20px 42px rgba(0, 0, 0, .5); object-fit: cover; overflow: hidden;
+    display: block; width: 100%; aspect-ratio: 376 / 531; border-radius: 2px;
+    box-shadow: 0 1px 1px rgba(0, 0, 0, .25), 0 14px 26px rgba(40, 28, 10, .38); object-fit: cover; overflow: hidden;
 }
-.gv-wall-pin:hover .gv-wall-poster, .gv-wall-pin:focus-visible .gv-wall-poster { transform: rotate(0deg) translateY(-6px) scale(1.02); }
+/* Sticky tape over the two top corners */
+.gv-tape {
+    position: absolute; z-index: 3; top: -12px; width: 86px; height: 28px;
+    background:
+        repeating-linear-gradient(90deg, rgba(255, 255, 255, .12) 0 2px, transparent 2px 6px),
+        rgba(246, 238, 214, .72);
+    box-shadow: 0 1px 3px rgba(60, 45, 20, .25);
+    backdrop-filter: blur(.5px);
+    clip-path: polygon(0 6%, 4% 0, 9% 10%, 14% 2%, 20% 8%, 80% 4%, 86% 0, 91% 9%, 96% 1%, 100% 8%, 100% 94%, 95% 100%, 90% 91%, 84% 99%, 78% 93%, 20% 97%, 13% 90%, 8% 100%, 3% 92%, 0 98%);
+}
+.gv-tape.is-left { left: -26px; transform: rotate(-38deg); }
+.gv-tape.is-right { right: -26px; transform: rotate(36deg); }
+.gv-wall-pin:hover .gv-wall-poster, .gv-wall-pin:focus-visible .gv-wall-poster { transform: rotate(0deg) translateY(-5px) scale(1.02); }
 .gv-wall-pin:focus-visible { outline: none; }
-.gv-wall-pin:focus-visible .gv-wall-img, .gv-wall-pin:focus-visible .gv-wall-gen { outline: 3px solid #5ce1e6; outline-offset: 5px; }
+.gv-wall-pin:focus-visible .gv-wall-img, .gv-wall-pin:focus-visible .gv-wall-gen { outline: 3px solid #0097b2; outline-offset: 5px; }
 
 /* Stand-in poster for events without an official one */
 .gv-wall-gen { position: relative; background: linear-gradient(160deg, #0b3b5a, #071324); }
@@ -263,20 +296,28 @@ a.gv-ev-sponsor.is-hero:hover .gv-ev-sponsor-logo { transform: translateY(-1px);
     line-height: 1.05; letter-spacing: -.01em; text-transform: uppercase;
 }
 
-/* Caption under each poster: live seats, eligibility, sponsor */
-.gv-wall-caption { display: grid; gap: 4px; padding: 0 2px; }
-.gv-wall-caption h2 { margin: 0 0 2px; font-size: 19px; line-height: 1.25; color: #ffffff; }
-.gv-wall-caption p { margin: 0; font-size: 14.5px; line-height: 1.45; color: #c9d6e2; }
-.gv-wall-caption p span { display: inline-block; min-width: 92px; font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: #8fa3b8; }
-.gv-wall-seats b { font-size: 17px; color: #5ce1e6; }
-.gv-wall-seats.is-full b { font-size: 15px; color: #ff8a7a; }
-.gv-wall-open { margin-top: 6px; font-size: 13.5px; font-weight: 700; color: #5ce1e6; }
+/* Caption under each poster, written straight on the wall */
+.gv-wall-caption {
+    position: relative; display: grid; gap: 3px; padding: 12px 14px 13px;
+    background: linear-gradient(180deg, #fbf8f1, #f1ebde); border-radius: 2px; transform: rotate(calc(var(--tilt, 0deg) * -.35));
+    box-shadow: 0 1px 1px rgba(0, 0, 0, .18), 0 8px 16px rgba(40, 28, 10, .22);
+}
+.gv-wall-caption h2 { margin: 0 0 2px; font-size: 19px; line-height: 1.25; color: #1d1a14; }
+.gv-wall-caption p { margin: 0; font-size: 14.5px; line-height: 1.45; color: #3a3328; }
+.gv-wall-caption p span { display: inline-block; min-width: 92px; font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: #6b604e; }
+.gv-wall-seats b { font-size: 17px; color: #006f82; }
+.gv-wall-seats.is-full b { font-size: 15px; color: #a3221a; }
+.gv-wall-open { margin-top: 6px; font-size: 13.5px; font-weight: 700; color: #005f70; }
 .gv-wall-pin:hover .gv-wall-open { text-decoration: underline; }
 @media (max-width: 560px) {
-    .gv-wall { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px 16px; }
+    .gv-wall-surface { padding: 34px 14px 26px; border-radius: 10px; }
+    .gv-wall { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px 16px; }
+    .gv-tape { width: 58px; height: 20px; top: -9px; }
+    .gv-tape.is-left { left: -18px; } .gv-tape.is-right { right: -18px; }
     .gv-wall-gen-text { padding: 12px 12px 14px; }
     .gv-wall-gen-text small { font-size: 9.5px; }
     .gv-wall-gen-text strong { font-size: 19px; }
+    .gv-wall-caption { padding: 9px 10px 10px; }
     .gv-wall-caption h2 { font-size: 15.5px; }
     .gv-wall-caption p { font-size: 13px; }
     .gv-wall-caption p span { display: block; min-width: 0; font-size: 10px; }
