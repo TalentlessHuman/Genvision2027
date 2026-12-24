@@ -8,6 +8,8 @@
  * World size of the slide is 1600 × 900 (same as the label overlay).
  */
 (function () {
+    const IN_WORKER = typeof window === 'undefined';
+    const SELF_URL = IN_WORKER ? null : (document.currentScript && document.currentScript.src);
     const W = 1600, H = 900;
     const TAU = Math.PI * 2;
 
@@ -19,7 +21,7 @@
             return ((t ^ t >>> 14) >>> 0) / 4294967296;
         };
     }
-    const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
+    const canvas = (w, h) => { w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h)); if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(w, h); const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
     const poly = (g, pts) => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); };
 
     // Paint one specimen into its own layer, fade its edges, then lay it on the slide.
@@ -368,8 +370,45 @@
             const x = R() * TW, y = R() * TH, r = 1.5 + Math.pow(R(), 3) * 14, col = ['92,225,230', '139,123,255', '255,207,115'][R() * 3 | 0], al = .12 + R() * .35;
             wrap(() => { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(${col},${al})`); gr.addColorStop(.7, `rgba(${col},${al * .4})`); gr.addColorStop(1, `rgba(${col},0)`); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); });
         }
-        if (c.toBlob) c.toBlob(b => done(URL.createObjectURL(b)), 'image/webp', .85); else done(c.toDataURL());
+        if (c.convertToBlob) c.convertToBlob({ type: 'image/webp', quality: .85 }).then(done);
+        else c.toBlob(done, 'image/webp', .85);
     }
 
-    window.GVArt = { paintField, drawHelix, paintAmbient, W, H };
+    // ---------- Run the heavy painting in a worker so the page never freezes ----------
+    if (IN_WORKER) {
+        self.onmessage = e => {
+            const { job, scale } = e.data;
+            if (job === 'field') {
+                const c = paintField(canvas(1, 1), scale);
+                const bmp = c.transferToImageBitmap();
+                self.postMessage({ job, bmp }, [bmp]);
+            } else if (job === 'ambient') {
+                paintAmbient(blob => self.postMessage({ job, blob }));
+            }
+        };
+        return;
+    }
+    let worker = null;
+    function inWorker(job, scale) {
+        return new Promise((resolve, reject) => {
+            try {
+                if (typeof OffscreenCanvas === 'undefined' || !SELF_URL || !('transferToImageBitmap' in OffscreenCanvas.prototype)) throw new Error('no offscreen');
+                worker = worker || new Worker(SELF_URL);
+                const onMsg = e => { if (e.data.job !== job) return; worker.removeEventListener('message', onMsg); resolve(e.data); };
+                worker.addEventListener('message', onMsg);
+                worker.addEventListener('error', reject, { once: true });
+                worker.postMessage({ job, scale });
+            } catch (err) { reject(err); }
+        });
+    }
+    // Paint the slide (bitmap) and the backdrop (image URL), off the main thread when possible.
+    function fieldImage(scale) {
+        return inWorker('field', scale).then(d => d.bmp).catch(() => new Promise(r => setTimeout(() => r(paintField(document.createElement('canvas'), scale)), 50)));
+    }
+    function ambientURL() {
+        return inWorker('ambient').then(d => URL.createObjectURL(d.blob))
+            .catch(() => new Promise(r => setTimeout(() => paintAmbient(b => r(URL.createObjectURL(b))), 50)));
+    }
+
+    window.GVArt = { paintField, drawHelix, paintAmbient, fieldImage, ambientURL, W, H };
 })();
