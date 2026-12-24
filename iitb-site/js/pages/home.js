@@ -61,21 +61,23 @@
     function paintScope(main) {
         const lens = main.querySelector('.gv-scope-lens canvas'), blur = main.querySelector('.gv-scope-blur canvas');
         if (!lens || !window.GVArt) return;
-        const go = () => {
-            const small = window.innerWidth < 860;
-            GVArt.paintField(lens, small ? 1.1 : 1.6);
-            blur.width = lens.width / 2; blur.height = lens.height / 2;
-            blur.getContext('2d').drawImage(lens, 0, 0, blur.width, blur.height);
+        const small = window.innerWidth < 860;
+        GVArt.fieldImage(small ? 1.1 : 1.5).then(img => {
+            lens.width = img.width; lens.height = img.height;
+            lens.getContext('2d').drawImage(img, 0, 0);
+            blur.width = img.width / 2; blur.height = img.height / 2;
+            blur.getContext('2d').drawImage(img, 0, 0, blur.width, blur.height);
+            if (img.close) img.close();
             main.querySelector('.gv-scope').classList.add('is-painted');
             const deep = main.querySelector('.gv-deep');
-            if (deep) GVArt.paintAmbient(url => {
+            if (!deep) return;
+            GVArt.ambientURL().then(url => {
                 deep.style.backgroundImage = `url(${url})`;
                 deep.classList.add('is-painted');
                 const drift = () => { deep.style.backgroundPositionY = `${(-(window.scrollY || 0) * .25).toFixed(1)}px`; };
                 if (!reduced()) { drift(); window.addEventListener('scroll', () => requestAnimationFrame(drift), { passive: true }); }
             });
-        };
-        (window.requestIdleCallback || (f => setTimeout(f, 30)))(go, { timeout: 400 });
+        });
     }
 
     function wireLens(main) {
