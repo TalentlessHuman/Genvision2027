@@ -14,7 +14,7 @@
         const images = [event.img, event.img2, event.img3, event.img4].filter(Boolean).map(img);
         const poster = String(event.poster || '').trim();
         // No photo of its own: the poster, softly blurred, becomes the header backdrop.
-        const [cover = poster ? cloudImg(poster, 'c_fill,g_center,ar_16:9,w_1400,e_blur:250') : undefined, ...gallery] = images;
+        const [cover = poster ? cloudImg(poster, 'c_fill,g_center,ar_16:9,w_1000,e_blur:2000,e_brightness:-25') : undefined, ...gallery] = images;
         const facts = [
             ['CalendarDays', 'Date', event.date], ['Clock', 'Time', event.time], ['MapPin', 'Venue', event.venue],
             ['Hourglass', 'Duration', event.duration], ['GraduationCap', 'Eligibility', event.eligibility], ['Ticket', 'Fee', event.fee]
