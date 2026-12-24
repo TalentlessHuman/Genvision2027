@@ -51,54 +51,24 @@
         { x: 1120, y: 720, label: 'Shark skin', note: 'denticle surfaces that stop bacteria settling on catheters' },
         { x: 1500, y: 620, label: 'Gecko setae', note: 'glue-free grips for wound dressings' }
     ];
-    function specimenSVG(seed = 7) {
-        let s = seed;
-        const r = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
-        let out = '';
-        const hex = (cx, cy, a) => `M${[0, 1, 2, 3, 4, 5].map(k => `${(cx + a * Math.cos(Math.PI / 3 * k)).toFixed(1)} ${(cy + a * Math.sin(Math.PI / 3 * k)).toFixed(1)}`).join(' L')} Z`;
-        let hp = '';
-        for (let i = 0; i < 11; i++) for (let j = 0; j < 9; j++) {
-            const cx = 0 + i * 51 + (j % 2) * 25.5, cy = 40 + j * 44;
-            if (Math.hypot(cx - 250, cy - 260) < 260) hp += hex(cx, cy, 28);
-        }
-        out += `<path class="sp-honey" d="${hp}"/>`;
-        for (let i = 0; i < 26; i++) {
-            const a = r() * Math.PI * 2, d = Math.sqrt(r()) * 230, cx = 760 + Math.cos(a) * d * 1.4, cy = 200 + Math.sin(a) * d * .8, rad = 22 + r() * 26;
-            out += `<circle class="sp-cell" cx="${cx.toFixed(0)}" cy="${cy.toFixed(0)}" r="${rad.toFixed(0)}"/><circle class="sp-nucleus" cx="${(cx + (r() - .5) * 10).toFixed(0)}" cy="${(cy + (r() - .5) * 10).toFixed(0)}" r="${(rad * .32).toFixed(0)}"/>`;
-        }
-        let vp = 'M1050 520 Q1260 330 1560 90';
-        for (let k = 1; k < 14; k++) {
-            const t = k / 14, x = 1050 + 510 * t - 40 * Math.sin(t * Math.PI), y = 520 - 430 * t + 30 * Math.sin(t * Math.PI);
-            vp += ` M${x.toFixed(0)} ${y.toFixed(0)} q${(-60 - r() * 60).toFixed(0)} ${(-30 - r() * 40).toFixed(0)} ${(-120 - r() * 50).toFixed(0)} ${(-70 - r() * 30).toFixed(0)}`;
-            vp += ` M${x.toFixed(0)} ${y.toFixed(0)} q${(50 + r() * 50).toFixed(0)} ${(40 + r() * 30).toFixed(0)} ${(110 + r() * 40).toFixed(0)} ${(90 + r() * 30).toFixed(0)}`;
-        }
-        out += `<path class="sp-vein" d="${vp}"/>`;
-        let sc = '';
-        for (let j = 0; j < 9; j++) for (let i = 0; i < 14; i++) {
-            const x = 160 + i * 46 + (j % 2) * 23, y = 520 + j * 34;
-            if (Math.hypot((x - 470) / 1.5, y - 700) < 200) sc += `<path class="sp-scale" d="M${x} ${y} q-20 2 -20 22 q0 20 20 22 q20 -2 20 -22 q0 -20 -20 -22z"/>`;
-        }
-        out += sc;
-        let dn = '';
-        for (let j = 0; j < 8; j++) for (let i = 0; i < 12; i++) {
-            const x = 830 + i * 52 + (j % 2) * 26, y = 560 + j * 42;
-            if (Math.hypot((x - 1120) / 1.4, y - 720) < 180) dn += `M${x} ${y + 18} L${x + 18} ${y - 14} L${x + 36} ${y + 18} M${x + 10} ${y + 16} L${x + 18} ${y} L${x + 26} ${y + 16}`;
-        }
-        out += `<path class="sp-denticle" d="${dn}"/>`;
-        let gs = '';
-        for (let i = 0; i < 40; i++) {
-            const x = 1380 + i * 6.5, y = 820;
-            gs += `M${x} ${y} q${(r() * 16 - 8).toFixed(0)} -80 ${(r() * 20 - 10).toFixed(0)} -160 l-8 -16 m8 16 l8 -16`;
-        }
-        out += `<path class="sp-seta" d="${gs}"/>`;
-        // a sprinkle of small cells everywhere, so no part of the field is empty
-        for (let i = 0; i < 70; i++) {
-            const cx = r() * 1600, cy = r() * 900, rad = 5 + r() * 12;
-            out += `<circle class="sp-cell" cx="${cx.toFixed(0)}" cy="${cy.toFixed(0)}" r="${rad.toFixed(0)}"/>`;
-        }
+    // Labels for the specimens; they sit in the lens layer only, so they can be read only under the lens.
+    function labelSVG() {
         const lines = note => note.split(' ').reduce((acc, w) => { const last = acc[acc.length - 1]; if (last && (last + ' ' + w).length <= 24) acc[acc.length - 1] = last + ' ' + w; else acc.push(w); return acc; }, []);
-        out += SPECIMENS.map(sp => `<g class="sp-label" transform="translate(${sp.x} ${sp.y})"><circle r="5"/><text x="12" y="-8">${sp.label}</text><text class="sp-note" x="12" y="10">${lines('→ ' + sp.note).map((l, i) => `<tspan x="12" dy="${i ? 15 : 0}">${l}</tspan>`).join('')}</text></g>`).join('');
+        const out = SPECIMENS.map(sp => `<g class="sp-label" transform="translate(${sp.x} ${sp.y})"><circle r="5"/><text x="12" y="-8">${sp.label}</text><text class="sp-note" x="12" y="10">${lines('→ ' + sp.note).map((l, i) => `<tspan x="12" dy="${i ? 15 : 0}">${l}</tspan>`).join('')}</text></g>`).join('');
         return `<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${out}</svg>`;
+    }
+    // Paint the slide once, then show it twice: sharp under the lens, blurred around it.
+    function paintScope(main) {
+        const lens = main.querySelector('.gv-scope-lens canvas'), blur = main.querySelector('.gv-scope-blur canvas');
+        if (!lens || !window.GVArt) return;
+        const go = () => {
+            const small = window.innerWidth < 860;
+            GVArt.paintField(lens, small ? 1.1 : 1.6);
+            blur.width = lens.width / 2; blur.height = lens.height / 2;
+            blur.getContext('2d').drawImage(lens, 0, 0, blur.width, blur.height);
+            main.querySelector('.gv-scope').classList.add('is-painted');
+        };
+        (window.requestIdleCallback || (f => setTimeout(f, 30)))(go, { timeout: 400 });
     }
 
     function wireLens(main) {
@@ -161,23 +131,16 @@
     // ---------- 3. The helix ----------
     function wireHelix(main) {
         const wrap = main.querySelector('.gv-helix');
-        const svg = wrap?.querySelector('.gv-helix-svg');
-        if (!svg) return;
+        const col = wrap?.querySelector('.gv-helix-col'), cv = col?.querySelector('canvas');
+        if (!cv || !window.GVArt) return;
         const nodes = [...wrap.querySelectorAll('.gv-hx-node')];
         let raf = 0;
         const draw = () => {
             raf = 0;
-            const w = svg.clientWidth, h = wrap.clientHeight, cx = w / 2, amp = w * .36;
-            const phase = reduced() ? 0 : (window.scrollY || 0) / 140;
-            const lam = 260;
-            const pts = sign => { let d = ''; for (let y = 0; y <= h; y += 8) { const x = cx + sign * amp * Math.sin(y / lam * Math.PI * 2 + phase); d += `${y ? 'L' : 'M'}${x.toFixed(1)} ${y}`; } return d; };
-            let rungs = '';
-            for (let y = 12; y < h; y += 26) {
-                const a = y / lam * Math.PI * 2 + phase, sn = Math.sin(a), cs = Math.cos(a);
-                rungs += `<line x1="${(cx + amp * sn).toFixed(1)}" y1="${y}" x2="${(cx - amp * sn).toFixed(1)}" y2="${y}" style="opacity:${(.18 + .5 * Math.abs(cs)).toFixed(2)}"/>`;
-            }
-            svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
-            svg.innerHTML = `<g class="hx-rungs">${rungs}</g><path class="hx-a" d="${pts(1)}"/><path class="hx-b" d="${pts(-1)}"/>`;
+            const cb = col.getBoundingClientRect(), vb = cv.getBoundingClientRect();
+            if (cb.bottom < -50 || cb.top > window.innerHeight + 50) return;
+            const phase = reduced() ? 0 : (window.scrollY || 0) / 160;
+            GVArt.drawHelix(cv, vb.top - cb.top, col.clientHeight, phase);
             const mid = window.innerHeight * .5;
             let best = null, bd = Infinity;
             nodes.forEach(n => { const b = n.getBoundingClientRect(); const d = Math.abs(b.top + b.height / 2 - mid); if (d < bd) { bd = d; best = n; } });
@@ -215,8 +178,8 @@
 
         const hero = `
             <section class="gv-scope" aria-label="Genvision 2027">
-                <div class="gv-scope-blur" aria-hidden="true">${specimenSVG()}</div>
-                <div class="gv-scope-lens" aria-hidden="true">${specimenSVG()}</div>
+                <div class="gv-scope-blur" aria-hidden="true"><canvas></canvas></div>
+                <div class="gv-scope-lens" aria-hidden="true"><canvas></canvas>${labelSVG()}</div>
                 <i class="gv-scope-ring" aria-hidden="true"></i>
                 <div class="gv-scope-copy">
                     <p class="gv-scope-kicker">${esc(h.presenter)} · <span>move the lens — nature solved it first</span></p>
@@ -263,7 +226,7 @@
         ].filter(Boolean);
         const helix = `
             <section class="gv-helix">
-                <svg class="gv-helix-svg" aria-hidden="true"></svg>
+                <div class="gv-helix-col" aria-hidden="true"><canvas class="gv-helix-canvas"></canvas></div>
                 ${helixNodes.join('')}
             </section>`;
 
@@ -293,6 +256,7 @@
         return {
             html: `<div class="gv-lab">${hero}${launch}${helix}${voicesStrip}</div>${sponsorSection}`,
             after(main) {
+                paintScope(main);
                 wireLens(main);
                 if (hasCountdown) wireClock(main, h.countdownDate);
                 wireHelix(main);
