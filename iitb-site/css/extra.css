@@ -578,6 +578,26 @@ button.ev-secondary.gv-poster-view { cursor: zoom-in; }
 .gv-onair-nav button { display: grid; place-items: center; width: 42px; height: 42px; border: 0; border-radius: 3px; background: rgba(92, 225, 230, .14); color: #5ce1e6; cursor: pointer; transition: background .2s; }
 .gv-onair-nav button:hover, .gv-onair-nav button:focus-visible { background: rgba(92, 225, 230, .3); outline: none; }
 
+.gv-onair { justify-content: flex-start; padding-left: 0; padding-right: 0; }
+.gv-onair > .gv-onair-kicker, .gv-onair > h1, .gv-onair > .gv-onair-sub { padding: 0 20px; }
+.gv-lanes { width: 100%; margin-top: clamp(30px, 6vh, 60px); display: grid; gap: clamp(18px, 3vh, 30px); -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+.gv-lane { overflow: hidden; }
+.gv-lane-track { display: flex; align-items: flex-start; width: max-content; animation: gvLane var(--dur, 80s) linear infinite; }
+.gv-lane.is-rev .gv-lane-track { animation-direction: reverse; }
+.gv-lane:hover .gv-lane-track, .gv-lane:focus-within .gv-lane-track { animation-play-state: paused; }
+@keyframes gvLane { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.gv-lane-item { position: relative; flex: none; width: clamp(280px, 30vw, 440px); margin: 0; padding: 0 clamp(26px, 3vw, 44px); text-align: left; }
+.gv-lane-item::after { content: ''; position: absolute; right: -4px; top: .7em; width: 8px; height: 8px; border-radius: 50%; background: #5ce1e6; box-shadow: 0 0 12px #5ce1e6; }
+#root .gv-lane-item blockquote { margin: 0 0 8px; font: 600 clamp(16px, 1.35vw, 19px)/1.4 'Poppins', sans-serif; color: #fff; text-shadow: 0 2px 16px rgba(3, 5, 13, .95); }
+#root .gv-lane:nth-child(2) .gv-lane-item blockquote { color: #ffe3a6; }
+#root .gv-lane:nth-child(3) .gv-lane-item blockquote { color: #bff6f8; }
+.gv-lane-item figcaption { font: 500 13px/1.35 'Poppins', sans-serif; color: rgba(238, 244, 251, .6); }
+.gv-lane-item figcaption b { display: inline; margin-right: 8px; font: 600 13px 'Oswald', 'Poppins', sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #ffcf73; }
+@media (max-width: 700px) {
+    .gv-lane-item { width: 76vw; padding: 0 20px; }
+    #root .gv-lane-item blockquote { font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) { .gv-lane { overflow-x: auto; } .gv-lane-track { animation: none; } }
 .gv-voicewall { max-width: 1240px; margin: 0 auto; padding: clamp(30px, 6vh, 60px) clamp(16px, 4vw, 40px) clamp(60px, 10vh, 110px); }
 .gv-voice-filters { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 26px; margin-bottom: clamp(30px, 5vh, 50px); }
 .gv-voice-filters button { padding: 6px 0; border: 0; background: none; cursor: pointer; font: 500 13px 'Oswald', 'Poppins', sans-serif; letter-spacing: .2em; text-transform: uppercase; color: rgba(238, 244, 251, .55); box-shadow: inset 0 -2px 0 transparent; transition: color .2s, box-shadow .2s; }
