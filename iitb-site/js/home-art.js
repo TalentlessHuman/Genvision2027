@@ -329,5 +329,47 @@
         g.globalAlpha = 1;
     }
 
-    window.GVArt = { paintField, drawHelix, W, H };
+    // ---------- Deep-field backdrop: the sample seen far out of focus ----------
+    // A tile that repeats vertically without a seam (shapes crossing the edge are drawn twice).
+    function paintAmbient(done) {
+        const TW = 1600, TH = 1800, c = canvas(TW, TH), g = c.getContext('2d'), R = rng(91);
+        const wrap = fn => { for (const dy of [-TH, 0, TH]) { g.save(); g.translate(0, dy); fn(); g.restore(); } };
+        // colour clouds
+        for (const [x, y, r, col] of [[260, 300, 620, '40,120,255'], [1350, 700, 700, '120,90,255'], [400, 1300, 650, '30,200,200'], [1250, 1620, 560, '60,90,220']]) wrap(() => {
+            const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(${col},.16)`); gr.addColorStop(1, `rgba(${col},0)`);
+            g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+        });
+        // faint fibres far away
+        g.lineCap = 'round';
+        for (let i = 0; i < 60; i++) {
+            const x = R() * TW, y = R() * TH, a = R() * TAU, l = 200 + R() * 400;
+            wrap(() => { g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a + .6) * l * .5, y + Math.sin(a + .6) * l * .5, x + Math.cos(a) * l, y + Math.sin(a) * l); g.strokeStyle = `rgba(${R() < .5 ? '92,225,230' : '139,123,255'},.05)`; g.lineWidth = 1 + R() * 1.5; g.stroke(); });
+        }
+        // out-of-focus cells, three depths; each one is blurred on its own small canvas
+        const sprite = (r, blur, alpha, tint) => {
+            const pad = blur * 3, size = Math.ceil(r * 2.8 + pad * 2), sc = canvas(size, size), sg = sc.getContext('2d'), m = size / 2;
+            if ('filter' in sg) sg.filter = `blur(${blur}px)`;
+            const ph = [R() * TAU, R() * TAU];
+            sg.beginPath();
+            for (let k = 0; k <= 48; k++) { const t = k / 48 * TAU, rr = r * (1 + .18 * Math.sin(2 * t + ph[0]) + .1 * Math.sin(3 * t + ph[1])); k ? sg.lineTo(m + rr * Math.cos(t), m + rr * Math.sin(t)) : sg.moveTo(m + rr * Math.cos(t), m + rr * Math.sin(t)); }
+            sg.fillStyle = `rgba(${tint},${alpha})`; sg.fill();
+            const nx = m + (R() - .5) * r * .3, ny = m + (R() - .5) * r * .3;
+            sg.beginPath(); sg.arc(nx, ny, r * .32, 0, TAU); sg.fillStyle = `rgba(120,160,255,${Math.min(.6, alpha * 3)})`; sg.fill();
+            return sc;
+        };
+        for (const [n, blur, alpha, size] of [[16, 18, .1, 90], [22, 8, .13, 55], [30, 2.5, .16, 30]]) {
+            for (let i = 0; i < n; i++) {
+                const x = R() * TW, y = R() * TH, r = size * (.7 + R() * .6), sp = sprite(r, blur, alpha, R() < .6 ? '80,220,200' : '150,130,255');
+                wrap(() => g.drawImage(sp, x - sp.width / 2, y - sp.height / 2));
+            }
+        }
+        // bokeh specks
+        for (let i = 0; i < 140; i++) {
+            const x = R() * TW, y = R() * TH, r = 1.5 + Math.pow(R(), 3) * 14, col = ['92,225,230', '139,123,255', '255,207,115'][R() * 3 | 0], al = .12 + R() * .35;
+            wrap(() => { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(${col},${al})`); gr.addColorStop(.7, `rgba(${col},${al * .4})`); gr.addColorStop(1, `rgba(${col},0)`); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); });
+        }
+        if (c.toBlob) c.toBlob(b => done(URL.createObjectURL(b)), 'image/webp', .85); else done(c.toDataURL());
+    }
+
+    window.GVArt = { paintField, drawHelix, paintAmbient, W, H };
 })();
