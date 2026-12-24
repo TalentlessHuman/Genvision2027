@@ -218,3 +218,66 @@ a.gv-ev-sponsor.is-hero:hover .gv-ev-sponsor-logo { transform: translateY(-1px);
 .gv-poster-card-img img { width: 100%; aspect-ratio: 376 / 531; object-fit: cover; border-radius: 10px; display: block; box-shadow: 0 12px 28px rgba(0, 0, 0, .35); }
 .gv-poster-card-img:hover img { transform: translateY(-2px); }
 @media (min-width: 900px) { .gv-poster-card { display: none; } }
+
+/* ---------- Events page: poster wall ---------- */
+.gv-wall {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr));
+    gap: clamp(34px, 4vw, 52px) clamp(24px, 3vw, 40px); padding: 18px 4px 10px;
+}
+.gv-wall-pin {
+    position: relative; display: flex; flex-direction: column; gap: 14px;
+    text-decoration: none; color: #e9f2f8;
+}
+.gv-wall-poster {
+    position: relative; transform: rotate(var(--tilt, 0deg)); transition: transform .28s ease;
+}
+.gv-wall-poster::before {
+    content: ''; position: absolute; z-index: 3; top: -8px; left: 50%; width: 16px; height: 16px; margin-left: -8px;
+    border-radius: 50%; background: #5ce1e6; box-shadow: 0 3px 7px rgba(0, 0, 0, .5);
+}
+.gv-wall-img, .gv-wall-gen {
+    display: block; width: 100%; aspect-ratio: 376 / 531; border-radius: 8px;
+    box-shadow: 0 20px 42px rgba(0, 0, 0, .5); object-fit: cover; overflow: hidden;
+}
+.gv-wall-pin:hover .gv-wall-poster, .gv-wall-pin:focus-visible .gv-wall-poster { transform: rotate(0deg) translateY(-6px) scale(1.02); }
+.gv-wall-pin:focus-visible { outline: none; }
+.gv-wall-pin:focus-visible .gv-wall-img, .gv-wall-pin:focus-visible .gv-wall-gen { outline: 3px solid #5ce1e6; outline-offset: 5px; }
+
+/* Stand-in poster for events without an official one */
+.gv-wall-gen { position: relative; background: linear-gradient(160deg, #0b3b5a, #071324); }
+.gv-wall-gen.tone1 { background: linear-gradient(160deg, #6b3a2a, #1a0f0b); }
+.gv-wall-gen.tone2 { background: linear-gradient(160deg, #0f5f63, #06191b); }
+.gv-wall-gen.tone3 { background: linear-gradient(160deg, #4a3b70, #120d1f); }
+.gv-wall-gen > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.gv-wall-gen::after {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(5, 14, 28, .55) 0%, rgba(5, 14, 28, 0) 28%, rgba(5, 14, 28, .2) 52%, rgba(5, 14, 28, .92) 100%);
+}
+.gv-wall-gen-text {
+    position: absolute; z-index: 1; inset: 0; display: flex; flex-direction: column; justify-content: space-between;
+    padding: 18px 18px 22px; color: #fff; text-shadow: 0 2px 10px rgba(0, 0, 0, .55);
+}
+.gv-wall-gen-text small { font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #dff7f8; }
+.gv-wall-gen-text strong {
+    font-family: var(--serif, 'Poppins', sans-serif); font-size: clamp(26px, 2.6vw, 34px); font-weight: 800;
+    line-height: 1.05; letter-spacing: -.01em; text-transform: uppercase;
+}
+
+/* Caption under each poster: live seats, eligibility, sponsor */
+.gv-wall-caption { display: grid; gap: 4px; padding: 0 2px; }
+.gv-wall-caption h2 { margin: 0 0 2px; font-size: 19px; line-height: 1.25; color: #ffffff; }
+.gv-wall-caption p { margin: 0; font-size: 14.5px; line-height: 1.45; color: #c9d6e2; }
+.gv-wall-caption p span { display: inline-block; min-width: 92px; font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: #8fa3b8; }
+.gv-wall-seats b { font-size: 17px; color: #5ce1e6; }
+.gv-wall-seats.is-full b { font-size: 15px; color: #ff8a7a; }
+.gv-wall-open { margin-top: 6px; font-size: 13.5px; font-weight: 700; color: #5ce1e6; }
+.gv-wall-pin:hover .gv-wall-open { text-decoration: underline; }
+@media (max-width: 560px) {
+    .gv-wall { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px 16px; }
+    .gv-wall-gen-text { padding: 12px 12px 14px; }
+    .gv-wall-gen-text small { font-size: 9.5px; }
+    .gv-wall-gen-text strong { font-size: 19px; }
+    .gv-wall-caption h2 { font-size: 15.5px; }
+    .gv-wall-caption p { font-size: 13px; }
+    .gv-wall-caption p span { display: block; min-width: 0; font-size: 10px; }
+}
