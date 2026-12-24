@@ -915,24 +915,15 @@ button.gv-lightbox-frame { border: 0; font: inherit; color: inherit; cursor: zoo
 .gv-scope { --lx: 60%; --ly: 45%; --lr: 160px; position: relative; height: min(90svh, 800px); min-height: 520px; overflow: hidden; cursor: crosshair; isolation: isolate;
     background: radial-gradient(ellipse 80% 70% at 60% 50%, #0b1838, #02060f 75%); }
 .gv-scope-blur, .gv-scope-lens { position: absolute; inset: 0; }
-.gv-scope-blur svg, .gv-scope-lens svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.gv-scope svg * { fill: none; stroke-width: 1.6; vector-effect: non-scaling-stroke; }
-.gv-scope-blur { filter: blur(2.5px); opacity: .9; }
-.gv-scope-blur svg * { stroke: rgba(130, 175, 230, .32); }
-.gv-scope-blur .sp-nucleus { fill: rgba(130, 175, 230, .1); stroke: none; }
-.gv-scope-blur .sp-label { display: none; }
-.gv-scope-lens { z-index: 1; background: radial-gradient(circle var(--lr) at var(--lx) var(--ly), #0b2550, #04102a);
+.gv-scope-blur > *, .gv-scope-lens > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.gv-scope-blur canvas, .gv-scope-lens canvas { opacity: 0; transition: opacity .8s ease; }
+.gv-scope.is-painted canvas { opacity: 1; }
+.gv-scope-blur { filter: blur(3px) saturate(.7); opacity: .5; }
+.gv-scope-lens { z-index: 1; background: #02050c;
     -webkit-mask: radial-gradient(circle var(--lr) at var(--lx) var(--ly), #000 97%, transparent 100%); mask: radial-gradient(circle var(--lr) at var(--lx) var(--ly), #000 97%, transparent 100%); }
-.gv-scope-lens svg { transform: scale(1.4); transform-origin: var(--lx) var(--ly); }
-.gv-scope-lens .sp-honey { stroke: #ffcf73; fill: rgba(255, 207, 115, .07); }
-.gv-scope-lens .sp-cell { stroke: #5ce1e6; fill: rgba(92, 225, 230, .06); }
-.gv-scope-lens .sp-nucleus { stroke: none; fill: rgba(139, 123, 255, .65); }
-.gv-scope-lens .sp-vein { stroke: #8ef08a; }
-.gv-scope-lens .sp-scale { stroke: #ff9bd2; fill: rgba(255, 155, 210, .08); }
-.gv-scope-lens .sp-denticle { stroke: #9fd0ff; }
-.gv-scope-lens .sp-seta { stroke: #ffe08a; }
+.gv-scope-lens > * { transform: scale(1.4); transform-origin: var(--lx) var(--ly); }
 .gv-scope-lens .sp-label circle { fill: #fff; stroke: none; }
-.gv-scope-lens .sp-label text { fill: #fff; stroke: none; font: 600 17px 'Oswald', sans-serif; letter-spacing: .06em; text-transform: uppercase; }
+.gv-scope-lens .sp-label text { fill: #fff; stroke: none; font: 600 17px 'Oswald', sans-serif; letter-spacing: .06em; text-transform: uppercase; paint-order: stroke; stroke: rgba(2, 5, 12, .85); stroke-width: 4px; }
 .gv-scope-lens .sp-label .sp-note { fill: #5ce1e6; font: 500 12px 'Poppins', sans-serif; letter-spacing: 0; text-transform: none; }
 .gv-scope::after { content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(90deg, rgba(2, 6, 15, .92) 0%, rgba(2, 6, 15, .72) 34%, rgba(2, 6, 15, 0) 62%), linear-gradient(0deg, #02060f 0%, transparent 18%); }
 .gv-scope-ring { position: absolute; z-index: 3; left: var(--lx); top: var(--ly); width: calc(var(--lr) * 2); height: calc(var(--lr) * 2); transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none;
@@ -974,11 +965,8 @@ button.gv-lightbox-frame { border: 0; font: inherit; color: inherit; cursor: zoo
 
 /* 3. Helix */
 .gv-helix { position: relative; max-width: 1240px; margin: 0 auto; padding: clamp(40px, 7vh, 70px) clamp(16px, 4vw, 40px) clamp(30px, 5vh, 60px); display: grid; gap: clamp(40px, 8vh, 90px); }
-.gv-helix-svg { position: absolute; top: 0; left: 50%; width: 170px; height: 100%; transform: translateX(-50%); pointer-events: none; overflow: visible; }
-.gv-helix-svg .hx-a, .gv-helix-svg .hx-b { fill: none; stroke-width: 3; stroke-linecap: round; }
-.gv-helix-svg .hx-a { stroke: #5ce1e6; filter: drop-shadow(0 0 6px rgba(92, 225, 230, .7)); }
-.gv-helix-svg .hx-b { stroke: #8b7bff; filter: drop-shadow(0 0 6px rgba(139, 123, 255, .7)); }
-.gv-helix-svg line { stroke: #cfe9ff; stroke-width: 2; }
+.gv-helix-col { position: absolute; top: 0; bottom: 0; left: 50%; width: 200px; transform: translateX(-50%); pointer-events: none; }
+.gv-helix-canvas { position: sticky; top: 0; display: block; width: 100%; height: 100vh; }
 .gv-hx-node { position: relative; display: grid; grid-template-columns: 1fr 170px 1fr; align-items: start; }
 .gv-hx-node.is-l .gv-hx-card { grid-column: 1; }
 .gv-hx-node.is-r .gv-hx-card { grid-column: 3; }
@@ -1017,12 +1005,12 @@ button.gv-lightbox-frame { border: 0; font: inherit; color: inherit; cursor: zoo
 
 @media (max-width: 860px) {
     .gv-scope { --lr: 110px; height: min(92svh, 760px); }
-    .gv-scope-lens svg { transform: scale(1.05); }
+    .gv-scope-lens > * { transform: scale(1.05); }
     .gv-scope::after { background: linear-gradient(0deg, rgba(2, 6, 15, .95) 0%, rgba(2, 6, 15, .7) 45%, rgba(2, 6, 15, 0) 70%); }
     .gv-scope-copy { top: auto; bottom: 26px; transform: none; }
     .gv-scope-kicker span { display: none; }
     .gv-launch-inner { grid-template-columns: 1fr; }
-    .gv-helix-svg { left: 30px; width: 60px; }
+    .gv-helix-col { left: 25px; width: 64px; }
     .gv-hx-node { grid-template-columns: 50px 1fr; }
     .gv-hx-node.is-l .gv-hx-card, .gv-hx-node.is-r .gv-hx-card { grid-column: 2; }
     .gv-hx-dot { grid-column: 1; margin-left: -8px; }
