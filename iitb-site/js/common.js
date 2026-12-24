@@ -357,6 +357,16 @@
     const statStrip = (event, seats) => !eventStats(event, seats).length ? '' : `<dl class="gv-stats">${eventStats(event, seats).map(([label, value]) =>
         `<div class="${label === 'Seats' ? 'is-full' : label === 'Seats left' ? 'is-seats' : label === 'Eligibility' ? 'is-wide' : ''}"><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>`;
 
+    // Event posters (designed in Canva, uploaded in the admin). cloudImg adds a Cloudinary transformation
+    // to images hosted there (resize, crop, blur); other images are used as they are.
+    const cloudImg = (url, transform) => {
+        const src = img(url);
+        return transform && /res\.cloudinary\.com\/[^/]+\/image\/upload\//.test(src)
+            ? src.replace('/image/upload/', `/image/upload/${transform}/`) : src;
+    };
+    // The picture used on event cards: the event's own photo, or else the middle band of its poster.
+    const cardImage = e => e?.img ? img(e.img) : e?.poster ? cloudImg(e.poster, 'c_fill,g_center,ar_16:10,w_900') : '';
+
     // Event sponsor: the event's "Sponsored by" name, matched to the Sponsors list for its logo and link.
     const eventSponsor = (data, event) => {
         const name = String(event?.sponsor || '').trim();
@@ -370,5 +380,5 @@
         return `<span class="gv-ev-sponsor ${extra}"><span class="gv-ev-sponsor-label">Sponsored by</span><span class="gv-ev-sponsor-logo">${s.logo ? `<img src="${esc(img(s.logo))}" alt="${esc(s.name)}" loading="lazy">` : `<b>${esc(s.name)}</b>`}</span></span>`;
     };
 
-    window.GV = { start, eventStats, statStrip, eventSponsor, sponsorBadge, pageHeader, openCard, wireCards, wireTabs, publicEvents, eventFacts, loadSeats, esc, icon, href, img, eventSlug, eventHref, speakerSlugs, speakerHref, getJSON, openAnnouncement, isExternal, PAGES, MAIN_SITE, REGISTRATION_URL, D };
+    window.GV = { start, cloudImg, cardImage, eventStats, statStrip, eventSponsor, sponsorBadge, pageHeader, openCard, wireCards, wireTabs, publicEvents, eventFacts, loadSeats, esc, icon, href, img, eventSlug, eventHref, speakerSlugs, speakerHref, getJSON, openAnnouncement, isExternal, PAGES, MAIN_SITE, REGISTRATION_URL, D };
 })();
