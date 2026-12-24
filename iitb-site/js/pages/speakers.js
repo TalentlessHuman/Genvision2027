@@ -65,7 +65,7 @@
         }).join('');
 
         return {
-            html: `<div class="gv-stage">${lineup}${scenes}</div>`,
+            html: `<div class="gv-stage">${lineup}<p class="gv-swipe-hint" aria-hidden="true">Swipe to meet each speaker →</p><div class="gv-scenes">${scenes}</div></div>`,
             after(main) {
                 const scenesEls = main.querySelectorAll('.gv-scene');
                 if (!('IntersectionObserver' in window)) { scenesEls.forEach(el => el.classList.add('is-in')); return; }
