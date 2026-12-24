@@ -1,11 +1,22 @@
-/* Home page: hero with slideshow and countdown, announcements, short About, featured events,
-   schedule highlights, feedback and sponsors. */
+/* Home page: BIOVINCI told as a story in three acts as you scroll.
+   I.   Observe  — a page from Leonardo's notebook: a bird's wing draws itself in ink beside the title, dates,
+                   Register, countdown, announcements (as notes) and the About text.
+   II.  Mimic    — the page turns into a blueprint: "nature solved it first" pairs, then the featured events
+                   as blueprint figures (posters in cyan until you hover).
+   III. Engineer — the blueprint comes alive on a dark stage: the speakers step in, the key dates light up,
+                   voices flow past, and the sponsors close the show.
+   The previous home page is kept as js/pages/home-classic.js (open index-classic.html to see it). */
 (function () {
     'use strict';
-    const { esc, icon, href, img, eventHref, getJSON, openAnnouncement, REGISTRATION_URL, D } = window.GV;
+    const { esc, icon, img, cloudImg, eventHref, getJSON, openAnnouncement, REGISTRATION_URL, D, speakerSlugs, speakerHref } = window.GV;
+    const text = v => String(v ?? '').trim();
 
-    // Sponsor tiles take the colour of the logo's own background (read from its corners), so a logo on black
-    // sits in a black tile. Transparent logos, or images that can't be read, keep the cream tile.
+    const publicEvents = data => data.events.items.filter(event =>
+        event.active !== false &&
+        (!D.starterEventDescriptions.has(event.name) || event.img || event.img2 || event.img3 || event.img4 || event.videoUrl ||
+            D.starterEventDescriptions.get(event.name) !== event.desc));
+
+    // Sponsor tiles take the colour of the logo's own background (read from its corners).
     function wireSponsorTiles(main) {
         main.querySelectorAll('.botanical-sponsor-logo img').forEach(shown => {
             const probe = new Image();
@@ -30,73 +41,58 @@
         });
     }
 
-    const publicEvents = data => data.events.items.filter(event =>
-        event.active !== false &&
-        (!D.starterEventDescriptions.has(event.name) || event.img || event.img2 || event.img3 || event.img4 || event.videoUrl ||
-            D.starterEventDescriptions.get(event.name) !== event.desc));
-
-    const eventFacts = (event, seats) => [
-        D.teamSizeLabel(event),
-        D.seatsLabel(seats?.[event.portalId || event.name]),
-        event.eligibility?.trim()
-    ].filter(Boolean);
-
-    function slideshow(photos) {
-        if (!photos.length) return '';
-        const arrows = photos.length > 1 ? `
-            <button type="button" class="botanical-slide-arrow prev" aria-label="Previous gallery photo">${icon('ChevronLeft', 22)}</button>
-            <button type="button" class="botanical-slide-arrow next" aria-label="Next gallery photo">${icon('ChevronRight', 22)}</button>` : '';
-        return `
-            <figure class="botanical-slideshow" aria-label="Photos from the Genvision gallery">
-                <div class="botanical-slide-frame">
-                    <img class="slide-next" src="${esc(img(photos[0].img))}" alt="${esc(photos[0].caption || 'Photo from the Genvision gallery')}" fetchpriority="high">
-                    ${arrows}
-                </div>
-                <figcaption><a href="gallery.html">View gallery ${icon('ArrowUpRight', 16)}</a></figcaption>
-            </figure>`;
-    }
-
-    function wireSlideshow(main, photos) {
-        const frame = main.querySelector('.botanical-slide-frame');
-        if (!frame || photos.length < 2) return;
-        let index = 0;
-        let timer = null;
-        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const show = step => {
-            index = (index + step + photos.length) % photos.length;
-            const photo = photos[index];
-            const image = document.createElement('img');
-            image.className = step < 0 ? 'slide-prev' : 'slide-next';
-            image.src = img(photo.img);
-            image.alt = photo.caption || 'Photo from the Genvision gallery';
-            frame.querySelector('img').replaceWith(image);
-            schedule();
+    // A Leonardo-style study of a bird's wing, drawn as ink strokes that animate in one after another.
+    function wingSketch() {
+        const P = (t) => { // the wing's leading edge: shoulder → wrist → tip (quadratic Bézier)
+            const [x0, y0, x1, y1, x2, y2] = [60, 250, 280, 70, 530, 110];
+            const u = 1 - t;
+            return [u * u * x0 + 2 * u * t * x1 + t * t * x2, u * u * y0 + 2 * u * t * y1 + t * t * y2];
         };
-        // Auto-play every 5 seconds; a manual change restarts the wait.
-        const schedule = () => {
-            clearTimeout(timer);
-            if (!reduced) timer = setTimeout(() => show(1), 5000);
-        };
-        frame.querySelector('.prev').addEventListener('click', () => show(-1));
-        frame.querySelector('.next').addEventListener('click', () => show(1));
-        // Phones: swipe left or right on the photo.
-        let start = null;
-        frame.addEventListener('touchstart', event => { const t = event.touches[0]; start = { x: t.clientX, y: t.clientY }; }, { passive: true });
-        frame.addEventListener('touchend', event => {
-            if (!start) return;
-            const t = event.changedTouches[0];
-            const dx = t.clientX - start.x;
-            if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(t.clientY - start.y)) show(dx < 0 ? 1 : -1);
-            start = null;
-        });
-        schedule();
+        let d = 0;
+        const stroke = (path, w = 1.4, extra = '') => `<path d="${path}" pathLength="1" style="--d:${(d++ * 0.045).toFixed(2)}s" stroke-width="${w}" ${extra}/>`;
+        let out = stroke('M60 250 Q280 70 530 110', 2.4);
+        const n = 22;
+        for (let i = 0; i < n; i++) {
+            const t = 0.06 + i * (0.92 / (n - 1));
+            const [bx, by] = P(t);
+            const len = 110 + Math.pow(t, 1.3) * 250;          // primaries at the tip are longest
+            const ang = (98 - t * 58) * Math.PI / 180;       // feathers sweep back towards the tip
+            const ex = bx + Math.cos(ang) * len * 0.55 + t * 40, ey = by + Math.sin(ang) * len;
+            const cx = bx + (ex - bx) * 0.5 + 14, cy = by + (ey - by) * 0.45;
+            out += stroke(`M${bx.toFixed(1)} ${by.toFixed(1)} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`, 1.2);
+            // vane: a second, looser curve beside each feather
+            out += stroke(`M${(bx + 6).toFixed(1)} ${(by + 4).toFixed(1)} Q${(cx + 16).toFixed(1)} ${(cy + 6).toFixed(1)} ${(ex + 8).toFixed(1)} ${(ey - 4).toFixed(1)}`, 0.7, 'opacity=".55"');
+        }
+        // coverts: short scallops along the top of the wing
+        for (let i = 0; i < 12; i++) {
+            const [bx, by] = P(0.08 + i * 0.07);
+            out += stroke(`M${bx.toFixed(1)} ${(by + 6).toFixed(1)} q14 22 30 4`, 0.9, 'opacity=".8"');
+        }
+        // construction lines and callouts, as in the notebooks
+        out += stroke('M30 300 L590 50', 0.6, 'stroke-dasharray="4 6" class="is-guide"');
+        out += `<circle cx="300" cy="230" r="205" pathLength="1" style="--d:${(d++ * 0.045).toFixed(2)}s" stroke-width=".6" class="is-guide"/>`;
+        out += stroke('M300 96 L370 30', 0.8) + stroke('M500 330 L560 390', 0.8) + stroke('M100 250 L50 350', 0.8);
+        return `<svg class="gv-wing" viewBox="0 0 620 440" aria-hidden="true">
+            <g class="gv-wing-ink">${out}</g>
+            <text x="376" y="26">the curve that lifts</text>
+            <text x="470" y="412">primaries · fig. A</text>
+            <text x="0" y="376">observe the shoulder</text>
+        </svg>`;
     }
 
-    function countdown(date) {
-        const box = (value, label) => `<div class="gv-time-box"><strong data-part="${label}">${value}</strong><span>${label}</span></div>`;
-        return `<div class="gv-countdown">${box('00', 'Days')}${box('00', 'Hours')}${box('00', 'Minutes')}${box('00', 'Seconds')}</div>`;
-    }
+    // Nature solved it first: the pairs shown in act II.
+    const PAIRS = [
+        ['Kingfisher', 'beak', 'Bullet train', 'nose', 'Its beak enters water without a splash; the Shinkansen nose copies it to leave tunnels without a sonic boom.'],
+        ['Gecko', 'foot', 'Dry adhesive', 'tape', 'Millions of tiny hairs grip by van der Waals force — the idea behind reusable, glue-free adhesives.'],
+        ['Lotus', 'leaf', 'Self-cleaning', 'paint', 'Microscopic bumps make water roll off and carry dirt with it — now copied in coatings and glass.'],
+        ['Burr', 'seed', 'Velcro', 'fastener', 'A walk with a dog and burrs stuck to its fur gave George de Mestral the hook-and-loop idea.'],
+        ['Termite', 'mound', 'Passive', 'cooling', 'Air channels keep the mound cool; Harare’s Eastgate Centre uses the same trick instead of air-conditioning.']
+    ];
 
+    function countdown() {
+        const box = label => `<div class="gv-time-box"><strong data-part="${label}">00</strong><span>${label}</span></div>`;
+        return `<div class="gv-countdown">${box('Days')}${box('Hours')}${box('Minutes')}${box('Seconds')}</div>`;
+    }
     function wireCountdown(main, date) {
         const target = Date.parse(date);
         const el = main.querySelector('.gv-countdown');
@@ -104,12 +100,7 @@
         const pad = n => String(n).padStart(2, '0');
         const tick = () => {
             const diff = Math.max(0, target - Date.now());
-            const parts = {
-                Days: Math.floor(diff / 86400000),
-                Hours: Math.floor(diff / 3600000) % 24,
-                Minutes: Math.floor(diff / 60000) % 60,
-                Seconds: Math.floor(diff / 1000) % 60
-            };
+            const parts = { Days: Math.floor(diff / 86400000), Hours: Math.floor(diff / 3600000) % 24, Minutes: Math.floor(diff / 60000) % 60, Seconds: Math.floor(diff / 1000) % 60 };
             for (const [label, value] of Object.entries(parts)) el.querySelector(`[data-part="${label}"]`).textContent = pad(value);
         };
         tick();
@@ -119,141 +110,116 @@
     function render(data, { announcements = [], seats = {} }) {
         const h = data.home;
         const when = D.formatEventDates(h.dates);
-        const photos = data.gallery.items.filter(photo => photo.img);
-        const aboutPhoto = D.siteImage(h.aboutImage);
         const featured = publicEvents(data).filter(event => event.featured !== false).slice(0, 6);
-        const feedback = (data.testimonials?.items || []).filter(item => item.quote?.trim() && !item.event?.trim()).slice(0, 3);
+        const speakers = (data.speakers?.items || []).filter(s => text(s.name));
+        const slugs = speakerSlugs(speakers);
+        const voices = (data.testimonials?.items || []).filter(item => text(item.quote) && text(item.quote).length <= 190);
         const sponsors = (data.sponsors?.items || []).filter(item => item.name?.trim() || D.siteImage(item.logo));
         const aboutTitle = /^about biovinci$/i.test(h.aboutTitle?.trim()) ? D.homeDefaults.aboutTitle : h.aboutTitle;
         const titleCase = h.title ? h.title.charAt(0) + h.title.slice(1).toLowerCase() : 'Genvision';
         const hasCountdown = Number.isFinite(Date.parse(h.countdownDate));
+        const register = esc(data.navigation.register || 'Register now');
+        const newsDate = item => { const d = item.publishDate || item.createdAt; return d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : ''; };
 
-        const hero = `
-            <section class="botanical-hero">
-                <div class="botanical-inner botanical-hero-layout${photos.length ? ' has-gallery' : ''}">
-                    <div class="botanical-hero-copy">
-                        <p class="botanical-kicker">${esc(h.presenter)}</p>
-                        ${h.heroLogo ? `<img class="botanical-hero-logo" src="${esc(img(h.heroLogo))}" alt="BioVinci" width="756" height="244">` : ''}
-                        <h1>${esc(h.title)} <span>${esc(h.year)}</span></h1>
-                        <p class="botanical-tagline">${esc(h.tagline)}</p>
-                        ${when ? `<p class="botanical-when">
-                            <span>${icon('CalendarDays', 17)} ${esc(when)}</span>
-                            ${h.location ? `<span>${icon('MapPin', 17)} ${esc(h.location)}</span>` : ''}
-                        </p>` : ''}
-                        <div class="botanical-hero-actions">
-                            <a class="botanical-button" href="${esc(REGISTRATION_URL)}">${esc(data.navigation.register || 'Register now')} ${icon('ArrowUpRight', 17)}</a>
-                            <a class="botanical-text-link" href="schedule.html">${esc(data.navigation.schedule)} ${icon('ArrowUpRight', 16)}</a>
+        // ---------- I. Observe ----------
+        const observe = `
+            <section class="gv-act gv-observe">
+                <span class="gv-act-mark" aria-hidden="true">I · Observe</span>
+                <div class="gv-act-inner gv-observe-grid">
+                    <div class="gv-observe-copy">
+                        <p class="gv-ink-kicker">${esc(h.presenter)}</p>
+                        <h1><span>${esc(h.title)}</span> <em>${esc(h.year)}</em></h1>
+                        <p class="gv-ink-theme">B I O V I N C I</p>
+                        <p class="gv-ink-tagline">${esc(h.tagline)}</p>
+                        ${when ? `<p class="gv-ink-when"><span>${icon('CalendarDays', 17)} ${esc(when)}</span>${h.location ? `<span>${icon('MapPin', 17)} ${esc(h.location)}</span>` : ''}</p>` : ''}
+                        <div class="gv-ink-actions">
+                            <a class="gv-ink-button" href="${esc(REGISTRATION_URL)}">${register} ${icon('ArrowUpRight', 17)}</a>
+                            <a class="gv-ink-link" href="schedule.html">${esc(data.navigation.schedule)} →</a>
                         </div>
-                        ${hasCountdown ? `<div class="botanical-countdown">
-                            <p class="botanical-countdown-label">Countdown to ${esc(titleCase)} ${esc(h.year)}</p>
-                            ${countdown()}
-                        </div>` : ''}
+                        ${hasCountdown ? `<div class="gv-ink-count"><p>Countdown to ${esc(titleCase)} ${esc(h.year)}</p>${countdown()}</div>` : ''}
                     </div>
-                    ${slideshow(photos)}
+                    <div class="gv-observe-art">${wingSketch()}</div>
                 </div>
-            </section>`;
-
-        const announcementBar = announcements.length ? `
-            <section class="latest-announcements">
-                <div class="announcement-panel">
-                    <h2>${esc(h.announcementsTitle)}</h2>
-                    <div class="announcement-divider"></div>
-                    <div class="announcement-ticker${announcements.length === 1 ? ' is-static' : ''}">
-                        <div class="announcement-track">
-                            ${announcements.map((item, i) => `<button type="button" class="announcement-item" data-announcement="${i}">${esc(item.title)}<span class="announcement-arrow">›</span></button>`).join('')}
-                        </div>
-                    </div>
-                </div>
-            </section>` : '';
-
-        // Announcements sit beside the About text (stacked on phones, announcements first).
-        const newsDate = item => {
-            const d = item.publishDate || item.createdAt;
-            return d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : '';
-        };
-        const newsPanel = announcements.length ? `
-                    <aside class="gv-news" aria-label="${esc(h.announcementsTitle)}">
-                        <h2 class="gv-news-title">${esc(h.announcementsTitle)}</h2>
-                        <ul class="gv-news-list">
-                            ${announcements.map((item, i) => `<li><button type="button" class="gv-news-item" data-announcement="${i}">
-                                <span class="gv-news-text">${newsDate(item) ? `<small>${esc(newsDate(item))}</small>` : ''}<span>${esc(item.title)}</span></span>
-                                ${icon('ArrowUpRight', 17)}
-                            </button></li>`).join('')}
-                        </ul>
-                    </aside>` : '';
-        const showPhoto = aboutPhoto && !newsPanel;
-        const about = `
-            <section class="botanical-about">
-                <div class="botanical-inner botanical-about-grid${showPhoto ? ' has-photo' : ''}${newsPanel ? ' has-news' : ''}">
-                    ${showPhoto ? `<img src="${esc(img(aboutPhoto))}" alt="" loading="lazy">` : ''}
-                    <div class="botanical-about-copy is-open">
+                <div class="gv-act-inner gv-observe-notes">
+                    <div class="gv-ink-about">
                         <h2>${esc(aboutTitle)}</h2>
                         ${D.splitParagraphs(h.aboutText).slice(0, 1).map(line => `<p>${esc(line)}</p>`).join('')}
-                        <a class="botanical-text-link botanical-about-more" href="about.html">${esc(h.aboutLink || 'Read more')} ${icon('ArrowUpRight', 16)}</a>
-                    </div>${newsPanel}
+                        <a class="gv-ink-link" href="about.html">${esc(h.aboutLink || 'Read more')} →</a>
+                    </div>
+                    ${announcements.length ? `<aside class="gv-ink-news" aria-label="${esc(h.announcementsTitle)}">
+                        <h2>${esc(h.announcementsTitle)}</h2>
+                        <ul>${announcements.map((item, i) => `<li><button type="button" data-announcement="${i}">${newsDate(item) ? `<small>${esc(newsDate(item))}</small>` : ''}<span>${esc(item.title)}</span></button></li>`).join('')}</ul>
+                    </aside>` : ''}
                 </div>
             </section>`;
 
-        const events = featured.length ? `
-            <section class="botanical-events">
-                <div class="botanical-inner">
-                    <div class="botanical-section-heading">
-                        <h2>${esc(h.featuredTitle)}</h2>
-                        <a class="botanical-text-link" href="events.html">${esc(h.eventsLink || 'View all events')} ${icon('ArrowUpRight', 16)}</a>
-                    </div>
-                    <div class="botanical-event-grid">
-                        ${featured.map(event => {
-                            const summary = D.eventSummaryLine(event);
-                            return `<article>
-                                ${window.GV.cardImage(event) ? `<img class="botanical-event-image" src="${esc(window.GV.cardImage(event))}" alt="" loading="lazy">` : ''}
-                                <div class="botanical-event-info">
-                                    ${event.category ? `<span class="botanical-kicker">${esc(event.category)}</span>` : ''}
-                                    <h3><a href="${esc(eventHref(event))}">${esc(event.name)} ${icon('ArrowUpRight', 17)}</a></h3>
-                                    ${summary ? `<p class="botanical-event-summary">${esc(summary)}</p>` : ''}
-                                    ${window.GV.statStrip(event, seats)}
-                                    ${window.GV.sponsorBadge(data, event)}
-                                </div>
-                            </article>`;
+        // ---------- II. Mimic ----------
+        const mimic = `
+            <section class="gv-act gv-mimic">
+                <span class="gv-act-mark" aria-hidden="true">II · Mimic</span>
+                <div class="gv-act-inner">
+                    <header class="gv-bp-head">
+                        <p class="gv-bp-kicker">Sheet 02 · Nature solved it first</p>
+                        <h2>Mimic</h2>
+                    </header>
+                    <ol class="gv-pairs">
+                        ${PAIRS.map(([n1, n2, t1, t2, note], i) => `<li class="gv-pair" style="--i:${i}">
+                            <p class="gv-pair-nature"><b>${n1}</b> ${n2}</p>
+                            <span class="gv-pair-arrow" aria-hidden="true"></span>
+                            <p class="gv-pair-tech"><b>${t1}</b> ${t2}</p>
+                            <p class="gv-pair-note">${esc(note)}</p>
+                        </li>`).join('')}
+                    </ol>
+                    ${featured.length ? `<header class="gv-bp-head is-sub">
+                        <p class="gv-bp-kicker">Sheet 03 · ${esc(h.featuredTitle || 'Events')}</p>
+                        <a class="gv-bp-link" href="events.html">${esc(h.eventsLink || 'View all events')} →</a>
+                    </header>
+                    <div class="gv-figs">
+                        ${featured.map((e, i) => {
+                            const info = seats?.[e.portalId || e.name];
+                            const pic = text(e.poster) ? cloudImg(e.poster, 'w_520') : window.GV.cardImage(e);
+                            return `<a class="gv-fig" href="${esc(eventHref(e))}">
+                                <span class="gv-fig-frame">${pic ? `<img src="${esc(pic)}" alt="" loading="lazy">` : ''}<i class="gv-fig-dim" aria-hidden="true"></i></span>
+                                <span class="gv-fig-label">Fig. ${String(i + 1).padStart(2, '0')} — ${esc(text(e.name))}</span>
+                                <span class="gv-fig-spec">${info ? (info.full ? 'Seats full' : `${esc(String(info.seatsLeft))} seats left`) : ''}${info && text(e.eligibility) ? ' · ' : ''}${esc(text(e.eligibility))}</span>
+                            </a>`;
                         }).join('')}
-                    </div>
-                </div>
-            </section>` : '';
-
-        const schedule = `
-            <section class="botanical-schedule">
-                <div class="botanical-inner botanical-schedule-grid">
-                    <div>
-                        <h2>${esc(h.scheduleTitle)}</h2>
-                        <a href="schedule.html" class="botanical-button">${esc(h.scheduleLink)} ${icon('ArrowUpRight', 17)}</a>
-                    </div>
-                    <div class="botanical-dates">
-                        ${(h.dates || []).map(date => `<article>
-                            ${icon('CalendarDays', 24)}
-                            <div>
-                                <span class="botanical-kicker">${esc(date.label)}</span>
-                                <h3>${esc(date.day)} ${esc(date.month)} ${esc(date.year)}</h3>
-                                <p>${esc(date.description)}</p>
-                            </div>
-                        </article>`).join('')}
-                    </div>
+                    </div>` : ''}
                 </div>
             </section>`;
 
-        const testimonials = feedback.length ? `
-            <section class="botanical-testimonials">
-                <div class="botanical-inner">
-                    <div class="botanical-section-heading">
-                        <h2>${esc(data.testimonials.title)}</h2>
-                        <a class="botanical-text-link" href="feedback.html">${esc(h.feedbackLink || 'View all feedback')} ${icon('ArrowUpRight', 16)}</a>
-                    </div>
-                    <div class="botanical-testimonial-list">
-                        ${feedback.map(item => `<figure>
-                            <blockquote>${esc(item.quote.trim())}</blockquote>
-                            <figcaption>${item.name ? `<b>${esc(item.name)}</b>` : ''}${item.institute ? `<span>${esc(item.institute)}</span>` : ''}</figcaption>
-                        </figure>`).join('')}
-                    </div>
+        // ---------- III. Engineer ----------
+        const dates = (h.dates || []).filter(d => text(d.day) || text(d.label));
+        const engineer = `
+            <section class="gv-act gv-engineer">
+                <span class="gv-act-mark" aria-hidden="true">III · Engineer</span>
+                <div class="gv-act-inner">
+                    <header class="gv-en-head">
+                        <p class="gv-en-kicker">The minds who build it</p>
+                        <h2>Engineer</h2>
+                    </header>
                 </div>
-            </section>` : '';
+                ${speakers.length ? `<div class="gv-en-crowd" style="--n:${speakers.length}">
+                    ${speakers.map((s, i) => `<a class="gv-en-person" href="${esc(speakerHref(slugs[i]))}" style="--i:${i}">
+                        ${s.img ? `<img src="${esc(cloudImg(img(s.img), 'w_520'))}" alt="" loading="lazy">` : ''}
+                        <span>${esc(s.name)}</span>
+                    </a>`).join('')}
+                </div>
+                <div class="gv-act-inner gv-en-row"><a class="gv-en-link" href="speakers.html">Meet all speakers →</a></div>` : ''}
+                ${dates.length ? `<div class="gv-act-inner"><ol class="gv-en-dates">
+                    ${dates.map(dt => `<li><span>${esc(dt.label)}</span><b>${esc(dt.day)} ${esc(dt.month)}</b><small>${esc(dt.year)}</small>${text(dt.description) ? `<p>${esc(dt.description)}</p>` : ''}</li>`).join('')}
+                </ol></div>` : ''}
+                <div class="gv-act-inner gv-en-cta">
+                    <p>Observe. Mimic. Engineer. — your turn.</p>
+                    <a class="gv-en-button" href="${esc(REGISTRATION_URL)}">${register} ${icon('ArrowUpRight', 18)}</a>
+                </div>
+                ${voices.length ? `<div class="gv-en-voices">
+                    <p class="gv-en-kicker gv-act-inner">${esc(data.testimonials?.title || 'Voices')} · <a href="feedback.html">${esc(h.feedbackLink || 'View all feedback')} →</a></p>
+                    <div class="gv-lanes"><div class="gv-lane" style="--dur:${Math.max(40, Math.round(voices.reduce((a, v) => a + text(v.quote).length, 0) / 9))}s">
+                        <div class="gv-lane-track">${[0, 1].map(copy => voices.map(item => `<figure class="gv-lane-item"${copy ? ' aria-hidden="true"' : ''}><blockquote>${esc(text(item.quote))}</blockquote><figcaption>${text(item.name) ? `<b>${esc(text(item.name))}</b>` : ''}${text(item.institute) ? `<span>${esc(text(item.institute))}</span>` : ''}</figcaption></figure>`).join('')).join('')}</div>
+                    </div></div>
+                </div>` : ''}
+            </section>`;
 
         const sponsorTiles = sponsors.map(item => {
             const logo = D.siteImage(item.logo);
@@ -261,7 +227,7 @@
             return `<li>${/^https?:\/\//.test(item.url || '') ? `<a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">${body}</a>` : `<div>${body}</div>`}</li>`;
         }).join('');
         const sponsorSection = `
-            <section class="botanical-sponsors" aria-labelledby="home-sponsors-title">
+            <section class="botanical-sponsors gv-home-sponsors" aria-labelledby="home-sponsors-title">
                 <div class="botanical-inner">
                     <h2 id="home-sponsors-title">${esc(data.sponsors?.title || 'Our Sponsors')}</h2>
                     ${data.sponsors?.sub ? `<p class="botanical-sponsors-sub">${esc(data.sponsors.sub)}</p>` : ''}
@@ -271,19 +237,24 @@
             </section>`;
 
         return {
-            html: hero + about + events + schedule + testimonials + sponsorSection,
+            html: `<div class="gv-story">${observe}${mimic}${engineer}</div>${sponsorSection}`,
             after(main) {
-                wireSlideshow(main, photos);
                 wireSponsorTiles(main);
                 if (hasCountdown) wireCountdown(main, h.countdownDate);
                 main.querySelectorAll('[data-announcement]').forEach(button =>
                     button.addEventListener('click', () => openAnnouncement(announcements[Number(button.dataset.announcement)])));
+                // Each act plays its entrance (ink drawing, blueprint lines, speakers stepping in) when it scrolls into view.
+                const acts = main.querySelectorAll('.gv-act');
+                if (!('IntersectionObserver' in window)) { acts.forEach(a => a.classList.add('is-in')); return; }
+                const io = new IntersectionObserver(entries => entries.forEach(en => {
+                    if (en.isIntersecting) { en.target.classList.add('is-in'); io.unobserve(en.target); }
+                }), { threshold: .12 });
+                acts.forEach(a => io.observe(a));
             }
         };
     }
 
     window.GV.start(render, {
-        // Announcements and seats left are loaded alongside the content.
         async load() {
             const [announcements, seats] = await Promise.all([
                 getJSON('/announcements', 'announcements'),
