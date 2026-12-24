@@ -137,10 +137,13 @@
         let raf = 0;
         const draw = () => {
             raf = 0;
-            const cb = col.getBoundingClientRect(), vb = cv.getBoundingClientRect();
-            if (cb.bottom < -50 || cb.top > window.innerHeight + 50) return;
+            const cb = col.getBoundingClientRect(), vh = window.innerHeight;
+            if (cb.bottom < -50 || cb.top > vh + 50) return;
+            // keep the canvas in view while the section scrolls past
+            const top = Math.max(0, Math.min(-cb.top, col.clientHeight - vh));
+            cv.style.transform = `translateY(${top}px)`;
             const phase = reduced() ? 0 : (window.scrollY || 0) / 160;
-            GVArt.drawHelix(cv, vb.top - cb.top, col.clientHeight, phase);
+            GVArt.drawHelix(cv, top, col.clientHeight, phase);
             const mid = window.innerHeight * .5;
             let best = null, bd = Infinity;
             nodes.forEach(n => { const b = n.getBoundingClientRect(); const d = Math.abs(b.top + b.height / 2 - mid); if (d < bd) { bd = d; best = n; } });
