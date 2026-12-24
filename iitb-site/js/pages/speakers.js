@@ -1,95 +1,87 @@
-/* Speakers page: each speaker is a leaf torn from a Leonardo-style notebook. The cut-out portrait sits in a
-   pencil-drawn frame and their areas of expertise are written around it as ink notes with arrows. */
+/* Speakers page, built like a keynote announcement:
+   1. The line-up: every speaker stands together, movie-poster style, in front of a giant title.
+   2. The spotlight: scrolling down, each speaker gets the whole stage in turn, their name huge behind them,
+      a beam of light from above and their areas of expertise lighting up one by one. */
 (function () {
     'use strict';
-    const { esc, img, cloudImg, pageHeader, speakerSlugs, speakerHref } = window.GV;
+    const { esc, img, cloudImg, speakerSlugs, speakerHref } = window.GV;
     const text = v => String(v ?? '').trim();
-    const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI'];
-    const TILTS = [-1.4, 1.1, -0.6, 1.6, -1.1, 0.7];
-
-    const rng = seed => () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
-    const seedOf = (s, i) => [...String(s)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 99991, 17 + i * 101);
-
-    // Ragged paper outline (percent polygon). The left edge is torn out of the binding, the rest only slightly uneven.
-    function leafEdge(seed) {
-        const r = rng(seed), pts = [];
-        const side = (n, f) => { for (let k = 0; k <= n; k++) pts.push(f(k / n)); };
-        side(24, t => [(t * 100).toFixed(2), (r() * 0.7).toFixed(2)]);
-        side(30, t => [(100 - r() * 0.6).toFixed(2), (t * 100).toFixed(2)]);
-        side(24, t => [(100 - t * 100).toFixed(2), (100 - r() * 0.7).toFixed(2)]);
-        let x = 1.2;
-        side(90, t => { x = Math.min(2.6, Math.max(0, x + (r() - 0.5) * 1.1)); return [(x + (r() < 0.12 ? r() * 1.4 : 0)).toFixed(2), (100 - t * 100).toFixed(2)]; });
-        return pts.map(([x, y]) => `${x}% ${y}%`).join(',');
-    }
-
-    // A hand-drawn, slightly wobbly circle (two loose passes, like a pencil sketch).
-    function sketchCircle(seed) {
-        const r = rng(seed);
-        const pass = (rad, start) => {
-            let d = '';
-            for (let k = 0; k <= 44; k++) {
-                const a = start + (k / 40) * Math.PI * 2, w = rad + (r() - 0.5) * 2.6;
-                d += `${k ? 'L' : 'M'}${(100 + Math.cos(a) * w).toFixed(1)} ${(100 + Math.sin(a) * w).toFixed(1)}`;
-            }
-            return d;
-        };
-        return `<path d="${pass(88, r() * 6)}"/><path d="${pass(92, r() * 6)}" opacity=".55"/>`;
-    }
-
-    // Ink arrow from a note towards the portrait. side: 'l' or 'r'.
-    function arrow(side, seed) {
-        const r = rng(seed), bend = 8 + r() * 14, drop = (r() - 0.5) * 18;
-        const d = side === 'l'
-            ? `M4 ${20 + drop / 3} Q ${30} ${20 - bend} 58 ${20 + drop}`
-            : `M58 ${20 + drop / 3} Q ${32} ${20 - bend} 4 ${20 + drop}`;
-        const [x, y] = side === 'l' ? [58, 20 + drop] : [4, 20 + drop];
-        const dir = side === 'l' ? -1 : 1;
-        return `<svg class="gv-folio-arrow" viewBox="0 0 62 40" aria-hidden="true"><path d="${d}"/><path d="M${x + dir * 8} ${y - 5} L${x} ${y} L${x + dir * 7} ${y + 6}"/></svg>`;
-    }
+    const pad = n => String(n).padStart(2, '0');
+    const bare = name => text(name).replace(/^(?:(?:prof|dr|mr|mrs|ms|miss|shri|smt)\.?\s+)+/i, '');
+    const lastName = name => { const w = bare(name).split(/\s+/); return w[w.length - 1] || bare(name); };
+    const initials = name => bare(name).split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase();
+    // Line-up heights: the middle of the group stands a little taller, like a poster.
+    const HEIGHTS = { 1: [1], 2: [.96, 1], 3: [.92, 1, .92], 4: [.9, 1, 1, .9], 5: [.86, .95, 1, .95, .86], 6: [.86, .94, 1, 1, .94, .86] };
 
     window.GV.start(data => {
         const items = (data.speakers.items || []).filter(item => text(item.name));
         const slugs = speakerSlugs(items);
+        const title = text(data.speakers.title) || 'Speakers';
+        const sub = text(data.speakers.sub);
+        const photo = s => s.img ? cloudImg(img(s.img), 'w_760') : '';
+        const heights = HEIGHTS[items.length] || items.map((_, i) => 1 - Math.abs(i - (items.length - 1) / 2) * .05);
 
-        const leaves = items.map((s, i) => {
-            const seed = seedOf(s.name, i);
+        if (!items.length) {
+            return { html: `<section class="page-section gv-stage-empty"><h1>${esc(title)}</h1><p class="gv-coming-soon">${esc(data.speakers.emptyText || 'Speakers will be announced soon. Stay tuned!')}</p></section>` };
+        }
+
+        const lineup = `
+            <header class="gv-lineup">
+                <div class="gv-lineup-title" aria-hidden="true"><span>${esc(title)}</span></div>
+                <div class="gv-lineup-head">
+                    <p class="gv-lineup-kicker">29<sup>th</sup> Genvision · BIOVINCI</p>
+                    <h1>${esc(title)}</h1>
+                    ${sub ? `<p class="gv-lineup-sub">${esc(sub)}</p>` : ''}
+                </div>
+                <div class="gv-lineup-row" style="--n:${items.length}">
+                    ${items.map((s, i) => `
+                        <a class="gv-lineup-person" href="#speaker-${esc(slugs[i])}" style="--h:${heights[i] || 1};--i:${i};--z:${10 - Math.round(Math.abs(i - (items.length - 1) / 2) * 2)}">
+                            ${photo(s) ? `<img src="${esc(photo(s))}" alt="">` : `<span class="gv-lineup-initials">${esc(initials(s.name))}</span>`}
+                            <span class="gv-lineup-name">${esc(s.name)}</span>
+                        </a>`).join('')}
+                </div>
+                <span class="gv-lineup-cue" aria-hidden="true">Scroll to meet them ↓</span>
+            </header>`;
+
+        const scenes = items.map((s, i) => {
             const topics = text(s.topics).split(/[,;\n]+/).map(t => t.trim()).filter(Boolean).slice(0, 6);
-            const left = topics.filter((_, k) => k % 2 === 0), right = topics.filter((_, k) => k % 2 === 1);
             const line = [s.role, s.organisation].map(text).filter(Boolean).join(' · ');
-            const when = [s.talkDate, s.talkTime].map(text).filter(Boolean).join(' · ');
-            const photo = s.img ? cloudImg(img(s.img), 'w_520') : '';
-            const initials = text(s.name).replace(/^(?:(?:prof|dr|mr|mrs|ms|miss|shri|smt)\.?\s+)+/i, '').split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase();
-            const note = (t, side, k) => `<li class="gv-folio-note is-${side}" style="--r:${((rng(seed + k * 7)() - 0.5) * 5).toFixed(1)}deg">${side === 'r' ? arrow('r', seed + k) : ''}<span>${esc(t)}</span>${side === 'l' ? arrow('l', seed + k) : ''}</li>`;
+            const when = [s.talkDate, s.talkTime, s.talkVenue].map(text).filter(Boolean).join(' · ');
+            const big = lastName(s.name).toUpperCase();
             return `
-                <a class="gv-folio" role="listitem" href="${esc(speakerHref(slugs[i]))}" style="--tilt:${TILTS[i % TILTS.length]}deg">
-                    <div class="gv-folio-sheet" style="clip-path:polygon(${leafEdge(seed)})">
-                        <i class="gv-folio-mirror" aria-hidden="true">Observe · Mimic · Engineer</i>
-                        <span class="gv-folio-no">Folio ${ROMAN[i] || i + 1}</span>
-                        <div class="gv-folio-stage">
-                            <ul class="gv-folio-notes is-l">${left.map((t, k) => note(t, 'l', k * 2)).join('')}</ul>
-                            <div class="gv-folio-portrait">
-                                <svg class="gv-folio-ring" viewBox="0 0 200 200" aria-hidden="true">${sketchCircle(seed)}<path d="M100 2 V198 M2 100 H198" class="gv-folio-guide"/></svg>
-                                ${photo ? `<img src="${esc(photo)}" alt="${esc(s.name)}" loading="lazy">` : `<span class="gv-folio-initials">${esc(initials)}</span>`}
-                            </div>
-                            <ul class="gv-folio-notes is-r">${right.map((t, k) => note(t, 'r', k * 2 + 1)).join('')}</ul>
-                        </div>
-                        <ul class="gv-folio-list">${topics.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
-                        <h2>${esc(s.name)}</h2>
-                        ${line ? `<p class="gv-folio-role">${esc(line)}</p>` : ''}
-                        ${s.talkTitle ? `<p class="gv-folio-talk">“${esc(s.talkTitle)}”${when ? ` <small>${esc(when)}</small>` : ''}</p>` : ''}
-                        <span class="gv-folio-open">Read the folio →</span>
-                        <i class="gv-paper" aria-hidden="true"></i>
+                <section class="gv-scene${i % 2 ? ' is-flip' : ''}" id="speaker-${esc(slugs[i])}" style="--len:${Math.max(big.length, 5)}">
+                    <div class="gv-scene-word" aria-hidden="true">${esc(big)}</div>
+                    <div class="gv-scene-beam" aria-hidden="true"></div>
+                    <div class="gv-scene-figure">
+                        ${photo(s) ? `<img src="${esc(photo(s))}" alt="${esc(s.name)}" loading="lazy">` : `<span class="gv-scene-initials">${esc(initials(s.name))}</span>`}
                     </div>
-                </a>`;
+                    <div class="gv-scene-info">
+                        <p class="gv-scene-count">Speaker <b>${pad(i + 1)}</b> / ${pad(items.length)}</p>
+                        <h2>${esc(s.name)}</h2>
+                        ${line ? `<p class="gv-scene-role">${esc(line)}</p>` : ''}
+                        ${topics.length ? `<ul class="gv-scene-topics">${topics.map((t, k) => `<li style="--k:${k}">${esc(t)}</li>`).join('')}</ul>` : ''}
+                        ${s.talkTitle ? `<p class="gv-scene-talk"><span>Talk</span>${esc(s.talkTitle)}${when ? `<small>${esc(when)}</small>` : ''}</p>` : ''}
+                        <a class="gv-scene-link" href="${esc(speakerHref(slugs[i]))}">View full profile <span aria-hidden="true">→</span></a>
+                    </div>
+                </section>`;
         }).join('');
 
-        const html = `
-            <section class="page-section gv-codex">
-                ${pageHeader(data, 'speakers')}
-                ${items.length
-                    ? `<div class="gv-codex-grid" role="list">${leaves}</div>`
-                    : `<p class="gv-coming-soon">${esc(data.speakers.emptyText || 'Speakers will be announced soon. Stay tuned!')}</p>`}
-            </section>`;
-        return { html };
+        return {
+            html: `<div class="gv-stage">${lineup}${scenes}</div>`,
+            after(main) {
+                const scenesEls = main.querySelectorAll('.gv-scene');
+                if (!('IntersectionObserver' in window)) { scenesEls.forEach(el => el.classList.add('is-in')); return; }
+                const io = new IntersectionObserver(entries => entries.forEach(e => {
+                    if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); }
+                }), { threshold: .28 });
+                scenesEls.forEach(el => io.observe(el));
+                main.querySelectorAll('.gv-lineup-person').forEach(a => a.addEventListener('click', ev => {
+                    const target = main.querySelector(a.getAttribute('href'));
+                    if (!target) return;
+                    ev.preventDefault();
+                    target.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+                }));
+            }
+        };
     });
 })();
