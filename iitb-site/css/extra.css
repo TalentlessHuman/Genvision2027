@@ -334,15 +334,18 @@ a.gv-ev-sponsor.is-hero:hover .gv-ev-sponsor-logo { transform: translateY(-1px);
 
 /* Caption: a slip of slightly crumpled paper taped under each poster */
 .gv-wall-caption {
-    position: relative; display: grid; gap: 3px; padding: 14px 15px 13px; margin: 0 6px;
+    position: relative; isolation: isolate; display: grid; gap: 3px; padding: 15px 17px 14px; margin: 0 6px;
     transform: rotate(calc(var(--tilt, 0deg) * -.45));
+    filter: drop-shadow(1px 1px 0 rgba(0, 0, 0, .12)) drop-shadow(3px 6px 5px rgba(15, 10, 4, .35));
+}
+.gv-slip { /* the paper itself, with a torn outline set per slip in events.js */
+    position: absolute; inset: 0; z-index: -1;
     background:
         radial-gradient(60% 40% at 22% 30%, rgba(255, 255, 255, .55), transparent 70%),
         radial-gradient(50% 45% at 78% 72%, rgba(120, 98, 60, .12), transparent 70%),
         linear-gradient(103deg, transparent 0 46%, rgba(120, 98, 60, .07) 47%, transparent 49%),
         url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .3 0 0 0 0 .22 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
         #f4efe2;
-    box-shadow: 1px 1px 0 rgba(0, 0, 0, .12), 3px 6px 9px rgba(15, 10, 4, .35);
 }
 .gv-wall-caption h2 { margin: 0 0 4px; font-family: 'Oswald', 'Poppins', sans-serif; font-size: 22px; font-weight: 600; line-height: 1.2; letter-spacing: .01em; color: #1d1a14; }
 .gv-wall-caption p { margin: 0; font-family: 'Courier Prime', 'Courier New', monospace; font-size: 15px; line-height: 1.5; color: #2f2920; }
