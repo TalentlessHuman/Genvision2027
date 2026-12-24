@@ -402,9 +402,9 @@ button.ev-secondary.gv-poster-view { cursor: zoom-in; }
 .gv-folio:hover .gv-folio-portrait img, .gv-folio:focus-visible .gv-folio-portrait img { filter: none; }
 .gv-folio-initials { position: relative; align-self: center; font: 400 52px 'IM Fell English', Georgia, serif; color: #5b3f22; }
 .gv-folio-notes { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; align-content: center; }
-.gv-folio-note { display: flex; align-items: center; gap: 2px; font: 600 16.5px/1.15 'Caveat', 'Segoe Print', cursive; color: #4a2f16; transform: rotate(var(--r, 0deg)); }
+.gv-folio-note { display: flex; align-items: center; gap: 2px; font: 600 19.5px/1.1 'Caveat', 'Segoe Print', cursive; color: #4a2f16; transform: rotate(var(--r, 0deg)); }
 .gv-folio-note.is-l { justify-content: flex-end; text-align: right; }
-.gv-folio-note span { max-width: 118px; }
+.gv-folio-note span { max-width: 128px; }
 .gv-folio-arrow { flex: none; width: 34px; height: 22px; fill: none; stroke: #6b4523; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .gv-folio-list { display: none; }
 #root .botanical-page .gv-folio h2 { margin: 6px 0 2px; font: 400 clamp(24px, 2.4vw, 30px)/1.1 'IM Fell English', Georgia, serif; color: #2a1c0e; text-shadow: none; letter-spacing: 0; text-transform: none; }
@@ -418,7 +418,7 @@ button.ev-secondary.gv-poster-view { cursor: zoom-in; }
     .gv-folio-stage { grid-template-columns: 1fr; justify-items: center; }
     .gv-folio-stage .gv-folio-notes { display: none; }
     .gv-folio-portrait { width: min(56vw, 210px); }
-    .gv-folio-list { display: grid; gap: 2px; list-style: none; margin: 4px 0 10px; padding: 0; font: 600 17px/1.2 'Caveat', cursive; color: #4a2f16; }
+    .gv-folio-list { display: grid; gap: 2px; list-style: none; margin: 4px 0 10px; padding: 0; font: 600 19.5px/1.2 'Caveat', cursive; color: #4a2f16; }
     .gv-folio-list li::before { content: '↳ '; color: #8a3b1f; }
     .gv-folio-mirror { font-size: 24px; }
 }
