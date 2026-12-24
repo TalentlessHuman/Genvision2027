@@ -630,3 +630,75 @@ button.ev-secondary.gv-poster-view { cursor: zoom-in; }
     .gv-voice-more[hidden] { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .gv-eq i, .gv-onair-dot { animation: none; } .gv-onair-quote { transition: none; } }
+
+/* ================= Event page: premiere night (matches the cinema lobby) ================= */
+.gv-premiere { position: relative; width: 100vw; margin-left: calc(50% - 50vw); color: #fff; background: #0b0a1a; overflow: hidden; }
+.gv-pm-hero { position: relative; isolation: isolate; overflow: hidden; padding: clamp(18px, 3vh, 30px) clamp(16px, 5vw, 70px) clamp(50px, 8vh, 90px); }
+.gv-pm-bg { position: absolute; inset: -40px; z-index: -2; width: calc(100% + 80px); height: calc(100% + 80px); object-fit: cover; filter: blur(30px) brightness(.38) saturate(1.2); transform: scale(1.06); }
+.gv-pm-hero::before { content: ''; position: absolute; inset: 0; z-index: -1; background: radial-gradient(ellipse 50% 60% at 28% 30%, rgba(255, 196, 110, .22), transparent 70%), linear-gradient(180deg, rgba(11, 10, 26, .15) 0%, rgba(11, 10, 26, .35) 60%, #0b0a1a 100%); }
+.gv-pm-inner { max-width: 1180px; margin: 0 auto; }
+#root .gv-pm-back { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 clamp(18px, 3vh, 30px); padding: 6px 0; border: 0; border-radius: 0; background: none; box-shadow: none; font: 500 13px 'Oswald', 'Poppins', sans-serif; letter-spacing: .22em; text-transform: uppercase; color: #ffcf73; text-decoration: none; }
+#root .gv-pm-back:hover { color: #fff; }
+.gv-pm-grid { display: grid; grid-template-columns: minmax(240px, 380px) 1fr; gap: clamp(30px, 5vw, 70px); align-items: start; }
+.gv-pm-poster { display: flex; flex-direction: column; align-items: center; }
+button.gv-lightbox-frame { border: 0; font: inherit; color: inherit; cursor: zoom-in; text-align: inherit; }
+.gv-pm-poster .gv-lightbox-frame:hover { transform: translateY(-4px); box-shadow: 0 1px 0 rgba(255, 255, 255, .22) inset, 0 40px 60px rgba(0, 0, 0, .7), 0 0 90px rgba(255, 210, 140, .38); }
+.gv-pm-head { padding-top: clamp(4px, 3vh, 30px); }
+#root .gv-pm-kicker { margin: 0 0 8px; font: 500 13px 'Oswald', 'Poppins', sans-serif; letter-spacing: .3em; text-transform: uppercase; color: #ffcf73; }
+#root .gv-pm-head h1 { margin: 0 0 12px; font: 400 clamp(52px, 7.4vw, 112px)/.92 'Anton', 'Oswald', sans-serif; letter-spacing: .03em; text-transform: uppercase; color: #fffaf0;
+    text-shadow: 0 0 10px rgba(255, 214, 140, .7), 0 0 34px rgba(255, 170, 60, .45), 0 0 80px rgba(255, 150, 40, .25); }
+#root .gv-pm-tagline { margin: 0 0 18px; max-width: 620px; font: 500 clamp(16px, 1.4vw, 19px)/1.5 'Poppins', sans-serif; color: rgba(255, 250, 240, .82); }
+.gv-pm-sponsor { display: inline-flex; align-items: center; gap: 12px; margin: 0 0 22px; text-decoration: none; color: #fff; }
+.gv-pm-sponsor span { font: 500 11px 'Oswald', sans-serif; letter-spacing: .24em; text-transform: uppercase; color: rgba(255, 250, 240, .6); }
+.gv-pm-sponsor img { height: 40px; width: auto; max-width: 190px; object-fit: contain; }
+
+/* The ticket */
+.gv-ticket { --notch: 14px; display: grid; grid-template-columns: 1fr minmax(150px, 210px); max-width: 640px; color: #2b1a05; filter: drop-shadow(0 20px 30px rgba(0, 0, 0, .55));
+    -webkit-mask: radial-gradient(circle var(--notch) at calc(100% - var(--stub)) 0, #0000 98%, #000) top / 100% 51% no-repeat, radial-gradient(circle var(--notch) at calc(100% - var(--stub)) 100%, #0000 98%, #000) bottom / 100% 51% no-repeat;
+    mask: radial-gradient(circle var(--notch) at calc(100% - var(--stub)) 0, #0000 98%, #000) top / 100% 51% no-repeat, radial-gradient(circle var(--notch) at calc(100% - var(--stub)) 100%, #0000 98%, #000) bottom / 100% 51% no-repeat;
+    --stub: clamp(150px, 30%, 210px); }
+.gv-ticket-main { padding: 20px 24px 22px; background: linear-gradient(160deg, #fbf0d6, #f1ddb0); background-image: repeating-linear-gradient(0deg, rgba(120, 80, 20, .04) 0 1px, transparent 1px 4px), linear-gradient(160deg, #fbf0d6, #f1ddb0); }
+#root .gv-ticket-title { margin: 0 0 14px; padding-bottom: 10px; font: 600 12px 'Oswald', sans-serif; letter-spacing: .24em; text-transform: uppercase; color: #8a5a17; background: linear-gradient(90deg, rgba(43, 26, 5, .25), rgba(43, 26, 5, .25)) bottom / 100% 1px no-repeat; }
+.gv-ticket dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 22px; margin: 0; }
+.gv-ticket dt { display: flex; align-items: center; gap: 6px; margin: 0 0 2px; font: 600 11px 'Oswald', sans-serif; letter-spacing: .2em; text-transform: uppercase; color: #8a5a17; }
+.gv-ticket dd { margin: 0; font: 600 15.5px/1.35 'Poppins', sans-serif; color: #2b1a05; overflow-wrap: anywhere; }
+#root .gv-ticket-soon { margin: 0; color: #5a3d14; }
+.gv-ticket-stub { position: relative; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 10px; padding: 20px 16px; text-align: center;
+    background: linear-gradient(180deg, #e9c374, #c99540); }
+.gv-ticket-stub::before { content: ''; position: absolute; left: -1px; top: 18px; bottom: 18px; width: 2px; background: repeating-linear-gradient(180deg, rgba(43, 26, 5, .45) 0 6px, transparent 6px 12px); }
+#root .gv-stub-seats { margin: 0; color: #2b1a05; }
+.gv-stub-seats span { display: block; font: 600 11px 'Oswald', sans-serif; letter-spacing: .22em; text-transform: uppercase; opacity: .75; }
+.gv-stub-seats b { display: block; font: 400 46px/1 'Anton', sans-serif; letter-spacing: .02em; }
+.gv-stub-seats.is-full b { font-size: 30px; color: #7a1208; text-transform: uppercase; }
+#root .gv-stub-admit { margin: 0; font: 600 12px 'Oswald', sans-serif; letter-spacing: .34em; text-transform: uppercase; color: rgba(43, 26, 5, .7); }
+.gv-stub-cta { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 100%; padding: 11px 10px; border-radius: 3px; background: #1a0f04; color: #ffe1a3 !important; font: 700 14px 'Poppins', sans-serif; text-decoration: none; transition: background .2s, transform .2s; }
+.gv-stub-cta:hover { background: #000; transform: translateY(-1px); }
+.gv-pm-link { display: inline-flex; align-items: center; gap: 8px; margin-top: 18px; font: 600 14px 'Poppins', sans-serif; color: #ffcf73 !important; text-decoration: none; }
+.gv-pm-link:hover { text-decoration: underline; }
+
+/* Body */
+.gv-pm-body { max-width: 1180px; margin: 0 auto; padding: 0 clamp(16px, 5vw, 70px) clamp(60px, 9vh, 110px); }
+.gv-pm-block { margin-top: clamp(40px, 7vh, 70px); }
+#root .gv-pm-block h2 { margin: 0 0 18px; font: 400 clamp(30px, 3.4vw, 46px)/1 'Anton', 'Oswald', sans-serif; letter-spacing: .04em; text-transform: uppercase; color: #fff; }
+#root .gv-pm-about p { max-width: 820px; margin: 0 0 14px; font: 400 17px/1.75 'Poppins', sans-serif; color: rgba(255, 250, 240, .85); }
+#root .gv-pm-about p:first-of-type::first-letter { float: left; margin: 7px 10px 0 0; font: 400 58px/.82 'Anton', sans-serif; color: #ffcf73; }
+.gv-pm-block .ev-gallery-more { border-radius: 3px; }
+.gv-pm-more-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(18px, 3vw, 36px); }
+.gv-lightbox-item.is-small { animation: none; }
+.gv-lightbox-item.is-small .gv-lightbox-frame { padding: 8px; }
+.gv-pm-more-name { margin-top: 12px; font: 600 14px 'Oswald', 'Poppins', sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #ffcf73; text-align: center; }
+@media (max-width: 860px) {
+    .gv-pm-grid { grid-template-columns: 1fr; }
+    .gv-pm-poster { max-width: 300px; margin: 0 auto; width: 78%; }
+    .gv-pm-head { padding-top: 0; text-align: left; }
+    .gv-pm-more-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 560px) {
+    .gv-ticket { grid-template-columns: 1fr; -webkit-mask: none; mask: none; }
+    .gv-ticket-stub { flex-direction: row; justify-content: space-between; flex-wrap: wrap; }
+    .gv-ticket-stub::before { left: 18px; right: 18px; top: -1px; bottom: auto; width: auto; height: 2px; background: repeating-linear-gradient(90deg, rgba(43, 26, 5, .45) 0 6px, transparent 6px 12px); }
+    .gv-stub-admit { display: none; }
+    .gv-stub-cta { width: auto; padding: 11px 16px; }
+    .gv-ticket dl { gap: 10px 14px; }
+    .gv-ticket dd { font-size: 14px; }
+}
