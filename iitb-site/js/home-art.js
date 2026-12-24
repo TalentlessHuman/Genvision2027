@@ -269,24 +269,75 @@
         return target;
     }
 
-    // ---------- DNA ----------
-    const sprites = {};
-    function sphere(col) {
-        if (sprites[col]) return sprites[col];
-        const s = 48, c = canvas(s, s), g = c.getContext('2d');
-        const gr = g.createRadialGradient(s * .36, s * .32, s * .03, s * .5, s * .5, s * .5);
-        gr.addColorStop(0, '#ffffff'); gr.addColorStop(.18, col); gr.addColorStop(.8, shade(col, .45)); gr.addColorStop(1, shade(col, .15));
-        g.fillStyle = gr; g.beginPath(); g.arc(s / 2, s / 2, s / 2, 0, TAU); g.fill();
-        return (sprites[col] = c);
+    // ---------- DNA: glossy blue backbone tubes and two-colour base-pair cylinders ----------
+    function mix(hex, k) { // k < 1 darkens, k > 1 lightens
+        const n = parseInt(hex.slice(1), 16), f = v => Math.max(0, Math.min(255, k <= 1 ? v * k : v + (255 - v) * (k - 1))) | 0;
+        return `rgb(${f(n >> 16 & 255)},${f(n >> 8 & 255)},${f(n & 255)})`;
     }
-    function shade(hex, k) {
-        const n = parseInt(hex.slice(1), 16);
-        const r = (n >> 16 & 255) * k | 0, gg = (n >> 8 & 255) * k | 0, b = (n & 255) * k | 0;
-        return `rgb(${r},${gg},${b})`;
-    }
-    const BASE = { A: '#3ddc84', T: '#ff5c7a', G: '#ffcf73', C: '#4da3ff' };
+    const BASE = { A: '#ff3346', T: '#c4e83c', G: '#ff9a2e', C: '#9a4dff' };
     const PAIR = { A: 'T', T: 'A', G: 'C', C: 'G' };
-    const seq = k => 'ATGCGTACCATGGCTAGT'[((k * 7 + (k >> 3) * 5) % 18 + 18) % 18];
+    const seq = k => 'ATGCGTACCATGGCTAGTCAGT'[((k * 7 + (k >> 3) * 5) % 22 + 22) % 22];
+
+    // Draw a vertical stretch of double helix into context g, from y = 0 to h (local),
+    // where local y 0 is worldTop along a molecule of length totalH.
+    function renderDNA(g, { cx, h, worldTop = 0, totalH = Infinity, amp, lam, phase = 0, tube, fadeEnds = 90 }) {
+        const groove = 2.25, items = [];
+        const fade = wy => fadeEnds ? Math.max(0, Math.min(1, wy / fadeEnds, (totalH - wy) / fadeEnds)) : 1;
+        // backbone as short runs of tube, so the strands can pass in front of and behind each other
+        const step = Math.max(2, tube * .4), RUN = 6;
+        const y0 = Math.floor(worldTop / (step * RUN)) * step * RUN - step * RUN, yEnd = worldTop + h + step * RUN;
+        for (let s = 0; s < 2; s++) for (let wy = y0; wy < yEnd; wy += step * RUN) {
+            const pts = [];
+            let zs = 0;
+            for (let i = 0; i <= RUN; i++) {
+                const yy = Math.max(0, Math.min(totalH, wy + i * step)), a = yy / lam * TAU + phase + s * groove;
+                pts.push([cx + amp * Math.sin(a), yy - worldTop]); zs += Math.cos(a);
+            }
+            if (wy + step * RUN < 0 || wy > totalH) continue;
+            items.push({ t: 0, pts, z: zs / (RUN + 1), f: fade(Math.max(0, Math.min(totalH, wy + step * RUN / 2))) });
+        }
+        const bp = lam / 10;
+        for (let n = Math.floor(worldTop / bp) - 1; n * bp < worldTop + h + bp; n++) {
+            const wy = n * bp + bp / 2; if (wy < 0 || wy > totalH) continue;
+            const th = wy / lam * TAU + phase, za = Math.cos(th), zb = Math.cos(th + groove);
+            items.push({ t: 1, xa: cx + amp * Math.sin(th), xb: cx + amp * Math.sin(th + groove), y: wy - worldTop, z: Math.min(za, zb) - .15, za, zb, b: seq(n), f: fade(wy) });
+        }
+        items.sort((p, q) => p.z - q.z);
+        const lerp = (c1, c2, t) => `rgb(${c1.map((v, i) => Math.round(v + (c2[i] - v) * t)).join(',')})`;
+        const RIM = [[6, 16, 52], [10, 30, 110]], BODY = [[18, 42, 120], [40, 98, 236]], SHEEN = [[70, 110, 200], [170, 205, 255]];
+        g.lineCap = 'round';
+        for (const it of items) {
+            const depth = (it.z + 1) / 2;
+            if (it.t === 0) {
+                const r = tube * (.85 + .15 * depth), P = it.pts;
+                const offs = P.map((p, i) => { // per-point normal towards the light (upper left)
+                    const q = P[Math.min(P.length - 1, i + 1)], o = P[Math.max(0, i - 1)], dx = q[0] - o[0], dy = q[1] - o[1], L = Math.hypot(dx, dy) || 1;
+                    let nx = -dy / L, ny = dx / L; if (nx + ny > 0) { nx = -nx; ny = -ny; } return [nx, ny];
+                });
+                const run = (off, wdt, col) => { g.beginPath(); P.forEach((p, i) => { const x = p[0] + offs[i][0] * off, y = p[1] + offs[i][1] * off; i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.strokeStyle = col; g.lineWidth = wdt; g.stroke(); };
+                g.globalAlpha = it.f; g.lineCap = 'butt'; g.lineJoin = 'round';
+                run(0, r * 2, lerp(RIM[0], RIM[1], depth));
+                run(r * .14, r * 1.55, lerp(BODY[0], BODY[1], depth));
+                run(r * .3, r * .95, lerp(BODY[0], [64, 124, 255], depth));
+                run(r * .46, r * .32, lerp(SHEEN[0], SHEEN[1], depth));
+            } else {
+                const half = tube * .62, mid = (it.xa + it.xb) / 2;
+                const cyl = (x1, x2, col, zz) => {
+                    const lo = Math.min(x1, x2), hi = Math.max(x1, x2), k = .72 + .28 * (zz + 1) / 2;
+                    const gr = g.createLinearGradient(0, it.y - half, 0, it.y + half);
+                    gr.addColorStop(0, mix(col, .35 * k)); gr.addColorStop(.3, mix(col, 1.25 * k > 1 ? 1 + (k - .8) : k * 1.1));
+                    gr.addColorStop(.45, mix(col, k)); gr.addColorStop(1, mix(col, .3 * k));
+                    g.fillStyle = gr; g.beginPath();
+                    if (g.roundRect) g.roundRect(lo, it.y - half, hi - lo, half * 2, half * .5); else g.rect(lo, it.y - half, hi - lo, half * 2);
+                    g.fill();
+                };
+                g.globalAlpha = it.f;
+                cyl(it.xa, mid - .6, BASE[it.b], it.za);
+                cyl(mid + .6, it.xb, BASE[PAIR[it.b]], it.zb);
+            }
+        }
+        g.globalAlpha = 1;
+    }
 
     function drawHelix(cv, worldTop, totalH, phase) {
         const dpr = Math.min(2, window.devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight;
@@ -294,41 +345,8 @@
         if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
         const g = cv.getContext('2d');
         g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
-        const k = Math.min(1, Math.max(.45, w / 200)), cx = w / 2, amp = w * .3, lam = 360 * Math.max(.7, k), groove = 2.3;
-        const items = [];
-        const fade = wy => Math.max(0, Math.min(1, wy / 90, (totalH - wy) / 90));
-        const bead = lam / 44;
-        for (let wy = Math.floor(worldTop / bead) * bead - bead; wy < worldTop + h + bead; wy += bead) {
-            if (wy < 0 || wy > totalH) continue;
-            const th = wy / lam * TAU + phase;
-            for (let s = 0; s < 2; s++) { const a = th + s * groove; items.push({ t: 0, s, x: cx + amp * Math.sin(a), y: wy - worldTop, z: Math.cos(a), f: fade(wy) }); }
-        }
-        const bp = lam / 10.5;
-        for (let n = Math.floor(worldTop / bp) - 1; n * bp < worldTop + h + bp; n++) {
-            const wy = n * bp; if (wy < 0 || wy > totalH) continue;
-            const th = wy / lam * TAU + phase, za = Math.cos(th), zb = Math.cos(th + groove);
-            items.push({ t: 1, xa: cx + amp * Math.sin(th), xb: cx + amp * Math.sin(th + groove), y: wy - worldTop, za, zb, z: (za + zb) / 2 - .05, b: seq(n), f: fade(wy) });
-        }
-        items.sort((p, q) => p.z - q.z);
-        const strand = ['#5ce1e6', '#8b7bff'];
-        g.lineCap = 'round';
-        for (const it of items) {
-            const depth = (it.z + 1) / 2;
-            if (it.t === 0) {
-                const r = (6.6 + 2.6 * it.z) * k;
-                g.globalAlpha = (.45 + .55 * depth) * it.f;
-                g.drawImage(sphere(strand[it.s]), it.x - r, it.y - r, r * 2, r * 2);
-            } else {
-                const mx = (it.xa + it.xb) / 2, lw = (3.6 + 1.8 * it.z) * k;
-                g.globalAlpha = (.3 + .65 * depth) * it.f;
-                g.lineWidth = lw;
-                g.strokeStyle = BASE[it.b]; g.beginPath(); g.moveTo(it.xa, it.y); g.lineTo(mx - 1, it.y); g.stroke();
-                g.strokeStyle = BASE[PAIR[it.b]]; g.beginPath(); g.moveTo(mx + 1, it.y); g.lineTo(it.xb, it.y); g.stroke();
-                g.globalAlpha *= .5; g.lineWidth = Math.max(.6, lw * .25); g.strokeStyle = '#fff';
-                g.beginPath(); g.moveTo(it.xa, it.y - lw * .22); g.lineTo(it.xb, it.y - lw * .22); g.stroke();
-            }
-        }
-        g.globalAlpha = 1;
+        const k = Math.min(1, Math.max(.4, w / 200));
+        renderDNA(g, { cx: w / 2, h, worldTop, totalH, amp: w * .3, lam: 380 * Math.max(.6, k), phase, tube: 9 * k });
     }
 
     // ---------- Deep-field backdrop: the sample seen far out of focus ----------
@@ -341,6 +359,12 @@
             const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(${col},.16)`); gr.addColorStop(1, `rgba(${col},0)`);
             g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
         });
+        // out-of-focus DNA in the distance, like a shallow depth of field
+        for (const [x, y, ang, len, scale, blur, al] of [[330, 520, 1.05, 1500, .9, 4, .85], [1300, 1280, -1.15, 1500, .75, 6, .7], [1000, 230, 1.3, 1300, .6, 9, .55]]) {
+            const amp = 60 * scale, tube = 9 * scale, wdt = Math.ceil(amp * 2 + tube * 6), sc = canvas(wdt, len), sg = sc.getContext('2d');
+            renderDNA(sg, { cx: wdt / 2, h: len, totalH: len, amp, lam: 380 * scale, phase: x, tube, fadeEnds: 200 });
+            wrap(() => { g.save(); g.translate(x, y); g.rotate(ang); g.globalAlpha = al; if ('filter' in g) g.filter = `blur(${blur}px)`; g.drawImage(sc, -wdt / 2, -len / 2); g.restore(); });
+        }
         // faint fibres far away
         g.lineCap = 'round';
         for (let i = 0; i < 60; i++) {
@@ -377,37 +401,43 @@
     // ---------- Run the heavy painting in a worker so the page never freezes ----------
     if (IN_WORKER) {
         self.onmessage = e => {
-            const { job, scale } = e.data;
+            const { id, job, scale } = e.data;
             if (job === 'field') {
                 const c = paintField(canvas(1, 1), scale);
                 const bmp = c.transferToImageBitmap();
-                self.postMessage({ job, bmp }, [bmp]);
+                self.postMessage({ id, job, bmp }, [bmp]);
             } else if (job === 'ambient') {
-                paintAmbient(blob => self.postMessage({ job, blob }));
+                paintAmbient(blob => self.postMessage({ id, job, blob }));
             }
         };
         return;
     }
-    let worker = null;
+    let worker = null, nextId = 0;
     function inWorker(job, scale) {
+        const id = ++nextId;
         return new Promise((resolve, reject) => {
             try {
                 if (typeof OffscreenCanvas === 'undefined' || !SELF_URL || !('transferToImageBitmap' in OffscreenCanvas.prototype)) throw new Error('no offscreen');
                 worker = worker || new Worker(SELF_URL);
-                const onMsg = e => { if (e.data.job !== job) return; worker.removeEventListener('message', onMsg); resolve(e.data); };
+                const onMsg = e => { if (e.data.id !== id) return; worker.removeEventListener('message', onMsg); resolve(e.data); };
                 worker.addEventListener('message', onMsg);
                 worker.addEventListener('error', reject, { once: true });
-                worker.postMessage({ job, scale });
+                worker.postMessage({ id, job, scale });
             } catch (err) { reject(err); }
         });
     }
     // Paint the slide (bitmap) and the backdrop (image URL), off the main thread when possible.
+    // Each picture is painted once per page view; later renders reuse it.
+    const memo = {};
     function fieldImage(scale) {
+        return memo['f' + scale] || (memo['f' + scale] = paintFieldImage(scale));
+    }
+    function paintFieldImage(scale) {
         return inWorker('field', scale).then(d => d.bmp).catch(() => new Promise(r => setTimeout(() => r(paintField(document.createElement('canvas'), scale)), 50)));
     }
     function ambientURL() {
-        return inWorker('ambient').then(d => URL.createObjectURL(d.blob))
-            .catch(() => new Promise(r => setTimeout(() => paintAmbient(b => r(URL.createObjectURL(b))), 50)));
+        return memo.amb || (memo.amb = inWorker('ambient').then(d => URL.createObjectURL(d.blob))
+            .catch(() => new Promise(r => setTimeout(() => paintAmbient(b => r(URL.createObjectURL(b))), 50))));
     }
 
     window.GVArt = { paintField, drawHelix, paintAmbient, fieldImage, ambientURL, W, H };
