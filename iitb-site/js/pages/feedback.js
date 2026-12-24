@@ -1,10 +1,11 @@
 /* Voices page: a sound stage.
-   1. On air: a glowing audio equaliser pulses behind one big quote at a time, cycling through the voices.
+   1. On air: a glowing audio equaliser pulses behind three lanes of quotes flowing across the screen
+      like a live ticker (alternate lanes in opposite directions; hovering a lane pauses it).
    2. The wall of voices: every quote as type on the wall — short ones big in poster lettering, longer ones
       smaller — filtered by event with plain text tabs. On phones only the first few show until "Hear all voices". */
 (function () {
     'use strict';
-    const { esc, icon } = window.GV;
+    const { esc } = window.GV;
     const text = v => String(v ?? '').trim();
     const MOBILE_FIRST = 8;
 
@@ -21,9 +22,15 @@
         const keys = [...new Set(all.map(keyOf))].sort((a, b) => (a === 'general' ? -1 : b === 'general' ? 1 : (order.indexOf(a) + 1 || 999) - (order.indexOf(b) + 1 || 999)));
         const filters = [['all', 'All voices'], ...keys.map(k => [k, labelOf(k)])];
 
-        // Featured quotes for the stage: the ones short enough to read at a glance.
+        // Ticker lanes on the stage: the quotes short enough to read in passing, dealt across three lanes.
         const featured = all.filter(i => text(i.quote).length <= 190);
-        const stageList = featured.length ? featured : all;
+        const pool = featured.length ? featured : all;
+        const laneCount = Math.min(3, pool.length);
+        const lanes = Array.from({ length: laneCount }, (_, l) => {
+            const items = pool.filter((_, k) => k % laneCount === l);
+            const chars = items.reduce((sum, i) => sum + text(i.quote).length, 0);
+            return { items, dur: Math.max(40, Math.round(chars / 9)) };
+        });
 
         const who = item => `${text(item.name) ? `<b>${esc(text(item.name))}</b>` : ''}${text(item.institute) ? `<span>${esc(text(item.institute))}</span>` : ''}`;
         const card = (item, i) => {
@@ -48,15 +55,11 @@
                     <p class="gv-onair-kicker"><span class="gv-onair-dot"></span>On air · 29<sup>th</sup> Genvision</p>
                     <h1>${esc(title)}</h1>
                     ${sub ? `<p class="gv-onair-sub">${esc(sub)}</p>` : ''}
-                    <figure class="gv-onair-quote" aria-live="polite">
-                        <blockquote data-q>${esc(text(stageList[0].quote))}</blockquote>
-                        <figcaption data-w>${who(stageList[0])}</figcaption>
-                    </figure>
-                    ${stageList.length > 1 ? `<div class="gv-onair-nav">
-                        <button type="button" data-step="-1" aria-label="Previous voice">${icon('ChevronLeft', 20)}</button>
-                        <span data-count>1 / ${stageList.length}</span>
-                        <button type="button" data-step="1" aria-label="Next voice">${icon('ChevronRight', 20)}</button>
-                    </div>` : ''}
+                    <div class="gv-lanes">
+                        ${lanes.map((lane, l) => `<div class="gv-lane${l % 2 ? ' is-rev' : ''}" style="--dur:${lane.dur}s">
+                            <div class="gv-lane-track">${[0, 1].map(copy => lane.items.map(item => `<figure class="gv-lane-item"${copy ? ' aria-hidden="true"' : ''}><blockquote>${esc(text(item.quote))}</blockquote><figcaption>${who(item)}</figcaption></figure>`).join('')).join('')}</div>
+                        </div>`).join('')}
+                    </div>
                 </header>
                 <section class="gv-voicewall">
                     ${filters.length > 2 ? `<div class="gv-voice-filters" role="tablist" aria-label="Voices by event">
@@ -70,25 +73,6 @@
         return {
             html,
             after(main) {
-                // Stage: cycle through the featured quotes.
-                const q = main.querySelector('[data-q]'), w = main.querySelector('[data-w]'), count = main.querySelector('[data-count]');
-                const box = main.querySelector('.gv-onair-quote');
-                let at = 0, timer;
-                const show = n => {
-                    at = (n + stageList.length) % stageList.length;
-                    box.classList.add('is-out');
-                    setTimeout(() => {
-                        q.textContent = text(stageList[at].quote);
-                        w.innerHTML = who(stageList[at]);
-                        if (count) count.textContent = `${at + 1} / ${stageList.length}`;
-                        box.classList.remove('is-out');
-                    }, 350);
-                };
-                const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-                const play = () => { clearInterval(timer); if (!reduce && stageList.length > 1) timer = setInterval(() => show(at + 1), 6500); };
-                main.querySelectorAll('[data-step]').forEach(b => b.addEventListener('click', () => { show(at + Number(b.dataset.step)); play(); }));
-                play();
-
                 // Wall: filters and "Hear all voices" on phones.
                 const grid = main.querySelector('[data-grid]'), more = main.querySelector('[data-more]');
                 main.querySelectorAll('[data-filter]').forEach(b => b.addEventListener('click', () => {
