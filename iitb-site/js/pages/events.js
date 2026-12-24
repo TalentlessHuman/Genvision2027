@@ -1,40 +1,58 @@
-/* Events page: every published event as a card linking to its own page. */
+/* Events page: a poster wall. Every published event is pinned up as a poster that opens its own page.
+   Events with an official poster (uploaded in the admin) show it; the rest get a poster drawn from the
+   event's photo and name. Under each poster: live seats left, eligibility and sponsor. */
 (function () {
     'use strict';
-    const { esc, img, eventHref, pageHeader, publicEvents, eventFacts, loadSeats, sponsorBadge, statStrip, cardImage, cloudImg } = window.GV;
+    const { esc, eventHref, pageHeader, publicEvents, loadSeats, cloudImg, eventSponsor } = window.GV;
+
+    const TILTS = ['-2.2deg', '1.8deg', '-1.2deg', '2.4deg', '-1.8deg', '1.2deg'];
+
+    // The poster face: the official poster, or a stand-in made from the event photo and name.
+    const posterFace = (e, i) => {
+        if (String(e.poster || '').trim()) {
+            return `<img class="gv-wall-img" src="${esc(cloudImg(e.poster, 'w_640'))}" alt="${esc(e.name.trim())} poster" loading="lazy">`;
+        }
+        const photo = e.img ? cloudImg(e.img, 'c_fill,g_auto,ar_376:531,w_640') : '';
+        return `<div class="gv-wall-gen tone${i % 4}" role="img" aria-label="${esc(e.name.trim())}">
+            ${photo ? `<img src="${esc(photo)}" alt="" loading="lazy">` : ''}
+            <div class="gv-wall-gen-text">
+                <small>29<sup>th</sup> Genvision · BIOVINCI</small>
+                <strong>${esc(e.name.trim())}</strong>
+            </div>
+        </div>`;
+    };
+
+    // Live facts under the poster, as plain text lines (no chips).
+    const posterFacts = (data, e, seats) => {
+        const info = seats?.[e.portalId || e.name];
+        const rows = [];
+        if (info) {
+            rows.push(info.full
+                ? '<p class="gv-wall-seats is-full"><b>Seats full</b></p>'
+                : `<p class="gv-wall-seats"><b>${esc(String(info.seatsLeft))}</b> ${info.seatsLeft === 1 ? 'seat' : 'seats'} left</p>`);
+        }
+        if (e.eligibility?.trim()) rows.push(`<p class="gv-wall-elig"><span>Eligibility</span> ${esc(e.eligibility.trim())}</p>`);
+        const sponsor = eventSponsor(data, e);
+        if (sponsor) rows.push(`<p class="gv-wall-sponsor"><span>Sponsored by</span> ${esc(sponsor.name)}</p>`);
+        return rows.join('');
+    };
 
     window.GV.start((data, { seats }) => {
         const events = publicEvents(data);
         const html = `
             <section class="page-section">
                 ${pageHeader(data, 'events')}
-                ${events.length ? '' : '<p class="botanical-empty" role="status">No events have been published yet.</p>'}
-                ${(() => {
-                    // Poster wall: the official posters, pinned up at slight angles, each opening its event.
-                    const posters = events.filter(e => String(e.poster || '').trim());
-                    return posters.length ? `<section class="gv-poster-wall" aria-label="Official event posters">
-                        <h2 class="gv-poster-wall-title">Official posters</h2>
-                        <div class="gv-poster-row">
-                            ${posters.map((e, i) => `<a class="gv-poster-pin" style="--tilt:${['-2.5deg', '2deg', '-1.2deg', '2.8deg', '-2deg'][i % 5]}" href="${esc(eventHref(e))}">
-                                <img src="${esc(cloudImg(e.poster, 'w_520'))}" alt="${esc(e.name)} poster" loading="lazy">
-                                <span>${esc(e.name)}</span>
-                            </a>`).join('')}
-                        </div>
-                    </section>` : '';
-                })()}
-                <div class="grid">
+                ${events.length ? `<div class="gv-wall" role="list">
                     ${events.map((e, i) => `
-                        <a class="card color-card c${i % 4} interactive-card gv-card-link" href="${esc(eventHref(e))}">
-                            ${cardImage(e) ? `<img src="${esc(cardImage(e))}" alt="" loading="lazy">` : ''}
-                            <div class="card-body">
-                                <h3>${esc(e.name)}</h3>
-                                <p>${esc(e.desc)}</p>
-                                ${statStrip(e, seats)}
-                                ${sponsorBadge(data, e)}
-                                <span class="card-open-hint">${esc(data.navigation.eventDetails)} ↗</span>
+                        <a class="gv-wall-pin" role="listitem" style="--tilt:${TILTS[i % TILTS.length]}" href="${esc(eventHref(e))}">
+                            <div class="gv-wall-poster">${posterFace(e, i)}</div>
+                            <div class="gv-wall-caption">
+                                <h2>${esc(e.name.trim())}</h2>
+                                ${posterFacts(data, e, seats)}
+                                <span class="gv-wall-open">${esc(data.navigation?.eventDetails || 'Event details')} ↗</span>
                             </div>
                         </a>`).join('')}
-                </div>
+                </div>` : '<p class="botanical-empty" role="status">No events have been published yet.</p>'}
             </section>`;
         return { html };
     }, { load: async () => ({ seats: await loadSeats() }) });
