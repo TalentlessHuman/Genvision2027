@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Anton&family=Oswald:wght@500;600&display=swap');
                 .announcement-row {
                     width: 100%;
                     border: 0;
@@ -408,7 +409,7 @@ button.ev-secondary.gv-poster-view { cursor: zoom-in; }
 .gv-lineup-row:hover .gv-lineup-person, .gv-lineup-row:focus-within .gv-lineup-person { filter: brightness(.42) saturate(.6); }
 .gv-lineup-row .gv-lineup-person:hover, .gv-lineup-row .gv-lineup-person:focus-visible { filter: none; z-index: 25; outline: none; }
 .gv-lineup-person:hover img, .gv-lineup-person:focus-visible img { transform: translateY(-10px) scale(1.03); }
-.gv-lineup-name { position: absolute; bottom: 14%; left: 50%; z-index: 40; transform: translate(-50%, 8px); white-space: nowrap; padding: 6px 14px; border-radius: 999px; background: rgba(2, 6, 15, .82); color: #fff; font: 600 13.5px 'Poppins', sans-serif; letter-spacing: .02em; box-shadow: 0 0 0 1px rgba(92, 225, 230, .55); opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none; }
+.gv-lineup-name { position: absolute; bottom: 14%; left: 50%; z-index: 40; transform: translate(-50%, 8px); white-space: nowrap; padding: 6px 14px; border-radius: 3px; background: rgba(2, 6, 15, .82); color: #fff; font: 600 13.5px 'Poppins', sans-serif; letter-spacing: .02em; box-shadow: 0 0 0 1px rgba(92, 225, 230, .55); opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none; }
 .gv-lineup-person:hover .gv-lineup-name, .gv-lineup-person:focus-visible .gv-lineup-name { opacity: 1; transform: translate(-50%, 0); }
 .gv-lineup-cue { position: absolute; bottom: 18px; left: 50%; z-index: 40; transform: translateX(-50%); font: 500 13px 'Oswald', 'Poppins', sans-serif; letter-spacing: .28em; text-transform: uppercase; color: rgba(238, 244, 251, .7); animation: gvBob 2.2s ease-in-out infinite; }
 @keyframes gvRise { to { opacity: 1; transform: translateY(0); } }
@@ -432,8 +433,6 @@ button.ev-secondary.gv-poster-view { cursor: zoom-in; }
 .gv-scene-initials { align-self: center; font: 400 clamp(90px, 14vw, 180px) 'Anton', sans-serif; color: rgba(92, 225, 230, .7); }
 .gv-scene-info { align-self: center; padding-bottom: clamp(30px, 6vh, 70px); max-width: 560px; opacity: 0; transform: translateX(24px); transition: transform .9s ease .35s, opacity .9s ease .35s; }
 .gv-scene.is-flip .gv-scene-info { transform: translateX(-24px); justify-self: end; }
-.gv-scene-count { margin: 0 0 10px; font: 500 13px 'Oswald', 'Poppins', sans-serif; letter-spacing: .3em; text-transform: uppercase; color: rgba(238, 244, 251, .6); }
-.gv-scene-count b { color: var(--cy); font-weight: 600; }
 #root .gv-scene-info h2 { margin: 0 0 10px; font: 400 clamp(38px, 4.6vw, 66px)/1 'Anton', 'Oswald', sans-serif; text-transform: uppercase; letter-spacing: .01em; color: #fff; }
 #root .gv-scene-info .gv-scene-role { margin: 0 0 22px; font: 500 clamp(15px, 1.3vw, 18px)/1.45 'Poppins', sans-serif; color: rgba(238, 244, 251, .78); }
 .gv-scene-topics { list-style: none; margin: 0 0 24px; padding: 0; display: grid; gap: 10px; }
@@ -442,7 +441,7 @@ button.ev-secondary.gv-poster-view { cursor: zoom-in; }
 .gv-scene-talk { margin: 0 0 22px; padding: 14px 18px; border-left: 3px solid var(--gold); background: rgba(242, 196, 109, .07); font: 600 17px/1.35 'Poppins', sans-serif; color: #fff; }
 .gv-scene-talk span { display: block; margin-bottom: 4px; font: 500 12px 'Oswald', sans-serif; letter-spacing: .26em; text-transform: uppercase; color: var(--gold); }
 .gv-scene-talk small { display: block; margin-top: 6px; font-weight: 500; font-size: 14px; color: rgba(238, 244, 251, .7); }
-.gv-scene-link { display: inline-flex; align-items: center; gap: 10px; padding: 12px 24px; border-radius: 999px; background: var(--cy); color: #02060f !important; font: 700 15px 'Poppins', sans-serif; text-decoration: none; box-shadow: 0 0 26px rgba(92, 225, 230, .35); transition: transform .2s, box-shadow .2s; }
+.gv-scene-link { display: inline-flex; align-items: center; gap: 10px; padding: 12px 24px; border-radius: 3px; background: var(--cy); color: #02060f !important; font: 700 15px 'Poppins', sans-serif; text-decoration: none; box-shadow: 0 0 26px rgba(92, 225, 230, .35); transition: transform .2s, box-shadow .2s; }
 .gv-scene-link:hover { transform: translateY(-2px); box-shadow: 0 0 36px rgba(92, 225, 230, .55); }
 .gv-scene.is-in .gv-scene-word { transform: none; opacity: 1; }
 .gv-scene.is-in .gv-scene-beam { opacity: 1; }
