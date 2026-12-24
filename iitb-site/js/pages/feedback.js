@@ -1,6 +1,6 @@
 /* Voices page: a sound stage.
-   1. On air: a glowing audio equaliser pulses behind three lanes of quotes flowing across the screen
-      like a live ticker (alternate lanes in opposite directions; hovering a lane pauses it).
+   1. On air: a glowing audio equaliser pulses behind one lane of quotes flowing across the screen
+      like a live ticker (hovering it pauses it).
    2. The wall of voices: every quote as type on the wall — short ones big in poster lettering, longer ones
       smaller — filtered by event with plain text tabs. On phones only the first few show until "Hear all voices". */
 (function () {
@@ -22,10 +22,10 @@
         const keys = [...new Set(all.map(keyOf))].sort((a, b) => (a === 'general' ? -1 : b === 'general' ? 1 : (order.indexOf(a) + 1 || 999) - (order.indexOf(b) + 1 || 999)));
         const filters = [['all', 'All voices'], ...keys.map(k => [k, labelOf(k)])];
 
-        // Ticker lanes on the stage: the quotes short enough to read in passing, dealt across three lanes.
+        // Ticker lane on the stage: the quotes short enough to read in passing, in one flowing lane.
         const featured = all.filter(i => text(i.quote).length <= 190);
         const pool = featured.length ? featured : all;
-        const laneCount = Math.min(3, pool.length);
+        const laneCount = 1;
         const lanes = Array.from({ length: laneCount }, (_, l) => {
             const items = pool.filter((_, k) => k % laneCount === l);
             const chars = items.reduce((sum, i) => sum + text(i.quote).length, 0);
