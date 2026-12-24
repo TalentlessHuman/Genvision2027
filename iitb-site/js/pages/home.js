@@ -67,6 +67,13 @@
             blur.width = lens.width / 2; blur.height = lens.height / 2;
             blur.getContext('2d').drawImage(lens, 0, 0, blur.width, blur.height);
             main.querySelector('.gv-scope').classList.add('is-painted');
+            const deep = main.querySelector('.gv-deep');
+            if (deep) GVArt.paintAmbient(url => {
+                deep.style.backgroundImage = `url(${url})`;
+                deep.classList.add('is-painted');
+                const drift = () => { deep.style.backgroundPositionY = `${(-(window.scrollY || 0) * .25).toFixed(1)}px`; };
+                if (!reduced()) { drift(); window.addEventListener('scroll', () => requestAnimationFrame(drift), { passive: true }); }
+            });
         };
         (window.requestIdleCallback || (f => setTimeout(f, 30)))(go, { timeout: 400 });
     }
@@ -257,7 +264,7 @@
             </section>`;
 
         return {
-            html: `<div class="gv-lab">${hero}${launch}${helix}${voicesStrip}</div>${sponsorSection}`,
+            html: `<div class="gv-lab">${hero}<div class="gv-deep">${launch}${helix}${voicesStrip}</div></div>${sponsorSection}`,
             after(main) {
                 paintScope(main);
                 wireLens(main);
