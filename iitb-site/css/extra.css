@@ -369,3 +369,9 @@ a.gv-ev-sponsor.is-hero:hover .gv-ev-sponsor-logo { transform: translateY(-1px);
     .gv-wall-seats b { font-size: 16px; }
     .gv-wall-open { font-size: 12px; }
 }
+
+/* Poster opens in the on-page viewer: buttons styled like the old links */
+button.gv-poster-view { font: inherit; cursor: zoom-in; }
+button.ev-hero-poster, button.gv-poster-card-img { background: none; border: 0; padding: 0; text-align: inherit; }
+button.gv-poster-card-img { width: 100%; }
+button.ev-secondary.gv-poster-view { cursor: zoom-in; }
