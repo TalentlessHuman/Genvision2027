@@ -33,6 +33,69 @@
 
     const D = window.GVD;
 
+    // ---------- menu transitions ----------
+    // Each menu item has its own transition (NAV_FX). The page that opens starts on the transition's last frame
+    // (stored for a moment in sessionStorage) and fades it away, so the effect carries across the page change.
+    const navReduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    (function navEntry() {
+        let kind = null;
+        try { kind = sessionStorage.getItem('gvNavFx'); sessionStorage.removeItem('gvNavFx'); } catch { /* storage blocked */ }
+        if (!kind || navReduced()) return;
+        const veil = document.createElement('div');
+        veil.className = `gv-navfx-in is-${kind}`;
+        document.documentElement.appendChild(veil);
+        const lift = () => setTimeout(() => {
+            const a = veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 650, easing: 'cubic-bezier(.3,.6,.3,1)', fill: 'forwards' });
+            a.onfinish = () => veil.remove();
+        }, 120);
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', lift, { once: true }); else lift();
+        setTimeout(() => veil.remove(), 3000); // never leave it up
+    })();
+
+    const NAV_FX = {
+        // Events: a lab light box flickers on, then the view zooms into its glowing panel
+        events(stage, lite) {
+            stage.innerHTML = `<i class="gv-navfx-dim"></i>
+                <div class="gv-fx-lb"><div class="gv-fx-lb-panel"><i class="gv-fx-lb-tube t1"></i><i class="gv-fx-lb-tube t2"></i><i class="gv-fx-lb-tube t3"></i></div><span class="gv-fx-lb-plate">LB-4 · 5000 K</span><i class="gv-fx-lb-led"></i></div>
+                <i class="gv-navfx-flash is-events"></i>`;
+            const box = stage.querySelector('.gv-fx-lb'), panel = stage.querySelector('.gv-fx-lb-panel'), led = stage.querySelector('.gv-fx-lb-led');
+            const T = lite ? .8 : 1;
+            stage.querySelector('.gv-navfx-dim').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220 * T, fill: 'forwards' });
+            box.animate([{ opacity: 0, transform: 'scale(.86) rotateX(14deg)' }, { opacity: 1, transform: 'scale(1) rotateX(0deg)' }], { duration: 320 * T, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' });
+            led.animate([{ opacity: .15 }, { opacity: 1 }], { duration: 60, delay: 300 * T, fill: 'forwards' });
+            // fluorescent tubes starting up: a few stutters, then steady light
+            panel.animate([{ opacity: .05 }, { opacity: .7, offset: .12 }, { opacity: .08, offset: .2 }, { opacity: .9, offset: .34 }, { opacity: .25, offset: .42 }, { opacity: 1, offset: .6 }, { opacity: .82, offset: .7 }, { opacity: 1 }],
+                { duration: 520 * T, delay: 320 * T, fill: 'forwards' });
+            // fly into the panel until it fills the screen
+            box.animate([{ transform: 'scale(1)' }, { transform: `scale(${lite ? 6 : 9})` }], { duration: 480 * T, delay: 860 * T, easing: 'cubic-bezier(.6,0,.9,.4)', fill: 'forwards', composite: 'replace' });
+            stage.querySelector('.gv-navfx-flash').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260 * T, delay: 1080 * T, easing: 'ease-in', fill: 'forwards' });
+            return 1340 * T;
+        }
+    };
+    function runNavFx(kind, url) {
+        const stage = document.createElement('div');
+        stage.className = `gv-navfx is-${kind}`;
+        document.body.appendChild(stage);
+        const lite = window.matchMedia('(max-width: 860px), (pointer: coarse)').matches;
+        const ms = NAV_FX[kind](stage, lite);
+        try { sessionStorage.setItem('gvNavFx', kind); } catch { /* storage blocked: no entry effect */ }
+        setTimeout(() => { window.location.href = url; }, ms);
+    }
+    // one listener for every menu link (desktop bar and phone menu), added once
+    if (!window.__gvNavFxWired) {
+        window.__gvNavFxWired = true;
+        document.addEventListener('click', e => {
+            const a = e.target.closest?.('.desktop-nav a, .side-menu a.menu-link');
+            if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || navReduced() || !Element.prototype.animate) return;
+            const key = Object.keys(PAGES).find(k => a.getAttribute('href') === PAGES[k]);
+            if (!key || !NAV_FX[key] || a.classList.contains('active')) return;
+            e.preventDefault();
+            document.querySelector('.gv-menu-layer')?.setAttribute('hidden', '');
+            runNavFx(key, a.href);
+        });
+        window.addEventListener('pageshow', ev => { if (ev.persisted) document.querySelectorAll('.gv-navfx, .gv-navfx-in').forEach(n => n.remove()); });
+    }
+
     // ---------- small helpers ----------
     const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
     const icon = (name, size = 24, cls = '') => {
