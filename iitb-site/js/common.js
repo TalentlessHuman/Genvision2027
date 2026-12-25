@@ -102,6 +102,8 @@
     }
 
     // ---------- header, menu, footer ----------
+    // Navbar look: 'slide' = frosted glass microscope slide (current), 'classic' = the previous plain bar (backup).
+    const NAV_STYLE = 'slide';
     function header(data, page) {
         const links = D.NAV_PAGES.map(key => {
             const active = page === key || (page === 'event' && key === 'events') || (page === 'speaker' && key === 'speakers');
@@ -109,12 +111,12 @@
         });
         return `
             <div class="hex-bg"></div>
-            <header class="header botanical-header">
+            <header class="header botanical-header${NAV_STYLE === 'slide' ? ' gv-slide-nav' : ''}">
                 <div class="nav">
                     <a class="brand" href="${PAGES.home}" title="${esc(data.brand.name)}">
                         <img src="${esc(img(data.brand.logo || D.initial.brand.logo))}" alt="" class="navbar-logo">
                         <span>${esc(data.brand.name)}</span>
-                    </a>
+                    </a>${NAV_STYLE === 'slide' ? '<span class="gv-slide-edge" aria-hidden="true"></span>' : ''}
                     <nav class="desktop-nav">
                         ${links.map(l => `<a class="${l.active ? 'active' : ''}" href="${esc(l.url)}">${esc(l.label)}</a>`).join('')}
                     </nav>
@@ -124,7 +126,7 @@
                     </div>
                 </div>
             </header>
-            <div class="gv-menu-layer" hidden>
+            <div class="gv-menu-layer${NAV_STYLE === 'slide' ? ' gv-slide-menu' : ''}" hidden>
                 <div class="backdrop" data-close-menu></div>
                 <nav class="side-menu">
                     <button class="icon-btn close-menu" type="button" aria-label="Close menu" data-close-menu>${icon('X')}</button>
@@ -217,6 +219,13 @@
         root.querySelector('[data-open-menu]')?.addEventListener('click', () => { layer.hidden = false; });
         root.querySelectorAll('[data-close-menu]').forEach(el => el.addEventListener('click', () => { layer.hidden = true; }));
         document.addEventListener('keydown', event => { if (event.key === 'Escape') layer.hidden = true; });
+        const bar = root.querySelector('.gv-slide-nav');
+        if (bar && !window.__gvNavScroll) { // slimmer slide once the page is scrolled
+            window.__gvNavScroll = true;
+            const onScroll = () => document.querySelector('.gv-slide-nav')?.classList.toggle('is-scrolled', window.scrollY > 24);
+            window.addEventListener('scroll', onScroll, { passive: true });
+            onScroll();
+        } else if (bar) bar.classList.toggle('is-scrolled', window.scrollY > 24);
     }
 
 
