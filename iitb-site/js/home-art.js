@@ -586,6 +586,14 @@
         else c.toBlob(done, 'image/webp', .85);
     }
 
+    // ---------- A full panel of leaf (About page hero) ----------
+    function paintLeafPanel(S) {
+        const c = canvas(720 * S, 600 * S), g = c.getContext('2d');
+        g.scale(S, S); g.translate(-(1290 - 360), -(300 - 300));
+        leaf(g, S);
+        return c;
+    }
+
     // ---------- Run the heavy painting in a worker so the page never freezes ----------
     if (IN_WORKER) {
         self.onmessage = e => {
@@ -593,6 +601,9 @@
             if (job === 'field') {
                 const c = paintField(canvas(1, 1), scale);
                 const bmp = c.transferToImageBitmap();
+                self.postMessage({ id, job, bmp }, [bmp]);
+            } else if (job === 'leaf') {
+                const bmp = paintLeafPanel(scale).transferToImageBitmap();
                 self.postMessage({ id, job, bmp }, [bmp]);
             } else if (job === 'ambient') {
                 paintAmbient(blob => self.postMessage({ id, job, blob }));
@@ -623,10 +634,14 @@
     function paintFieldImage(scale) {
         return inWorker('field', scale).then(d => d.bmp).catch(() => new Promise(r => setTimeout(() => r(paintField(document.createElement('canvas'), scale)), 50)));
     }
+    function leafImage(scale) {
+        return memo['l' + scale] || (memo['l' + scale] = inWorker('leaf', scale).then(d => d.bmp)
+            .catch(() => new Promise(r => setTimeout(() => r(paintLeafPanel(scale)), 30))));
+    }
     function ambientURL() {
         return memo.amb || (memo.amb = inWorker('ambient').then(d => URL.createObjectURL(d.blob))
             .catch(() => new Promise(r => setTimeout(() => paintAmbient(b => r(URL.createObjectURL(b))), 50))));
     }
 
-    window.GVArt = { paintField, drawHelix, paintAmbient, fieldImage, ambientURL, W, H };
+    window.GVArt = { paintField, drawHelix, paintAmbient, fieldImage, leafImage, ambientURL, W, H };
 })();
