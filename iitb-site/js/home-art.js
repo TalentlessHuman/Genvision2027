@@ -586,11 +586,13 @@
         else c.toBlob(done, 'image/webp', .85);
     }
 
-    // ---------- A full panel of leaf (About page hero) ----------
-    function paintLeafPanel(S) {
-        const c = canvas(720 * S, 600 * S), g = c.getContext('2d');
-        g.scale(S, S); g.translate(-(1290 - 360), -(300 - 300));
-        leaf(g, S);
+    // ---------- A full-bleed panel of one specimen (used as the About magazine cover) ----------
+    const PANELS = { leaf: [1290, 300, 720, 600, leaf], scales: [470, 700, 740, 540, scales] };
+    function paintPanel(name, S) {
+        const [cx, cy, w, h, paint] = PANELS[name] || PANELS.leaf;
+        const c = canvas(w * S, h * S), g = c.getContext('2d');
+        g.scale(S, S); g.translate(-(cx - w / 2), -(cy - h / 2));
+        paint(g, S);
         return c;
     }
 
@@ -602,8 +604,8 @@
                 const c = paintField(canvas(1, 1), scale);
                 const bmp = c.transferToImageBitmap();
                 self.postMessage({ id, job, bmp }, [bmp]);
-            } else if (job === 'leaf') {
-                const bmp = paintLeafPanel(scale).transferToImageBitmap();
+            } else if (job.startsWith('panel:')) {
+                const bmp = paintPanel(job.slice(6), scale).transferToImageBitmap();
                 self.postMessage({ id, job, bmp }, [bmp]);
             } else if (job === 'ambient') {
                 paintAmbient(blob => self.postMessage({ id, job, blob }));
@@ -634,14 +636,15 @@
     function paintFieldImage(scale) {
         return inWorker('field', scale).then(d => d.bmp).catch(() => new Promise(r => setTimeout(() => r(paintField(document.createElement('canvas'), scale)), 50)));
     }
-    function leafImage(scale) {
-        return memo['l' + scale] || (memo['l' + scale] = inWorker('leaf', scale).then(d => d.bmp)
-            .catch(() => new Promise(r => setTimeout(() => r(paintLeafPanel(scale)), 30))));
+    function panelImage(name, scale) {
+        const key = 'p' + name + scale;
+        return memo[key] || (memo[key] = inWorker('panel:' + name, scale).then(d => d.bmp)
+            .catch(() => new Promise(r => setTimeout(() => r(paintPanel(name, scale)), 30))));
     }
     function ambientURL() {
         return memo.amb || (memo.amb = inWorker('ambient').then(d => URL.createObjectURL(d.blob))
             .catch(() => new Promise(r => setTimeout(() => paintAmbient(b => r(URL.createObjectURL(b))), 50))));
     }
 
-    window.GVArt = { paintField, drawHelix, paintAmbient, fieldImage, leafImage, ambientURL, W, H };
+    window.GVArt = { paintField, drawHelix, paintAmbient, fieldImage, panelImage, ambientURL, W, H };
 })();
