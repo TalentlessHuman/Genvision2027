@@ -632,10 +632,14 @@
             if (reg && !e.defaultPrevented && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && !navReduced() && Element.prototype.animate) {
                 e.preventDefault(); document.querySelector('.gv-menu-layer')?.setAttribute('hidden', ''); runNavFx('portal', reg.href); return;
             }
-            const a = e.target.closest?.('.desktop-nav a, .side-menu a.menu-link');
-            if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || navReduced() || !Element.prototype.animate) return;
-            const key = Object.keys(PAGES).find(k => a.getAttribute('href') === PAGES[k]);
-            if (!key || !NAV_FX[key] || a.classList.contains('active')) return;
+            // menu links, and any other link on the site that opens one of these pages (home buttons, "All speakers", ...)
+            const a = e.target.closest?.('a[href]');
+            if (!a || a.target === '_blank' || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || navReduced() || !Element.prototype.animate) return;
+            let to; try { to = new URL(a.href, location.href); } catch { return; }
+            if (to.origin !== location.origin || to.search || to.hash) return;
+            const file = to.pathname.split('/').pop() || 'index.html', here = location.pathname.split('/').pop() || 'index.html';
+            const key = Object.keys(PAGES).find(k => PAGES[k] === file);
+            if (!key || !NAV_FX[key] || a.classList.contains('active') || file === here) return;
             e.preventDefault();
             document.querySelector('.gv-menu-layer')?.setAttribute('hidden', '');
             runNavFx(key, a.href);
