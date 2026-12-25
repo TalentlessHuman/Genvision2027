@@ -58,8 +58,13 @@
         return `<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${out}</svg>`;
     }
     // Paint the slide once, then show it twice: sharp under the lens, blurred around it.
+    // the loading screen in index.html stays up until the microscope slide is on screen
+    function bootDone() {
+        const boot = document.getElementById('gv-boot');
+        if (boot) requestAnimationFrame(() => boot.classList.add('is-done'));
+    }
     function paintScope(main) {
-        if (!window.GVArt || !main.querySelector('.gv-scope-lens canvas')) return;
+        if (!window.GVArt || !main.querySelector('.gv-scope-lens canvas')) return bootDone();
         const small = window.innerWidth < 860;
         GVArt.fieldImage(small ? 1.1 : 1.5).then(img => {
             // look the canvases up now: the page may have re-rendered while painting
@@ -71,7 +76,8 @@
             blur.width = img.width / 2; blur.height = img.height / 2;
             blur.getContext('2d').drawImage(img, 0, 0, blur.width, blur.height);
             main.querySelector('.gv-scope').classList.add('is-painted');
-        });
+            bootDone();
+        }).catch(bootDone);
         GVArt.ambientURL().then(url => {
             const deep = main.querySelector('.gv-deep');
             if (!deep || deep.classList.contains('is-painted')) return;
@@ -317,21 +323,24 @@
                 </div></div>
             </section>` : '';
 
-        const sponsorTiles = sponsors.map(item => {
+        // sponsors as labelled reagent bottles on a lab shelf, between everyday reagents
+        const fillers = [['PBS 1×', 'pH 7.4', 'clear', '#7fc8ff'], ['AGAR', 'Bacto · 500 g', 'amber', '#d9a441'], ['ETHANOL', '70% v/v', 'clear', '#bfe6ff'], ['TRIS-HCl', '1 M · pH 8.0', 'amber', '#c98a2f']];
+        const filler = ([name, sub, glass, liquid], i) => `<li class="gv-bottle is-filler is-${glass} f${i}" aria-hidden="true" style="--liquid:${liquid}"><i class="gv-bottle-cap"></i><i class="gv-bottle-neck"></i><span class="gv-bottle-body"><span class="gv-bottle-label"><b>${name}</b><small>${sub}</small></span></span></li>`;
+        const sponsorBottles = sponsors.map(item => {
             const logo = D.siteImage(item.logo);
-            const body = `<span class="botanical-sponsor-logo">${logo ? `<img src="${esc(img(logo))}" alt="${esc(item.name || 'Sponsor')}" loading="lazy">` : `<b>${esc(item.name)}</b>`}</span>${item.tier?.trim() ? `<small>${esc(item.tier.trim())}</small>` : ''}`;
-            return `<li>${/^https?:\/\//.test(item.url || '') ? `<a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">${body}</a>` : `<div>${body}</div>`}</li>`;
-        }).join('');
+            const label = `<span class="gv-bottle-label is-sponsor">${logo ? `<img src="${esc(img(logo))}" alt="${esc(item.name || 'Sponsor')}" loading="lazy">` : `<b>${esc(item.name)}</b>`}${item.tier?.trim() ? `<small>${esc(item.tier.trim())}</small>` : ''}</span>`;
+            const inner = `<i class="gv-bottle-cap"></i><i class="gv-bottle-neck"></i><span class="gv-bottle-body">${label}</span>`;
+            return `<li class="gv-bottle is-sponsor" style="--liquid:#5ce1e6">${/^https?:\/\//.test(item.url || '') ? `<a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">${inner}</a>` : inner}</li>`;
+        });
+        const sponsorTiles = [filler(fillers[0], 0), filler(fillers[1], 1), ...sponsorBottles, filler(fillers[2], 2), filler(fillers[3], 3)].join('');
         const sponsorSection = `
-            <section class="botanical-sponsors gv-home-sponsors" aria-labelledby="home-sponsors-title">
-                <div class="botanical-inner">
-                    <h2 id="home-sponsors-title">${esc(data.sponsors?.title || 'Our Sponsors')}</h2>
-                    ${data.sponsors?.sub ? `<p class="botanical-sponsors-sub">${esc(data.sponsors.sub)}</p>` : ''}
-                    ${sponsors.length ? `<ul class="botanical-sponsor-grid">${sponsorTiles}</ul>`
-                        : `<p class="botanical-sponsors-soon">${esc(data.sponsors?.soonText || 'Our sponsors for Genvision 2027 will be announced soon.')}</p>`}
-                </div>
+            <section class="gv-shelf-sec" aria-labelledby="home-sponsors-title">
+                <h2 id="home-sponsors-title">${esc(data.sponsors?.title || 'Our Sponsors')}</h2>
+                ${data.sponsors?.sub ? `<p class="gv-shelf-sub">${esc(data.sponsors.sub)}</p>` : ''}
+                ${sponsors.length ? `<div class="gv-shelf"><ul class="gv-shelf-row">${sponsorTiles}</ul><i class="gv-shelf-board" aria-hidden="true"></i></div>`
+                    : `<p class="gv-shelf-sub">${esc(data.sponsors?.soonText || 'Our sponsors for Genvision 2027 will be announced soon.')}</p>`}
+                <p class="gv-shelf-cta">Your label could be on the next bottle · <a href="contact.html">Sponsor Genvision →</a></p>
             </section>`;
-
         return {
             html: `<div class="gv-lab">${hero}<div class="gv-deep">${launch}${helix}${voicesStrip}</div></div>${sponsorSection}`,
             after(main) {
