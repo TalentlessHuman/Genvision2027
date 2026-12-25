@@ -1,17 +1,15 @@
 /* Speakers page, introduced like players before a cricket match on TV:
-   1. A big broadcast screen: one speaker at a time sweeps in behind coloured wipe bars, with their photo,
-      name, role, topics and talk on broadcast-style graphics, then the next speaker follows.
-   2. Below it, the line-up: speakers grouped by day like two team sheets; click anyone to bring them on screen.
+   1. The line-up: every speaker stands together at the top, movie-poster style, in front of the giant title.
+   2. Below it, a broadcast screen: pick a speaker (or use the arrows) and they sweep in behind coloured wipe bars,
+      with their photo, name, role, topics and talk on broadcast-style graphics.
    The giant "SPEAKERS" word at the top is where the menu transition's spotlights land. */
 (function () {
     'use strict';
     const { esc, img, cloudImg, speakerSlugs, speakerHref } = window.GV;
     const text = v => String(v ?? '').trim();
     const bare = name => text(name).replace(/^(?:(?:prof|dr|mr|mrs|ms|miss|shri|smt)\.?\s+)+/i, '');
-    const honorific = name => (text(name).match(/^(?:(?:prof|dr|mr|mrs|ms|miss|shri|smt)\.?\s+)+/i) || [''])[0].trim();
     const initials = name => bare(name).split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase();
     const dayOf = s => { const m = text(s.talkDate).match(/day\s*(\d+)/i); return m ? Number(m[1]) : 0; };
-    const HOLD = 7000; // how long each speaker stays on screen before the next one comes on
 
     window.GV.start(data => {
         const all = (data.speakers.items || []).filter(item => text(item.name));
@@ -28,7 +26,6 @@
         const groups = days.map(d => ({ day: d, list: people.filter(p => p.day === d) }));
         const order = groups.flatMap(g => g.list);
         const photo = s => s.img ? cloudImg(img(s.img), 'c_fill,g_face,ar_4:5,w_720') : '';
-        const thumb = s => s.img ? cloudImg(img(s.img), 'c_fill,g_face,w_160,h_160') : '';
 
         const slide = ({ s, slug }, i) => {
             const name = bare(s.name), parts = name.split(/\s+/), last = parts.length > 1 ? parts.pop() : '', first = parts.join(' ');
@@ -42,8 +39,7 @@
                         ${photo(s) ? `<img src="${esc(photo(s))}" alt="${esc(s.name)}"${i ? ' loading="lazy"' : ''}>` : `<span class="gv-bc-initials">${esc(initials(s.name))}</span>`}
                     </div>
                     <div class="gv-bc-info">
-                        <p class="gv-bc-label"><span>Speaker</span>${honorific(s.name) ? esc(honorific(s.name)) : 'Introducing'}</p>
-                        <h2 class="gv-bc-name"><span class="f">${esc(first || last)}</span>${first && last ? `<span class="l">${esc(last)}</span>` : ''}</h2>
+                        <h2 class="gv-bc-name${(last || first).length > 15 ? ' is-xlong' : (last || first).length > 11 ? ' is-long' : ''}"><span class="f">${esc(first || last)}</span>${first && last ? `<span class="l">${esc(last)}</span>` : ''}</h2>
                         ${line ? `<p class="gv-bc-bar"><span>${esc(line)}</span></p>` : ''}
                         ${topics.length ? `<ul class="gv-bc-topics">${topics.map((t, k) => `<li style="--k:${k}">${esc(t)}</li>`).join('')}</ul>` : ''}
                         ${text(s.talkTitle) ? `<p class="gv-bc-talk"><span>Talk</span>${esc(s.talkTitle)}${when ? `<small>${esc(when)}</small>` : ''}</p>` : ''}
@@ -52,42 +48,41 @@
                 </article>`;
         };
 
+        const HEIGHTS = { 1: [1], 2: [.96, 1], 3: [.92, 1, .92], 4: [.9, 1, 1, .9], 5: [.86, .95, 1, .95, .86], 6: [.86, .94, 1, 1, .94, .86] };
+        const heights = HEIGHTS[order.length] || order.map((_, i) => 1 - Math.abs(i - (order.length - 1) / 2) * .05);
+        const cut = s => s.img ? cloudImg(img(s.img), 'w_760') : '';
         const many = order.length > 1;
         const html = `
-            <div class="gv-stage gv-bc">
-                <header class="gv-bc-head">
-                    <p class="gv-lineup-kicker">29<sup>th</sup> Genvision · BIOVINCI</p>
-                    ${sub ? `<p class="gv-lineup-sub">${esc(sub)}</p>` : ''}
+            <div class="gv-stage gv-bc2">
+                <header class="gv-lineup">
                     <div class="gv-lineup-title" aria-hidden="true"><span>${esc(title)}</span></div>
-                    <h1 class="gv-bc-h1">${esc(title)}</h1>
+                    <div class="gv-lineup-head">
+                        <p class="gv-lineup-kicker">29<sup>th</sup> Genvision · BIOVINCI</p>
+                        <h1>${esc(title)}</h1>
+                        ${sub ? `<p class="gv-lineup-sub">${esc(sub)}</p>` : ''}
+                    </div>
+                    <div class="gv-lineup-row" style="--n:${order.length}">
+                        ${order.map(({ s, slug }, i) => `
+                            <a class="gv-lineup-person" href="#speaker-${esc(slug)}" data-i="${i}" style="--h:${heights[i] || 1};--i:${i};--z:${10 - Math.round(Math.abs(i - (order.length - 1) / 2) * 2)}">
+                                ${cut(s) ? `<img src="${esc(cut(s))}" alt="">` : `<span class="gv-lineup-initials">${esc(initials(s.name))}</span>`}
+                                <span class="gv-lineup-name">${esc(s.name)}</span>
+                            </a>`).join('')}
+                    </div>
+                    <span class="gv-lineup-cue" aria-hidden="true">Tap a speaker to meet them ↓</span>
                 </header>
-                <section class="gv-bc-screen" aria-roledescription="carousel" aria-label="${esc(title)}">
+                <section class="gv-bc-screen" aria-roledescription="carousel" aria-label="${esc(title)}" tabindex="-1">
                     <div class="gv-bc-bg" aria-hidden="true"></div>
                     <div class="gv-bc-slides">${order.map(slide).join('')}</div>
                     <div class="gv-bc-wipe" aria-hidden="true"><i></i><i></i><i></i></div>
                     <div class="gv-bc-foot">
                         <span class="gv-bc-live" aria-hidden="true">Live · Genvision 2027</span>
-                        ${many ? `<span class="gv-bc-progress" aria-hidden="true"><i></i></span>
-                        <span class="gv-bc-ctrl">
+                        <span class="gv-bc-now" aria-live="polite"></span>
+                        ${many ? `<span class="gv-bc-ctrl">
                             <button type="button" class="gv-bc-prev" aria-label="Previous speaker">←</button>
-                            <button type="button" class="gv-bc-pause" aria-label="Pause">❚❚</button>
                             <button type="button" class="gv-bc-next" aria-label="Next speaker">→</button>
                         </span>` : ''}
                     </div>
                 </section>
-                <nav class="gv-bc-lineup" aria-label="Speaker line-up">
-                    ${groups.map(g => `
-                        <div class="gv-bc-team">
-                            <h3>${g.day ? `Day ${g.day}` : (groups.length > 1 ? 'Also speaking' : 'Line-up')}</h3>
-                            <div class="gv-bc-row">
-                                ${g.list.map(p => `
-                                    <a class="gv-bc-pick" href="#speaker-${esc(p.slug)}" data-i="${order.indexOf(p)}">
-                                        <span class="ph">${thumb(p.s) ? `<img src="${esc(thumb(p.s))}" alt="" loading="lazy">` : `<b>${esc(initials(p.s.name))}</b>`}</span>
-                                        <span class="nm">${esc(bare(p.s.name))}</span>
-                                    </a>`).join('')}
-                            </div>
-                        </div>`).join('')}
-                </nav>
             </div>`;
         return { html, after: main => wireBroadcast(main, order.length) };
     });
@@ -95,51 +90,38 @@
     function wireBroadcast(main, n) {
         const screen = main.querySelector('.gv-bc-screen');
         if (!screen) return;
-        const slides = [...screen.querySelectorAll('.gv-bc-slide')], picks = [...main.querySelectorAll('.gv-bc-pick')];
-        const bar = screen.querySelector('.gv-bc-progress i'), pauseBtn = screen.querySelector('.gv-bc-pause');
+        const slides = [...screen.querySelectorAll('.gv-bc-slide')], people = [...main.querySelectorAll('.gv-lineup-person')];
+        const now = screen.querySelector('.gv-bc-now');
         const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        let cur = -1, userPaused = reduced, hover = false, visible = true;
-        const sync = () => {
-            const run = !userPaused && !hover && visible && !document.hidden && n > 1;
-            screen.classList.toggle('is-paused', !run);
-            if (pauseBtn) { pauseBtn.textContent = userPaused ? '▶' : '❚❚'; pauseBtn.setAttribute('aria-label', userPaused ? 'Play' : 'Pause'); }
-        };
-        const show = (i, fromUser) => {
+        let cur = -1;
+        const show = (i, how) => {
             i = (i + n) % n;
             if (i === cur) return;
             cur = i;
             slides.forEach((el, k) => { el.classList.toggle('is-on', k === i); el.setAttribute('aria-hidden', k === i ? 'false' : 'true'); });
-            picks.forEach(p => p.classList.toggle('is-on', Number(p.dataset.i) === i));
-            // replay the wipe and the progress bar from the start
+            people.forEach(p => p.classList.toggle('is-picked', Number(p.dataset.i) === i));
+            if (now) now.textContent = slides[i].querySelector('.gv-bc-photo img')?.alt || '';
+            // replay the wipe
             screen.classList.remove('is-wipe'); void screen.offsetWidth; screen.classList.add('is-wipe');
-            if (bar) { bar.style.animation = 'none'; void bar.offsetWidth; bar.style.animation = ''; }
-            const pick = picks.find(p => Number(p.dataset.i) === i);
-            if (pick && fromUser !== 'init') pick.scrollIntoView({ block: 'nearest', inline: 'center', behavior: reduced ? 'auto' : 'smooth' });
-            if (fromUser === true) try { history.replaceState(null, '', '#' + slides[i].id); } catch { /* ignore */ }
+            if (how === 'user') try { history.replaceState(null, '', '#' + slides[i].id); } catch { /* ignore */ }
         };
-        bar?.addEventListener('animationend', () => show(cur + 1));
-        bar?.style.setProperty('--hold', HOLD + 'ms');
-        screen.querySelector('.gv-bc-next')?.addEventListener('click', () => show(cur + 1, true));
-        screen.querySelector('.gv-bc-prev')?.addEventListener('click', () => show(cur - 1, true));
-        pauseBtn?.addEventListener('click', () => { userPaused = !userPaused; sync(); });
-        picks.forEach(p => p.addEventListener('click', e => {
+        screen.querySelector('.gv-bc-next')?.addEventListener('click', () => show(cur + 1, 'user'));
+        screen.querySelector('.gv-bc-prev')?.addEventListener('click', () => show(cur - 1, 'user'));
+        people.forEach(p => p.addEventListener('click', e => {
             e.preventDefault();
-            show(Number(p.dataset.i), true);
+            show(Number(p.dataset.i), 'user');
             const r = screen.getBoundingClientRect();
-            if (r.top < 60 || r.bottom > window.innerHeight) screen.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' });
+            if (r.top < 70 || r.bottom > window.innerHeight) window.scrollTo({ top: r.top + window.scrollY - Math.max(80, (window.innerHeight - r.height) / 2), behavior: reduced ? 'auto' : 'smooth' });
         }));
-        screen.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { hover = true; sync(); } });
-        screen.addEventListener('pointerleave', () => { hover = false; sync(); });
-        screen.addEventListener('keydown', e => { if (e.key === 'ArrowRight') show(cur + 1, true); if (e.key === 'ArrowLeft') show(cur - 1, true); });
-        // swipe on phones
+        screen.addEventListener('keydown', e => { if (e.key === 'ArrowRight') show(cur + 1, 'user'); if (e.key === 'ArrowLeft') show(cur - 1, 'user'); });
         let sx = null;
         screen.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
-        screen.addEventListener('touchend', e => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 50) show(cur + (dx < 0 ? 1 : -1), true); });
-        if ('IntersectionObserver' in window) new IntersectionObserver(es => { visible = es[0].isIntersecting; sync(); }, { threshold: .35 }).observe(screen);
-        document.addEventListener('visibilitychange', sync);
-        // a link to a speaker (#speaker-…) opens on that speaker
+        screen.addEventListener('touchend', e => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 50) show(cur + (dx < 0 ? 1 : -1), 'user'); });
+        // a link to a speaker (#speaker-…) opens on that speaker; the screen's first speaker comes on when it scrolls into view
         const fromHash = slides.findIndex(el => '#' + el.id === decodeURIComponent(location.hash));
-        show(fromHash >= 0 ? fromHash : 0, 'init');
-        sync();
+        if (fromHash >= 0) { show(fromHash); requestAnimationFrame(() => screen.scrollIntoView({ block: 'center' })); return; }
+        if (!('IntersectionObserver' in window)) { show(0); return; }
+        const io = new IntersectionObserver(es => { if (es[0].isIntersecting && cur < 0) { show(0); io.disconnect(); } }, { threshold: .3 });
+        io.observe(screen);
     }
 })();
