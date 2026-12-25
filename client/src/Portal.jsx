@@ -42,6 +42,7 @@ function Portal({ onClose }) {
   // Login screen: the ID card shows the login ID as it's typed; the scanner reads it on "Scan & enter"
   const [cardId, setCardId] = useState('');
   const [scan, setScan] = useState('idle'); // idle | scanning | granted | denied
+  const [doors, setDoors] = useState(null); // after a good scan the lab doors close over the login, then open onto the dashboard
   const [changingEvent, setChangingEvent] = useState(false);
   const [editingDetails, setEditingDetails] = useState(false);
   const [detailsMsg, setDetailsMsg] = useState(null);
@@ -166,7 +167,13 @@ function Portal({ onClose }) {
       // let the scan finish and show "Access granted" for a moment before the dashboard opens
       const open = () => { setUser(r.data.user); setScan('idle'); setBusy(false); };
       if (reduced) { open(); return; }
-      setTimeout(() => { setScan('granted'); setTimeout(open, 700); }, Math.max(0, 900 - (Date.now() - started)));
+      setTimeout(() => {
+        setScan('granted');
+        setTimeout(() => {
+          setDoors('closing');
+          setTimeout(() => { open(); setDoors('opening'); setTimeout(() => setDoors(null), 900); }, 420);
+        }, 650);
+      }, Math.max(0, 900 - (Date.now() - started)));
     } catch (err) {
       setError(err.response?.data?.message || 'Login failed.');
       setScan('denied');
@@ -350,6 +357,13 @@ function Portal({ onClose }) {
 
   return (
     <main className={`gv-portal gv-portal-page${user ? '' : ' gv-portal-login'}`}>
+        {doors && (
+          <div className={`gv-labdoors is-${doors}`} aria-hidden="true">
+            <i className="gv-labdoor l"><span>BSBE Lab</span><small>Authorised entry only</small></i>
+            <i className="gv-labdoor r"><span>Genvision 2027</span><small>Participants</small></i>
+            <i className="gv-labdoor-light" />
+          </div>
+        )}
         <header>
           <div>
             <small>Genvision 2027 · IIT Bombay</small>
