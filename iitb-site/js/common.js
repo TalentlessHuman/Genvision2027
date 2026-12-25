@@ -756,13 +756,12 @@
             </footer>`;
     }
 
-    // Announcement, full view: a long thermal printout feeds down from a steel tear bar. "Tear off" (or Esc, or a
-    // click outside) tears it along the bar and it drops away.
+    // Announcement, full view: a long thermal printout feeds down from a steel tear bar. "Tear off", the close
+    // button or Esc tears it along the bar and it drops away (clicking elsewhere leaves it open).
     function openAnnouncement(item) {
         const date = item.publishDate || item.createdAt;
         const link = item.linkUrl ? href(item.linkUrl) : '';
         const when = date ? new Date(date) : null;
-        const ref = String(item._id || item.id || '').slice(-6).toUpperCase() || 'GV-27';
         const body = String(item.description || item.desc || 'More information will be announced soon.').trim();
         const row = (k, v) => v ? `<p class="rc-row"><span>${esc(k)}</span><i></i><span>${esc(v)}</span></p>` : '';
         const layer = document.createElement('div');
@@ -774,14 +773,13 @@
                     <button class="rc-x" type="button" aria-label="Close announcement">${icon('X', 16)}</button>
                     <header><b>Genvision 2027</b><small>BSBE · IIT Bombay</small><p class="rc-stars">*** Announcement ***</p></header>
                     <div class="rc-rule"></div>
-                    ${row('Category', item.category || 'General')}${row('Date', when ? when.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '')}${row('Time', when ? when.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '')}${row('Ref no.', ref)}
+                    ${row('Category', item.category || 'General')}${row('Date', when ? when.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '')}${row('Time', when ? when.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '')}
                     <div class="rc-rule"></div>
                     <h2>${esc(item.title || 'Announcement')}</h2>
                     <p class="rc-body">${esc(body)}</p>
                     ${link ? `<a class="rc-link" href="${esc(link)}"${isExternal(link) ? ' target="_blank" rel="noreferrer"' : ''}>${esc(item.linkLabel || 'Open link')} ${icon('ArrowUpRight', 15)}</a>` : ''}
                     <div class="rc-rule"></div>
-                    <div class="rc-barcode" aria-hidden="true"></div>
-                    <p class="rc-foot">9–10 January 2027 · IIT Bombay<br>Keep this slip for reference</p>
+                    <p class="rc-foot">9–10 January 2027 · IIT Bombay</p>
                     <button class="rc-tear" type="button">Tear off</button>
                 </article></div>
             </div>`;
@@ -792,7 +790,6 @@
             layer.classList.add('is-torn'); setTimeout(() => layer.remove(), 700);
         };
         const onKey = event => { if (event.key === 'Escape') close(); };
-        layer.addEventListener('mousedown', event => { if (event.target === layer) close(); });
         layer.querySelectorAll('.rc-x, .rc-tear').forEach(b => b.addEventListener('click', close));
         document.addEventListener('keydown', onKey);
         document.body.appendChild(layer);
