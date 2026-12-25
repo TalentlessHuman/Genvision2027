@@ -49,7 +49,7 @@
         veil.className = `gv-navfx-in is-${kind}`;
         document.documentElement.appendChild(veil);
         navArrive = { kind, veil, t0: 0 };
-        const fade = () => { if (!veil.isConnected) return; veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ['events', 'schedule', 'team', 'speakers', 'gallery', 'testimonials'].includes(kind) ? 260 : 650, easing: 'cubic-bezier(.3,.6,.3,1)', fill: 'forwards' }).onfinish = () => veil.remove(); };
+        const fade = () => { if (!veil.isConnected) return; veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ['events', 'schedule', 'team', 'speakers', 'gallery', 'testimonials', 'nearby'].includes(kind) ? 260 : 650, easing: 'cubic-bezier(.3,.6,.3,1)', fill: 'forwards' }).onfinish = () => veil.remove(); };
         if (!NAV_ARRIVE[kind]) {
             const lift = () => setTimeout(fade, 120);
             if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', lift, { once: true }); else lift();
@@ -286,8 +286,51 @@
             cs.forEach((c, i) => c.animate([{ opacity: 0, transform: 'translateY(-40%) scale(1.7)', filter: 'blur(6px)' }, { opacity: 1, transform: 'translateY(4%) scale(.96)', filter: 'blur(0)', offset: .7 }, { opacity: 1, transform: 'none', filter: 'blur(0)' }],
                 { duration: 380 * T, delay: (720 + i * (700 / Math.max(1, cs.length - 1))) * T, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'both' }));
             return 2000 * T;
+        },
+        // Stay & Food: two wooden doors close over the page, a brass key slides into the lock and turns, the doors
+        // swing open onto the warm hall and "Stay & food nearby" appears where it sits on the page
+        nearby(stage, lite) {
+            let title = 'Stay & food nearby';
+            try { const c = JSON.parse(localStorage.getItem('gv_static_content') || 'null'); title = (c?.nearby?.title || title).trim(); } catch { /* default */ }
+            const box = navStayBox(), T = lite ? .85 : 1;
+            const key = `<svg class="gv-fx-key" viewBox="0 0 160 40" aria-hidden="true"><defs><linearGradient id="gvBrass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a6"/><stop offset=".45" stop-color="#d9a441"/><stop offset="1" stop-color="#8a5a14"/></linearGradient></defs>
+                <g transform="translate(160 0) scale(-1 1)"><circle cx="22" cy="20" r="17" fill="none" stroke="url(#gvBrass)" stroke-width="7"/><circle cx="22" cy="20" r="6" fill="url(#gvBrass)" opacity=".5"/>
+                <rect x="38" y="16" width="104" height="8" rx="3" fill="url(#gvBrass)"/><path d="M118 24 h8 v10 h-8 z M132 24 h8 v7 h-8 z" fill="url(#gvBrass)"/></g></svg>`; // tip on the left, ring on the right
+            stage.innerHTML = `<i class="gv-navfx-flash is-nearby"></i>
+                <div class="gv-fx-sfhead" style="top:${box.top}px;left:${box.left}px;width:${box.width}px"><h1>${esc(title)}</h1></div>
+                <div class="gv-fx-doors"><div class="gv-fx-door l"><i class="knob"></i></div><div class="gv-fx-door r"><i class="knob"></i></div>
+                    <div class="gv-fx-lock"><i class="hole"></i></div>${key}</div>`;
+            const doors = stage.querySelectorAll('.gv-fx-door'), lock = stage.querySelector('.gv-fx-lock'), k = stage.querySelector('.gv-fx-key');
+            // doors slide shut over the page
+            doors[0].animate([{ transform: 'translateX(-101%)' }, { transform: 'none' }], { duration: 340 * T, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'backwards' });
+            doors[1].animate([{ transform: 'translateX(101%)' }, { transform: 'none' }], { duration: 340 * T, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'backwards' });
+            stage.querySelector('.gv-fx-doors').animate([{ transform: 'none' }, { transform: 'translateX(3px)' }, { transform: 'translateX(-2px)' }, { transform: 'none' }], { duration: 160, delay: 330 * T });
+            lock.animate([{ opacity: 0, transform: 'translate(-50%, -50%) scale(.6)' }, { opacity: 1, transform: 'translate(-50%, -50%) scale(1)' }], { duration: 200 * T, delay: 340 * T, fill: 'backwards' });
+            // the key comes in, slides into the keyhole and turns
+            k.animate([
+                { opacity: 0, transform: 'translate(40vw, -50%) rotate(0deg) scale(1.6)' },
+                { opacity: 1, transform: 'translate(30px, -50%) rotate(0deg) scale(1)', offset: .45, easing: 'ease-out' },
+                { opacity: 1, transform: 'translate(-12px, -50%) rotate(0deg) scale(1)', offset: .6 },
+                { opacity: 1, transform: 'translate(-12px, -50%) rotateX(80deg) scale(1)' }
+            ], { duration: 720 * T, delay: 460 * T, fill: 'both' });
+            // a little click as it turns
+            stage.querySelector('.gv-fx-doors').animate([{ transform: 'none' }, { transform: 'translateY(1px)' }, { transform: 'none' }], { duration: 120, delay: 1170 * T });
+            k.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120 * T, delay: 1280 * T, fill: 'forwards', composite: 'replace' });
+            lock.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120 * T, delay: 1280 * T, fill: 'forwards' });
+            // doors swing open on their hinges
+            doors[0].animate([{ transform: 'perspective(1400px) rotateY(0deg)' }, { transform: 'perspective(1400px) rotateY(105deg)' }], { duration: 620 * T, delay: 1300 * T, easing: 'cubic-bezier(.4,0,.3,1)', fill: 'forwards', composite: 'replace' });
+            doors[1].animate([{ transform: 'perspective(1400px) rotateY(0deg)' }, { transform: 'perspective(1400px) rotateY(-105deg)' }], { duration: 620 * T, delay: 1300 * T, easing: 'cubic-bezier(.4,0,.3,1)', fill: 'forwards', composite: 'replace' });
+            doors.forEach(d => d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260 * T, delay: 1700 * T, fill: 'forwards' }));
+            stage.querySelector('.gv-navfx-flash').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 10, delay: 330 * T, fill: 'both' });
+            stage.querySelector('.gv-fx-sfhead h1').animate([{ opacity: 0, transform: 'translateY(16px)', filter: 'blur(4px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 500 * T, delay: 1480 * T, easing: 'ease-out', fill: 'both' });
+            return 2050 * T;
         }
     };
+    function navStayBox() { // where the Stay & Food title sits (remembered from the last visit at this width, else estimated)
+        try { const m = JSON.parse(localStorage.getItem('gvStayBox') || 'null'); if (m && Math.abs(m.w - window.innerWidth) < 40) return m; } catch { /* estimate */ }
+        const w = window.innerWidth, phone = w <= 560, pad = phone ? 12 : Math.max(14, Math.min(64, w * .05)), width = Math.min(1100, w - 2 * pad);
+        return { top: phone ? 98 : 122, left: Math.round((w - width) / 2), width: Math.round(width) };
+    }
     function navVoicesBox() { // where the Voices page's title sits (remembered from the last visit at this width, else estimated)
         try { const m = JSON.parse(localStorage.getItem('gvVoicesBox') || 'null'); if (m && Math.abs(m.w - window.innerWidth) < 40) return m; } catch { /* estimate */ }
         const w = window.innerWidth, h = window.innerHeight, phone = w <= 560;
@@ -656,6 +699,8 @@
             result.after?.(root.querySelector('main'), data);
             matchLogoBackgrounds(root.querySelector('main'));
             navArrived(root);
+            const stayH1 = page === 'nearby' && root.querySelector('.gv-sf-head h1');
+            if (stayH1) try { const r = stayH1.getBoundingClientRect(); localStorage.setItem('gvStayBox', JSON.stringify({ w: window.innerWidth, top: Math.round(r.top + window.scrollY), left: Math.round(r.left), width: Math.round(r.width) })); } catch { /* ignore */ }
             const voiceH1 = page === 'testimonials' && root.querySelector('.gv-onair h1');
             if (voiceH1) try { const r = voiceH1.getBoundingClientRect(), cs = getComputedStyle(voiceH1), pl = parseFloat(cs.paddingLeft) || 0, pr = parseFloat(cs.paddingRight) || 0; // the text box, without padding
                 localStorage.setItem('gvVoicesBox', JSON.stringify({ w: window.innerWidth, top: Math.round(r.top + window.scrollY + (parseFloat(cs.paddingTop) || 0)), left: Math.round(r.left + pl), width: Math.round(r.width - pl - pr) })); } catch { /* ignore */ }
