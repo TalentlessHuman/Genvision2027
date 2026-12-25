@@ -1877,13 +1877,15 @@ button.gv-lightbox-frame { border: 0; font: inherit; color: inherit; cursor: zoo
 #root .schedule-page .gv-schedule-details { border-radius: 3px !important; }
 @media (max-width: 760px) { #root .schedule-page .gv-schedule-board { grid-template-columns: minmax(0, 1fr) !important; } #root .schedule-page .gv-schedule-day { padding: 16px 14px 8px !important; } }
 
+/* Overpass draws the middle dot off-centre: take only that character from a system font */
+@font-face { font-family: 'MapDot'; src: local('Arial'), local('Helvetica'), local('Roboto'), local('DejaVu Sans'), local('Segoe UI'); unicode-range: U+00B7; }
 /* ===== Schedule: printed metro map (flat ink on a cream sheet, departure board for now/next) ===== */
 #root > main:has(.mt-page) { max-width: none; padding: 0; }
 #root .mt-page { position: relative; margin-top: -100px; padding: 140px clamp(12px, 4vw, 56px) 100px; min-height: 100vh; color: #f1efe8;
-  background: radial-gradient(ellipse 80% 60% at 50% 0%, #182235, #0b0f18 70%); font-family: 'Overpass', 'DM Sans', sans-serif; }
+  background: radial-gradient(ellipse 80% 60% at 50% 0%, #182235, #0b0f18 70%); font-family: 'MapDot', 'Overpass', 'DM Sans', sans-serif; }
 #root .mt-head, #root .mt-board, #root .mt-sheet { max-width: 1120px; margin-left: auto; margin-right: auto; }
-#root .mt-head h1 { margin: 0; font: 900 clamp(44px, 7vw, 84px)/1 'Overpass', sans-serif; letter-spacing: -.03em; color: #fff; text-align: left; }
-#root .mt-head p { margin: 10px 0 0; font: 600 1rem 'Overpass', sans-serif; color: #9aa7b8; text-align: left; }
+#root .mt-head h1 { margin: 0; font: 900 clamp(44px, 7vw, 84px)/1 'MapDot', 'Overpass', sans-serif; letter-spacing: -.03em; color: #fff; text-align: left; }
+#root .mt-head p { margin: 10px 0 0; font: 600 1rem 'MapDot', 'Overpass', sans-serif; color: #9aa7b8; text-align: left; }
 /* departure board */
 #root .mt-board { margin-top: 26px; padding: 12px 18px; background: #0a0a0a; border-radius: 2px; box-shadow: inset 0 0 0 4px #1d1d1d, inset 0 0 30px rgba(0, 0, 0, .9), 0 16px 34px rgba(0, 0, 0, .45);
   font-family: 'Share Tech Mono', ui-monospace, monospace; color: #ffb21e; text-shadow: 0 0 3px rgba(255, 170, 30, .55); background-image: radial-gradient(rgba(255, 255, 255, .035) 1px, transparent 1.2px); background-size: 4px 4px; }
@@ -1903,15 +1905,15 @@ button.gv-lightbox-frame { border: 0; font: inherit; color: inherit; cursor: zoo
   box-shadow: 0 30px 60px rgba(0, 0, 0, .5); }
 #root .mt-sheet-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 14px; margin-bottom: 18px; }
 #root .mt-days { display: none; gap: 8px; }
-#root .mt-days button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px 7px 7px; border: 0; border-radius: 2px; background: #e6e0d2; color: #333; cursor: pointer; font: 700 .95rem 'Overpass', sans-serif; }
-#root .mt-days button i { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 2px; background: var(--lc); color: #fff; font: 900 .9rem 'Overpass', sans-serif; font-style: normal; }
+#root .mt-days button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px 7px 7px; border: 0; border-radius: 2px; background: #e6e0d2; color: #333; cursor: pointer; font: 700 .95rem 'MapDot', 'Overpass', sans-serif; }
+#root .mt-days button i { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 2px; background: var(--lc); color: #fff; font: 900 .9rem 'MapDot', 'Overpass', sans-serif; font-style: normal; }
 #root .mt-days button.is-on { background: #161616; color: #fff; }
 #root .mt-key { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 8px 12px; background: #e8e2d4; border-radius: 2px; }
-#root .mt-key > b { font: 900 .78rem 'Overpass', sans-serif; letter-spacing: .14em; text-transform: uppercase; margin-right: 6px; }
-#root .mt-key button { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border: 0; border-radius: 2px; background: none; color: #2a2a2a; cursor: pointer; font: 600 .86rem 'Overpass', sans-serif; }
+#root .mt-key > b { font: 900 .78rem 'MapDot', 'Overpass', sans-serif; letter-spacing: .14em; text-transform: uppercase; margin-right: 6px; }
+#root .mt-key button { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border: 0; border-radius: 2px; background: none; color: #2a2a2a; cursor: pointer; font: 600 .86rem 'MapDot', 'Overpass', sans-serif; }
 #root .mt-key button:hover { background: rgba(22, 22, 22, .08); }
 #root .mt-key button.is-on { background: #161616; color: #f4f0e6; }
-#root .mt-key-major { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; font: 600 .86rem 'Overpass', sans-serif; color: #2a2a2a; }
+#root .mt-key-major { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; font: 600 .86rem 'MapDot', 'Overpass', sans-serif; color: #2a2a2a; }
 #root .mt-key-major i { width: 13px; height: 13px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px #161616; }
 #root .mt-sym { display: inline-flex; width: 17px; height: 17px; flex: none; }
 #root .mt-sym svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -1921,14 +1923,14 @@ button.gv-lightbox-frame { border: 0; font: inherit; color: inherit; cursor: zoo
 #root .mt-line.l1 { --lc: #7a3e9d; } #root .mt-line.l2 { --lc: #c8611a; }
 #root .l0 { --lc: #00879a; } #root .l1 { --lc: #7a3e9d; } #root .l2 { --lc: #c8611a; }
 #root .mt-line-head { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; padding-bottom: 12px; box-shadow: 0 2px 0 #161616; }
-#root .mt-badge { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 2px; background: var(--lc); color: #fff; font: 900 1.35rem 'Overpass', sans-serif; }
-#root .mt-line-head h2 { margin: 0; font: 900 1.3rem/1.1 'Overpass', sans-serif; color: #161616; text-align: left; letter-spacing: -.01em; }
-#root .mt-line-head p { margin: 3px 0 0; font: 600 .88rem 'Overpass', sans-serif; color: #5f5a50; text-align: left; }
+#root .mt-badge { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 2px; background: var(--lc); color: #fff; font: 900 1.35rem 'MapDot', 'Overpass', sans-serif; }
+#root .mt-line-head h2 { margin: 0; font: 900 1.3rem/1.1 'MapDot', 'Overpass', sans-serif; color: #161616; text-align: left; letter-spacing: -.01em; }
+#root .mt-line-head p { margin: 3px 0 0; font: 600 .88rem 'MapDot', 'Overpass', sans-serif; color: #5f5a50; text-align: left; }
 #root .mt-stations, #root .mt-group > ol { list-style: none; margin: 0; padding: 0; }
 #root .mt-stn { position: relative; display: grid; grid-template-columns: var(--tx) var(--tw) minmax(0, 1fr); transition: opacity .25s; }
 #root .mt-time { padding: 4px 0 16px; text-align: right; font-variant-numeric: tabular-nums; }
-#root .mt-time b { display: block; font: 800 .92rem/1.2 'Overpass', sans-serif; color: #161616; white-space: nowrap; }
-#root .mt-time span { display: block; font: 600 .76rem 'Overpass', sans-serif; color: #7a7468; white-space: nowrap; }
+#root .mt-time b { display: block; font: 800 .92rem/1.2 'MapDot', 'Overpass', sans-serif; color: #161616; white-space: nowrap; }
+#root .mt-time span { display: block; font: 600 .76rem 'MapDot', 'Overpass', sans-serif; color: #7a7468; white-space: nowrap; }
 #root .mt-track { position: relative; }
 #root .mt-track::before { content: ''; position: absolute; left: var(--lx); top: 0; bottom: 0; width: 10px; background: var(--lc); }
 #root .mt-stations > .mt-stn:first-child .mt-track::before, #root .mt-stations > .mt-group:first-child .mt-stn:first-child .mt-track::before { top: 10px; }
@@ -1938,13 +1940,13 @@ button.gv-lightbox-frame { border: 0; font: inherit; color: inherit; cursor: zoo
 #root .mt-stn.is-major .mt-mark { left: calc(var(--lx) + 5px); top: 4px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px #161616; z-index: 2; }
 #root .mt-stations > .mt-stn:last-child .mt-mark { left: calc(var(--lx) - 6px); width: 22px; height: 6px; top: 12px; margin: 0; border-radius: 0; background: var(--lc); box-shadow: none; }
 #root .mt-info { padding: 2px 0 18px; min-width: 0; }
-#root .mt-info h3 { margin: 0; display: flex; align-items: flex-start; gap: 7px; font: 800 1rem/1.25 'Overpass', sans-serif; color: #161616; text-align: left; }
+#root .mt-info h3 { margin: 0; display: flex; align-items: flex-start; gap: 7px; font: 800 1rem/1.25 'MapDot', 'Overpass', sans-serif; color: #161616; text-align: left; }
 #root .mt-info h3 .mt-sym { margin-top: 1px; color: #3a3a3a; }
 #root .mt-stn.is-major .mt-info h3 { font-weight: 900; font-size: 1.06rem; }
-#root .mt-meta { margin: 2px 0 0 24px; font: 600 .84rem/1.35 'Overpass', sans-serif; color: #5f5a50; text-align: left; }
+#root .mt-meta { margin: 2px 0 0 24px; font: 600 .84rem/1.35 'MapDot', 'Overpass', sans-serif; color: #5f5a50; text-align: left; }
 #root .mt-meta em { font-style: italic; color: var(--lc); }
-#root .mt-desc { margin: 3px 0 0 24px; font: 400 .86rem/1.4 'Overpass', sans-serif; color: #3f3b35; text-align: left; }
-#root .mt-cal { margin: 5px 0 0 24px; padding: 0; border: 0; background: none; cursor: pointer; font: 700 .78rem 'Overpass', sans-serif; color: var(--lc); opacity: 0; transition: opacity .2s; }
+#root .mt-desc { margin: 3px 0 0 24px; font: 400 .86rem/1.4 'MapDot', 'Overpass', sans-serif; color: #3f3b35; text-align: left; }
+#root .mt-cal { margin: 5px 0 0 24px; padding: 0; border: 0; background: none; cursor: pointer; font: 700 .78rem 'MapDot', 'Overpass', sans-serif; color: var(--lc); opacity: 0; transition: opacity .2s; }
 #root .mt-cal:hover { text-decoration: underline; }
 #root .mt-stn:hover .mt-cal, #root .mt-cal:focus-visible { opacity: 1; }
 @media (hover: none) { #root .mt-cal { opacity: 1; } }
@@ -1960,10 +1962,10 @@ button.gv-lightbox-frame { border: 0; font: inherit; color: inherit; cursor: zoo
 #root .mt-stn.is-branch.is-now .mt-mark { left: calc(var(--lx) + 41px); }
 @keyframes gvHere { 50% { box-shadow: 0 0 0 4px #d7262b, 0 0 0 13px rgba(215, 38, 43, .12); } }
 #root .mt-stn.is-now .mt-time b { color: #d7262b; }
-#root .mt-stn.is-now .mt-info h3::before { content: 'You are here'; order: 3; margin-left: 8px; padding: 2px 6px; border-radius: 2px; background: #d7262b; color: #fff; font: 800 .66rem/1.4 'Overpass', sans-serif; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+#root .mt-stn.is-now .mt-info h3::before { content: 'You are here'; order: 3; margin-left: 8px; padding: 2px 6px; border-radius: 2px; background: #d7262b; color: #fff; font: 800 .66rem/1.4 'MapDot', 'Overpass', sans-serif; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
 #root .mt-stn.is-done { opacity: .42; }
 #root .mt-stn.is-dim { opacity: .14; }
-#root .mt-empty { font: 600 1rem 'Overpass', sans-serif; color: #5f5a50; }
+#root .mt-empty { font: 600 1rem 'MapDot', 'Overpass', sans-serif; color: #5f5a50; }
 @media (max-width: 860px) {
   #root .mt-map { grid-template-columns: minmax(0, 1fr); }
   #root .mt-line:not(.is-active) { display: none; }
