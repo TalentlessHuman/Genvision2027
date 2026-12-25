@@ -2413,3 +2413,17 @@ html.gv-warping main { will-change: transform; }
 .gv-fx-spkword.is-letters > span { display: inline-flex; background: none; -webkit-text-stroke: 0; }
 .gv-fx-spkword.is-letters span span { display: inline-block; font: inherit; line-height: .8;
     background: linear-gradient(180deg, rgba(255,255,255,.22), rgba(92,225,230,.06) 70%, transparent); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-stroke: 1px rgba(92,225,230,.35); }
+
+/* Gallery: darkroom, safelight, the title develops */
+.gv-navfx-flash.is-black { background: #050101; }
+.gv-navfx-flash.is-gallery, .gv-navfx-in.is-gallery { background: radial-gradient(ellipse 70% 45% at 82% 6%, rgba(220,30,20,.32), transparent 70%), radial-gradient(ellipse 90% 60% at 50% 110%, rgba(90,8,6,.5), transparent 70%), linear-gradient(180deg, #170706, #0b0303 60%, #090202); }
+.gv-fx-lamp { position: absolute; width: 86px; height: 58px; border-radius: 6px 6px 3px 3px; background: linear-gradient(180deg, #2a1a17, #140b09); box-shadow: 0 10px 30px rgba(0,0,0,.6); opacity: 0; }
+.gv-fx-lamp::before { content: ''; position: absolute; left: 50%; top: -80px; width: 2px; height: 80px; background: #2b1d1a; }
+.gv-fx-lamp i { position: absolute; left: 10px; right: 10px; bottom: 8px; height: 30px; border-radius: 2px; background: radial-gradient(ellipse at 50% 40%, #ff6a4d, #d4160c 55%, #7c0905); box-shadow: 0 0 22px 6px rgba(255,40,20,.55), 0 0 90px 30px rgba(220,20,10,.25); opacity: 0; }
+.gv-fx-galhead { position: absolute; overflow: hidden; padding-bottom: 6px; text-align: left; }
+.gv-fx-galhead h1 { margin: 0; font: italic 400 clamp(54px, 9vw, 112px)/1 'IM Fell English', Georgia, serif; color: #ffd9cc; text-align: left; text-shadow: 0 0 28px rgba(255,60,40,.45); letter-spacing: -.01em; }
+.gv-fx-galhead p { margin: 10px 0 0; font: 700 clamp(20px, 2.4vw, 28px) 'Caveat', cursive; color: #e99a8a; text-align: left !important; }
+.gv-fx-wash { position: absolute; top: -10%; bottom: -10%; left: 0; width: 40%; pointer-events: none; background: linear-gradient(90deg, transparent, rgba(255,140,120,.18) 40%, rgba(255,200,190,.28) 50%, rgba(255,140,120,.18) 60%, transparent); filter: blur(6px); }
+@media (max-width: 860px) { .gv-fx-lamp { width: 64px; height: 44px; } }
+.gv-fx-wash { width: 30%; mix-blend-mode: screen; background: radial-gradient(ellipse 50% 60% at 50% 50%, rgba(255,170,150,.22), transparent 70%); filter: blur(10px);
+    -webkit-mask-image: linear-gradient(180deg, transparent, #000 25%, #000 75%, transparent); mask-image: linear-gradient(180deg, transparent, #000 25%, #000 75%, transparent); }
