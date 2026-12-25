@@ -1511,3 +1511,64 @@ button.gv-lightbox-frame { border: 0; font: inherit; color: inherit; cursor: zoo
 .gv-sky-key .k1 i { width: 14px; height: 14px; background: radial-gradient(circle, #fff 0 25%, #9ff3ff 45%, transparent 72%); box-shadow: 0 0 0 2px rgba(5, 6, 20, 1), 0 0 0 3.2px rgba(159, 243, 255, .8), 0 0 10px rgba(159, 243, 255, .6); }
 .gv-sky-key .k2 i { width: 8px; height: 8px; background: radial-gradient(circle, #fff 0 30%, rgba(200, 210, 255, .8) 55%, transparent 75%); }
 @media (prefers-reduced-motion: reduce) { .gv-star-halo { animation: none; } }
+
+/* ===== Contact: chat with the Genvision team ===== */
+#root .gv-chat-page { padding: 16px 16px 40px; display: flex; justify-content: center; }
+#root .gv-chat { width: min(760px, 100%); height: min(820px, calc(100vh - 124px)); min-height: 500px; display: flex; flex-direction: column;
+  background: linear-gradient(180deg, rgba(10, 28, 24, .92), rgba(6, 18, 16, .96)); border-radius: 6px; overflow: hidden;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .45), 0 0 60px rgba(120, 220, 170, .08); }
+#root .gv-chat-head { display: flex; align-items: center; gap: 14px; padding: 16px 20px; background: rgba(255, 255, 255, .05); box-shadow: 0 1px 0 rgba(255,255,255,.06); }
+#root .gv-chat-avatar { width: 48px; height: 48px; border-radius: 50%; background: #f6f1e3; display: grid; place-items: center; flex: none; box-shadow: 0 0 0 3px rgba(120, 220, 170, .25); }
+#root .gv-chat-avatar img { width: 36px; height: 36px; object-fit: contain; }
+#root .gv-chat-head div { flex: 1; min-width: 0; }
+#root .gv-chat-head h1 { margin: 0; font-size: 1.2rem; line-height: 1.2; color: #f6f1e3; text-align: left; letter-spacing: .01em; }
+#root .gv-chat-head p { margin: 3px 0 0; font-size: .82rem; color: rgba(246, 241, 227, .65); text-align: left; display: flex; align-items: center; gap: 7px; }
+#root .gv-chat-head p i { width: 8px; height: 8px; border-radius: 50%; background: #5fe39a; box-shadow: 0 0 8px #5fe39a; flex: none; }
+#root .gv-chat-call { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 3px; color: #f6f1e3; background: rgba(255,255,255,.08); }
+#root .gv-chat-call:hover { background: rgba(120, 220, 170, .25); }
+#root .gv-chat-log { flex: 1; overflow-y: auto; padding: 22px 18px 8px; display: flex; flex-direction: column; gap: 8px; scrollbar-width: thin;
+  background-image: radial-gradient(rgba(255,255,255,.035) 1px, transparent 1px); background-size: 18px 18px; }
+#root .gv-bubble { max-width: 78%; padding: 10px 14px; font-size: .98rem; line-height: 1.5; border-radius: 14px; animation: gvBubble .32s cubic-bezier(.2,.9,.3,1.3) both; overflow-wrap: anywhere; }
+#root .gv-bubble.is-team { align-self: flex-start; background: #f6f1e3; color: #1d2b26; border-bottom-left-radius: 3px; }
+#root .gv-bubble.is-me { align-self: flex-end; background: #2f9e6e; color: #fff; border-bottom-right-radius: 3px; }
+#root .gv-bubble b { font-weight: 700; }
+@keyframes gvBubble { from { opacity: 0; transform: translateY(10px) scale(.92); } to { opacity: 1; transform: none; } }
+#root .gv-typing { display: inline-flex; gap: 4px; padding: 4px 0; }
+#root .gv-typing i { width: 7px; height: 7px; border-radius: 50%; background: #6f7d77; animation: gvDot 1s infinite ease-in-out; }
+#root .gv-typing i:nth-child(2) { animation-delay: .15s; } #root .gv-typing i:nth-child(3) { animation-delay: .3s; }
+@keyframes gvDot { 0%, 60%, 100% { transform: translateY(0); opacity: .45; } 30% { transform: translateY(-5px); opacity: 1; } }
+#root .gv-chat-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+#root .gv-chat-act { display: inline-flex; align-items: center; gap: 7px; padding: 8px 12px; border-radius: 3px; background: #1d4d3c; color: #f6f1e3 !important; text-decoration: none; font-size: .9rem; font-weight: 600; transition: background .2s, transform .2s; }
+#root .gv-chat-act:hover { background: #2f9e6e; transform: translateY(-1px); }
+#root .gv-chat-map { width: min(420px, 62vw); aspect-ratio: 16/10; border-radius: 4px; overflow: hidden; margin-bottom: 8px; }
+#root .gv-chat-map iframe { width: 100%; height: 100%; border: 0; display: block; }
+#root .gv-chat-people { display: grid; gap: 10px; }
+#root .gv-chat-person { display: flex; align-items: center; gap: 10px; }
+#root .gv-chat-person img, #root .gv-chat-person > i { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; flex: none; background: #1d4d3c; color: #f6f1e3; display: grid; place-items: center; font-style: normal; font-weight: 700; font-size: .85rem; }
+#root .gv-chat-person div { display: flex; flex-direction: column; min-width: 0; }
+#root .gv-chat-person b { font-size: .95rem; }
+#root .gv-chat-person a, #root .gv-chat-person span { font-size: .85rem; color: #1d6b4c; overflow-wrap: anywhere; }
+#root .gv-chat-quick { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 8px 18px 12px; min-height: 8px; }
+#root .gv-chat-quick p { width: 100%; margin: 0 0 2px; font-size: .78rem; color: rgba(246,241,227,.5); text-align: right; }
+#root .gv-chat-quick button { padding: 9px 14px; border: 0; border-radius: 3px; background: rgba(120, 220, 170, .14); color: #bff2d6; font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer;
+  box-shadow: 0 0 14px rgba(120, 220, 170, .1); animation: gvBubble .3s both; transition: background .2s, color .2s; }
+#root .gv-chat-quick button:nth-of-type(2) { animation-delay: .05s; } #root .gv-chat-quick button:nth-of-type(3) { animation-delay: .1s; }
+#root .gv-chat-quick button:nth-of-type(4) { animation-delay: .15s; } #root .gv-chat-quick button:nth-of-type(5) { animation-delay: .2s; } #root .gv-chat-quick button:nth-of-type(6) { animation-delay: .25s; }
+#root .gv-chat-quick button:hover { background: #2f9e6e; color: #fff; }
+#root .gv-chat-input { display: flex; gap: 10px; padding: 12px 16px 16px; background: rgba(255,255,255,.04); }
+#root .gv-chat-input input { flex: 1; min-width: 0; padding: 12px 14px; border: 0; border-radius: 3px; background: rgba(255,255,255,.09); color: #f6f1e3; font: inherit; font-size: .95rem; outline: none; }
+#root .gv-chat-input input::placeholder { color: rgba(246,241,227,.45); }
+#root .gv-chat-input input:focus { box-shadow: 0 0 0 2px rgba(120, 220, 170, .45); }
+#root .gv-chat-input button { width: 46px; flex: none; border: 0; border-radius: 3px; background: #2f9e6e; color: #fff; display: grid; place-items: center; cursor: pointer; }
+#root .gv-chat-input button:hover { background: #3cbf86; }
+@media (max-width: 640px) {
+  #root .gv-chat-page { padding: 8px 8px 24px; }
+  #root .gv-chat { height: calc(100svh - 96px); min-height: 460px; }
+  #root .gv-chat-quick { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; scrollbar-width: none; }
+  #root .gv-chat-quick button { flex: none; }
+  #root .gv-chat-quick p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  #root .gv-bubble { max-width: 88%; font-size: .94rem; }
+  #root .gv-chat-map { width: 68vw; }
+  #root .gv-chat-quick { padding: 6px 12px 10px; }
+}
+@media (prefers-reduced-motion: reduce) { #root .gv-bubble, #root .gv-chat-quick button { animation: none; } }
