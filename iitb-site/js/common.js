@@ -49,7 +49,7 @@
         veil.className = `gv-navfx-in is-${kind}`;
         document.documentElement.appendChild(veil);
         navArrive = { kind, veil, t0: 0 };
-        const fade = () => { if (!veil.isConnected) return; veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: kind === 'events' ? 260 : 650, easing: 'cubic-bezier(.3,.6,.3,1)', fill: 'forwards' }).onfinish = () => veil.remove(); };
+        const fade = () => { if (!veil.isConnected) return; veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: kind === 'events' || kind === 'schedule' ? 260 : 650, easing: 'cubic-bezier(.3,.6,.3,1)', fill: 'forwards' }).onfinish = () => veil.remove(); };
         if (!NAV_ARRIVE[kind]) {
             const lift = () => setTimeout(fade, 120);
             if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', lift, { once: true }); else lift();
@@ -92,8 +92,66 @@
             stage.animate([{ transform: 'none' }, { transform: 'translateY(4px)' }, { transform: 'translateY(-2px)' }, { transform: 'none' }], { duration: 260, delay: 1060 });
             sign.querySelector('.gv-bulbs').animate([{ opacity: 0 }, { opacity: .7, offset: .2 }, { opacity: .1, offset: .3 }, { opacity: 1, offset: .5 }, { opacity: .4, offset: .6 }, { opacity: 1 }], { duration: 600, delay: 1200, fill: 'both' });
             return 1950;
+        },
+        // Schedule: a metro train rushes across; the printed map sheet is laid down behind it, landing where it
+        // sits on the Schedule page, with "Mind the timeline" on it
+        schedule(stage, lite) {
+            let sub = 'Tentative schedule · subject to change', days = 2;
+            try { const c = JSON.parse(localStorage.getItem('gv_static_content') || 'null'); sub = (c?.schedule?.sub ?? sub).trim(); days = Math.max(1, Math.min(3, (c?.schedule?.days || []).length || days)); } catch { /* defaults */ }
+            const vw = window.innerWidth, vh = window.innerHeight, phone = vw <= 560;
+            const box = navSheetBox();
+            const carW = phone ? 190 : 300, carH = phone ? 46 : 66, cars = phone ? 2 : 3, L = carW * cars + (cars - 1) * 6;
+            const trackY = Math.min(vh - carH - 30, box.top + (phone ? 270 : 200));
+            const car = (i, last) => {
+                const x = i * (carW + 6), nose = i === 0;
+                const wins = Array.from({ length: phone ? 4 : 6 }, (_, k) => `<rect x="${x + (nose ? carW * .2 : carW * .08) + k * (carW * (nose ? .12 : .145))}" y="${carH * .22}" width="${carW * .09}" height="${carH * .3}" rx="3" fill="url(#gvWin)"/>`).join('');
+                const body = nose
+                    ? `<path d="M${x + carW * .14} 4 H${x + carW - 4} Q${x + carW} 4 ${x + carW} 8 V${carH - 10} H${x + 4} Q${x} ${carH - 10} ${x} ${carH - 16} V${carH * .5} Q${x + 2} ${carH * .14} ${x + carW * .14} 4 Z" fill="url(#gvBody)"/>
+                       <path d="M${x + 6} ${carH * .26} Q${x + 10} ${carH * .12} ${x + carW * .14} ${carH * .12} H${x + carW * .17} V${carH * .5} H${x + 4} Z" fill="#14202c"/>
+                       <circle cx="${x + 9}" cy="${carH * .66}" r="3" fill="#fff8c4"/>`
+                    : `<rect x="${x}" y="4" width="${carW}" height="${carH - 14}" rx="5" fill="url(#gvBody)"/>`;
+                return `${body}${wins}
+                    <rect x="${x + (nose ? 2 : 0)}" y="${carH * .62}" width="${carW - (nose ? 2 : 0)}" height="${carH * .1}" fill="#00879a"/>
+                    <rect x="${x + (nose ? 2 : 0)}" y="${carH * .72}" width="${carW - (nose ? 2 : 0)}" height="${carH * .04}" fill="#7a3e9d"/>
+                    <rect x="${x + carW * .46}" y="${carH * .16}" width="${carW * .1}" height="${carH * .66}" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="1"/>
+                    <circle cx="${x + carW * .18}" cy="${carH - 6}" r="${phone ? 4 : 6}" fill="#22262c"/><circle cx="${x + carW * .82}" cy="${carH - 6}" r="${phone ? 4 : 6}" fill="#22262c"/>`;
+            };
+            const train = `<svg class="gv-fx-train" width="${L}" height="${carH}" viewBox="0 0 ${L} ${carH}" style="top:${trackY}px">
+                <defs><linearGradient id="gvBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#e3e7ec"/><stop offset="1" stop-color="#b7bec7"/></linearGradient>
+                <linearGradient id="gvWin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset="1" stop-color="#f2b955"/></linearGradient></defs>
+                ${Array.from({ length: cars }, (_, i) => car(i, i === cars - 1)).join('')}</svg>`;
+            stage.innerHTML = `<i class="gv-navfx-flash is-schedule"></i>
+                <div class="gv-fx-sheet" style="top:${box.top}px;left:${box.left}px;width:${box.width}px">
+                    <h1>Mind the timeline</h1>${sub ? `<p>${esc(sub)}</p>` : ''}<span class="gv-fx-lines">${Array.from({ length: days }, (_, i) => `<i class="l${i % 3}"></i>`).join('')}</span>
+                </div>
+                <i class="gv-fx-rail" style="top:${trackY + carH}px"></i>${train}`;
+            const sheet = stage.querySelector('.gv-fx-sheet'), svg = stage.querySelector('.gv-fx-train');
+            stage.querySelector('.gv-navfx-flash').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'ease-in', fill: 'forwards' });
+            stage.querySelector('.gv-fx-rail').animate([{ opacity: 0, transform: 'scaleX(0)' }, { opacity: 1, transform: 'scaleX(1)' }], { duration: 320, delay: 120, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'both' });
+            const x0 = vw + 30, x1 = -L - 30, D = lite ? 1050 : 1250;
+            // the rails fade once the train has gone, leaving just the map
+            stage.querySelector('.gv-fx-rail').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, delay: 300 + D - 120, fill: 'forwards', composite: 'replace' });
+            // rushes in, eases a little through the middle, then speeds away
+            const run = svg.animate([{ transform: `translateX(${x0}px)` }, { transform: `translateX(${(x0 + x1) / 2 + L * .15}px)`, offset: .5 }, { transform: `translateX(${x1}px)` }],
+                { duration: D, delay: 300, easing: 'cubic-bezier(.45,.05,.55,.95)', fill: 'both' });
+            // the sheet is laid down behind the train's last car
+            sheet.style.clipPath = `inset(0 0 0 ${box.width}px)`;
+            const follow = () => {
+                const m = new DOMMatrixReadOnly(getComputedStyle(svg).transform);
+                const tail = m.m41 + L;
+                sheet.style.clipPath = `inset(0 0 0 ${Math.max(0, Math.min(box.width, tail - box.left))}px)`;
+                if (run.playState !== 'finished' && stage.isConnected) requestAnimationFrame(follow);
+                else sheet.style.clipPath = 'none';
+            };
+            requestAnimationFrame(follow);
+            return 300 + D + 260;
         }
     };
+    function navSheetBox() { // where the Schedule page's printed sheet sits (remembered from the last visit at this width, else estimated)
+        try { const m = JSON.parse(localStorage.getItem('gvSheetBox') || 'null'); if (m && Math.abs(m.w - window.innerWidth) < 40) return m; } catch { /* estimate */ }
+        const w = window.innerWidth, pad = w <= 560 ? 8 : Math.min(56, Math.max(12, w * .04)), width = Math.min(1120, w - 2 * pad);
+        return { top: w <= 560 ? 116 : 120, left: Math.round((w - width) / 2), width: Math.round(width) };
+    }
     function navMarqueeTop() {
         try { const m = JSON.parse(localStorage.getItem('gvMarqueeTop') || 'null'); if (m && Math.abs(m.w - window.innerWidth) < 40) return m.top; } catch { /* estimate */ }
         const w = window.innerWidth;
@@ -433,6 +491,8 @@
             result.after?.(root.querySelector('main'), data);
             matchLogoBackgrounds(root.querySelector('main'));
             navArrived(root);
+            const sheetEl = page === 'schedule' && root.querySelector('.mt-sheet');
+            if (sheetEl) try { const r = sheetEl.getBoundingClientRect(); localStorage.setItem('gvSheetBox', JSON.stringify({ w: window.innerWidth, top: Math.round(r.top + window.scrollY), left: Math.round(r.left), width: Math.round(r.width) })); } catch { /* ignore */ }
             const mq = page === 'events' && root.querySelector('.gv-marquee-sign');
             if (mq) try { localStorage.setItem('gvMarqueeTop', JSON.stringify({ w: window.innerWidth, top: Math.round(mq.getBoundingClientRect().top + window.scrollY) })); } catch { /* ignore */ }
             if (fresh && location.hash) root.querySelector(location.hash)?.scrollIntoView();
