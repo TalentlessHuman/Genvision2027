@@ -2371,3 +2371,15 @@ html.gv-warping main { will-change: transform; }
 
 .gv-fx-mq .gv-marquee-sign h1 { margin: 6px 0 8px; font: 400 clamp(64px, 10vw, 150px)/.9 'Anton', 'Oswald', sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #fffaf0;
     text-shadow: 0 0 10px rgba(255, 214, 140, .9), 0 0 34px rgba(255, 170, 60, .6), 0 0 80px rgba(255, 150, 40, .35); }
+
+/* Schedule: metro train lays down the printed map */
+.gv-navfx-flash.is-schedule, .gv-navfx-in.is-schedule { background: radial-gradient(ellipse 80% 60% at 50% 0%, #182235, #0b0f18 70%); }
+.gv-fx-sheet { position: absolute; bottom: -40px; box-sizing: border-box; padding: clamp(18px, 3vw, 34px) clamp(14px, 3vw, 38px); background: #f4f0e6; color: #161616; border-radius: 2px;
+    box-shadow: 0 30px 60px rgba(0,0,0,.5); text-align: left; }
+.gv-fx-sheet h1 { margin: 0; font: 900 clamp(38px, 5.4vw, 64px)/.95 'MapDot', 'Overpass', sans-serif; letter-spacing: -.035em; color: #161616; }
+.gv-fx-sheet p { margin: 8px 0 0; font: 700 .92rem 'MapDot', 'Overpass', sans-serif; letter-spacing: .02em; color: #5f5a50; }
+.gv-fx-lines { display: flex; gap: 4px; margin-top: 14px; }
+.gv-fx-lines i { width: 46px; height: 8px; background: #00879a; }
+.gv-fx-lines i.l1 { background: #7a3e9d; } .gv-fx-lines i.l2 { background: #e0a100; }
+.gv-fx-rail { position: absolute; left: 0; right: 0; height: 4px; transform-origin: 100% 50%; background: linear-gradient(90deg, #00879a, #00879a 50%, #7a3e9d 50%, #7a3e9d); box-shadow: 0 1px 0 rgba(0,0,0,.4); opacity: 0; }
+.gv-fx-train { position: absolute; left: 0; filter: drop-shadow(0 6px 8px rgba(0,0,0,.45)); will-change: transform; }
