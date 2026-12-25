@@ -198,13 +198,9 @@
         const newsDate = item => { const d = item.publishDate || item.createdAt; return d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : ''; };
         const dates = (h.dates || []).filter(d => text(d.day) || text(d.label));
 
-        const checks = [
-            [events.length > 0, events.length ? `${events.length} events announced` : 'Events being lined up'],
-            [speakers.length > 0, speakers.length ? `${speakers.length} speakers confirmed` : 'Speakers being confirmed'],
-            [true, 'Registrations open'],
-            [sponsors.length > 0, sponsors.length ? `${sponsors.length} sponsor${sponsors.length > 1 ? 's' : ''} on board` : 'Sponsors joining'],
-            [false, `Lift-off · ${esc(when || 'January 2027')}`]
-        ];
+        // the theme, in three steps (words come from the tagline, e.g. "Observe. Mimic. Engineer.")
+        const themeWords = (text(h.tagline) || 'Observe. Mimic. Engineer.').split(/[.·|]/).map(w => w.trim()).filter(Boolean).slice(0, 3);
+        const themeLines = ['Look closely at how living things solve problems.', 'Borrow the designs that evolution has already tested.', 'Turn them into technology for human health.'];
 
         const hero = `
             <section class="gv-scope" aria-label="Genvision 2027">
@@ -230,7 +226,10 @@
                         <p class="gv-launch-kicker">T-minus · launch sequence</p>
                         ${hasCountdown ? flipClock() : ''}
                     </div>
-                    <ol class="gv-checklist">${checks.map(([done, label], i) => `<li class="${done ? 'is-done' : 'is-next'}" style="--i:${i}"><span aria-hidden="true">${done ? '✓' : '◌'}</span>${label}</li>`).join('')}</ol>
+                    <div class="gv-theme">
+                        <p class="gv-launch-kicker">The theme · BIOVINCI</p>
+                        <ol>${themeWords.map((w, i) => `<li style="--i:${i}"><b>${esc(w)}</b><span>${themeLines[i] || ''}</span></li>`).join('')}</ol>
+                    </div>
                 </div>
             </section>`;
 
