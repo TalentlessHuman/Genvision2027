@@ -2656,11 +2656,18 @@ html.gv-warping main { will-change: transform; }
 
 /* Home: the countdown on its own, centred */
 .gv-launch-inner.is-solo { grid-template-columns: 1fr; justify-items: center; }
-/* Home on phones: two event posters; three speaker badges, the third centred under the first two */
+/* Home on phones: two event posters and two speaker badges */
 @media (max-width: 560px) {
   .gv-lb-panel .gv-lb-film:nth-child(n+3) { display: none !important; }
-  .gv-badges .gv-idc:nth-child(3):last-child { grid-column: 1 / -1; justify-self: center; }
+  .gv-badges .gv-idc:nth-child(n+3) { display: none !important; }
 }
 /* phones: the instruments and speaker cards are turned by the phone's tilt (or a gentle sway), set from home.js */
 .gv-inst > .is-tilt { transition: none !important; }
 .gv-idc.is-tilt { animation: none !important; transition: none !important; transform: perspective(600px) rotateX(var(--tx, 0deg)) rotateY(var(--ty, 0deg)) rotateZ(var(--tz, 0deg)); }
+/* speaker cards: the code strip is pinned to the bottom of the card, and the photo gives way to long names */
+.gv-idc-face { grid-template-rows: 46px 18px minmax(0, 1fr) auto auto !important; padding-bottom: 26px; box-sizing: border-box; }
+.gv-idc-photo { height: 100% !important; max-height: 94px; min-height: 0; aspect-ratio: 82 / 94; width: auto !important; max-width: 82px; align-self: center; margin-top: 4px; }
+.gv-idc-photo img { width: 100%; height: 100%; object-fit: cover; }
+.gv-idc-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.gv-idc-org { display: -webkit-box !important; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; padding-bottom: 4px !important; }
+.gv-idc-foot { position: absolute; left: 0; right: 0; bottom: 0; height: 24px; }
