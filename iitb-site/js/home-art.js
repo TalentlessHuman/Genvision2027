@@ -56,20 +56,40 @@
             poly(g, pts); g.fillStyle = wall; g.fill();
             const inner = pts.map(([x, y]) => [cx + (x - cx) * .8, cy + (y - cy) * .8]);
             poly(g, inner);
-            const kind = R();
-            if (kind < .22) { // capped cell: a wax dome
-                const d = g.createRadialGradient(cx - 7, cy - 8, 1, cx, cy, a * .85);
-                d.addColorStop(0, '#fff1c8'); d.addColorStop(.25, '#efc77a'); d.addColorStop(.75, '#b67722'); d.addColorStop(1, '#5a330a');
-                g.fillStyle = d; g.fill();
-            } else if (kind < .42) { // honey inside, with a glossy rim light
-                const d = g.createRadialGradient(cx + 4, cy + 6, 2, cx, cy, a * .85);
-                d.addColorStop(0, '#ffb12a'); d.addColorStop(.6, '#b65d00'); d.addColorStop(1, '#4a2100');
-                g.fillStyle = d; g.fill();
+            // A brood frame: capped and open brood in the middle, a band of pollen, honey at the edge
+            const d = Math.hypot((cx - cx0) / 300, (cy - cy0 - 20) / 280) + (R() - .5) * .12, roll = R();
+            const kind = d < .42 ? (roll < .72 ? 'brood' : roll < .9 ? 'larva' : 'empty')
+                : d < .6 ? (roll < .65 ? 'pollen' : roll < .8 ? 'honey' : 'empty')
+                : (roll < .55 ? 'capped' : roll < .9 ? 'honey' : 'empty');
+            if (kind === 'brood') { // capped brood: tan, convex, porous wax
+                const dm = g.createRadialGradient(cx - 6, cy - 7, 1, cx, cy, a * .85);
+                dm.addColorStop(0, '#e6c08a'); dm.addColorStop(.45, '#b88446'); dm.addColorStop(.85, '#7a4f20'); dm.addColorStop(1, '#3d260c');
+                g.fillStyle = dm; g.fill();
+                for (let k = 0; k < 26; k++) { const t = R() * TAU, rr = Math.sqrt(R()) * a * .62; g.beginPath(); g.arc(cx + Math.cos(t) * rr, cy + Math.sin(t) * rr, .5 + R() * .9, 0, TAU); g.fillStyle = 'rgba(70,40,12,.45)'; g.fill(); }
+            } else if (kind === 'capped') { // capped honey: pale, almost flat white wax
+                const dm = g.createRadialGradient(cx - 5, cy - 6, 1, cx, cy, a * .85);
+                dm.addColorStop(0, '#fffaf0'); dm.addColorStop(.6, '#efe2c2'); dm.addColorStop(1, '#a88a55');
+                g.fillStyle = dm; g.fill();
+            } else if (kind === 'honey') { // uncapped nectar/honey, glossy surface
+                const dm = g.createRadialGradient(cx + 4, cy + 6, 2, cx, cy, a * .85);
+                dm.addColorStop(0, '#ffb12a'); dm.addColorStop(.6, '#b65d00'); dm.addColorStop(1, '#4a2100');
+                g.fillStyle = dm; g.fill();
                 g.beginPath(); g.ellipse(cx - 6, cy - 9, 9, 3.2, -.5, 0, TAU); g.fillStyle = 'rgba(255,248,220,.55)'; g.fill();
-            } else { // empty, deep cell
-                const d = g.createRadialGradient(cx + 3, cy + 5, 1, cx, cy, a * .85);
-                d.addColorStop(0, '#120801'); d.addColorStop(.65, '#2f1906'); d.addColorStop(1, '#93591a');
-                g.fillStyle = d; g.fill();
+            } else if (kind === 'pollen') { // bee bread: packed pollen in many colours
+                const hue = [48, 40, 32, 24, 14, 44][R() * 6 | 0]; // yellows, oranges, reds: the usual pollen colours
+                const dm = g.createRadialGradient(cx, cy, 1, cx, cy, a * .85);
+                dm.addColorStop(0, `hsl(${hue},85%,52%)`); dm.addColorStop(.8, `hsl(${hue},80%,34%)`); dm.addColorStop(1, '#2d1704');
+                g.fillStyle = dm; g.fill();
+                for (let k = 0; k < 14; k++) { const t = R() * TAU, rr = Math.sqrt(R()) * a * .6; g.beginPath(); g.arc(cx + Math.cos(t) * rr, cy + Math.sin(t) * rr, 1 + R() * 1.6, 0, TAU); g.fillStyle = `hsla(${hue + (R() - .5) * 20},90%,${55 + R() * 20}%,.6)`; g.fill(); }
+            } else { // empty cell (and larva, which lies curled in the bottom of an open cell)
+                const dm = g.createRadialGradient(cx + 3, cy + 5, 1, cx, cy, a * .85);
+                dm.addColorStop(0, '#120801'); dm.addColorStop(.65, '#2f1906'); dm.addColorStop(1, '#93591a');
+                g.fillStyle = dm; g.fill();
+                if (kind === 'larva') {
+                    const t0 = R() * TAU;
+                    g.beginPath(); g.arc(cx + 2, cy + 2, a * .32, t0, t0 + 4.6); g.strokeStyle = '#f4efe2'; g.lineWidth = a * .26; g.lineCap = 'round'; g.stroke();
+                    g.beginPath(); g.arc(cx + 2, cy + 2, a * .32, t0, t0 + 4.6); g.strokeStyle = 'rgba(190,175,150,.6)'; g.lineWidth = 1; g.setLineDash([1.2, 2.4]); g.stroke(); g.setLineDash([]);
+                }
             }
         }
     }
@@ -81,29 +101,38 @@
             const x = box.cx + (R() - .5) * 780, y = box.cy + (R() - .5) * 500, rad = 22 + R() * 17;
             if (list.every(c => Math.hypot(c.x - x, c.y - y) > (c.rad + rad) * .74)) list.push({ x, y, rad });
         }
-        for (const c of list) {
+        const mitotic = new Set([3, 17, 29]);
+        list.forEach((c, idx) => {
+            if (mitotic.has(idx)) return mitosis(g, c, R);
             const p = [R() * TAU, R() * TAU, R() * TAU], spike = R() < .45 ? R() * TAU : null, rot = R() * TAU;
             const shape = th => c.rad * (1 + .2 * Math.sin(2 * th + p[0]) + .1 * Math.sin(3 * th + p[1]) + .06 * Math.sin(5 * th + p[2])
                 + (spike !== null ? .55 * Math.exp(-Math.pow(Math.atan2(Math.sin(th - spike), Math.cos(th - spike)) / .35, 2)) : 0));
             const pts = [];
             for (let k = 0; k < 64; k++) { const th = k / 64 * TAU, r = shape(th); pts.push([c.x + r * Math.cos(th), c.y + r * Math.sin(th)]); }
-            poly(g, pts);
-            const cyto = g.createRadialGradient(c.x, c.y, 2, c.x, c.y, c.rad * 1.3);
-            cyto.addColorStop(0, 'rgba(70,220,140,.22)'); cyto.addColorStop(1, 'rgba(40,160,110,.08)');
-            g.fillStyle = cyto; g.fill();
+            const nx = c.x + (R() - .5) * c.rad * .3, ny = c.y + (R() - .5) * c.rad * .3, nrx = c.rad * (.34 + R() * .08), nry = nrx * (.72 + R() * .2), na = R() * Math.PI;
+            poly(g, pts); g.fillStyle = 'rgba(40,140,90,.07)'; g.fill(); // faint cytoplasm
             g.save(); poly(g, pts); g.clip();
             g.lineCap = 'round';
-            for (let k = 0; k < 46; k++) { // actin stress fibres along the long axis
-                const ang = rot + (R() - .5) * .7, d = (R() - .5) * c.rad * 1.6;
-                const sx = c.x + Math.cos(ang + Math.PI / 2) * d - Math.cos(ang) * c.rad * 1.3, sy = c.y + Math.sin(ang + Math.PI / 2) * d - Math.sin(ang) * c.rad * 1.3;
-                g.beginPath(); g.moveTo(sx, sy);
-                g.quadraticCurveTo(c.x + (R() - .5) * c.rad * .6, c.y + (R() - .5) * c.rad * .6, sx + Math.cos(ang) * c.rad * 2.6, sy + Math.sin(ang) * c.rad * 2.6);
-                g.strokeStyle = `rgba(255,${70 + R() * 60 | 0},${70 + R() * 40 | 0},${.12 + R() * .16})`; g.lineWidth = .5 + R() * .7; g.stroke();
+            // microtubules (green) radiate from the centrosome beside the nucleus out to the edge
+            const mt = [nx + Math.cos(na + 1.4) * nrx * 1.25, ny + Math.sin(na + 1.4) * nrx * 1.25];
+            for (let k = 0; k < 60; k++) {
+                const ang = R() * TAU, L = shape(ang) * (1.1 + R() * .3), bend = (R() - .5) * .9;
+                g.beginPath(); g.moveTo(mt[0], mt[1]);
+                g.quadraticCurveTo(mt[0] + Math.cos(ang + bend) * L * .5, mt[1] + Math.sin(ang + bend) * L * .5, c.x + Math.cos(ang) * L, c.y + Math.sin(ang) * L);
+                g.strokeStyle = `rgba(90,255,150,${.1 + R() * .14})`; g.lineWidth = .45 + R() * .35; g.stroke();
+            }
+            g.beginPath(); g.arc(mt[0], mt[1], 2.2, 0, TAU); g.fillStyle = 'rgba(190,255,200,.9)'; g.fill();
+            // actin stress fibres (red) run straight along the cell's long axis
+            for (let k = 0; k < 30; k++) {
+                const ang = rot + (R() - .5) * .35, d = (R() - .5) * c.rad * 1.6;
+                const sx = c.x + Math.cos(ang + Math.PI / 2) * d - Math.cos(ang) * c.rad * 1.4, sy = c.y + Math.sin(ang + Math.PI / 2) * d - Math.sin(ang) * c.rad * 1.4;
+                g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + Math.cos(ang) * c.rad * 2.8, sy + Math.sin(ang) * c.rad * 2.8);
+                g.strokeStyle = `rgba(255,${60 + R() * 50 | 0},${60 + R() * 30 | 0},${.14 + R() * .18})`; g.lineWidth = .6 + R() * .8; g.stroke();
             }
             g.restore();
-            poly(g, pts); g.strokeStyle = 'rgba(120,255,190,.32)'; g.lineWidth = 1.3; g.stroke();
-            // nucleus with chromatin texture and nucleoli
-            const nx = c.x + (R() - .5) * c.rad * .3, ny = c.y + (R() - .5) * c.rad * .3, nrx = c.rad * (.34 + R() * .08), nry = nrx * (.72 + R() * .2), na = R() * Math.PI;
+            // cortical actin lines the membrane
+            poly(g, pts); g.strokeStyle = 'rgba(255,90,90,.42)'; g.lineWidth = 1.5; g.stroke();
+            // nucleus (DAPI): chromatin texture and darker nucleoli
             g.save(); g.translate(nx, ny); g.rotate(na);
             const nuc = g.createRadialGradient(0, 0, 0, 0, 0, nrx * 1.08);
             nuc.addColorStop(0, 'rgba(150,185,255,.95)'); nuc.addColorStop(.75, 'rgba(70,110,255,.85)'); nuc.addColorStop(1, 'rgba(50,80,240,0)');
@@ -111,66 +140,186 @@
             for (let k = 0; k < 40; k++) { const t = R() * TAU, rr = Math.sqrt(R()) * .85; g.beginPath(); g.arc(Math.cos(t) * nrx * rr, Math.sin(t) * nry * rr, .5 + R() * 1.3, 0, TAU); g.fillStyle = `rgba(215,230,255,${.25 + R() * .4})`; g.fill(); }
             for (let k = 0; k < 2; k++) { g.beginPath(); g.arc((R() - .5) * nrx * .9, (R() - .5) * nry * .9, 1.6 + R() * 1.8, 0, TAU); g.fillStyle = 'rgba(20,30,110,.75)'; g.fill(); }
             g.restore();
+        });
+    }
+    // A cell in metaphase: rounded up, chromosomes lined up on the plate, spindle from two poles
+    function mitosis(g, c, R) {
+        const r = c.rad * .85, ang = R() * Math.PI, ux = Math.cos(ang), uy = Math.sin(ang);
+        g.beginPath(); g.arc(c.x, c.y, r, 0, TAU); g.fillStyle = 'rgba(40,140,90,.08)'; g.fill();
+        g.strokeStyle = 'rgba(255,90,90,.5)'; g.lineWidth = 1.6; g.stroke();
+        const poles = [[c.x + ux * r * .7, c.y + uy * r * .7], [c.x - ux * r * .7, c.y - uy * r * .7]];
+        g.lineCap = 'round';
+        for (const [px, py] of poles) {
+            for (let k = 0; k < 26; k++) {
+                const t = (k / 25 - .5) * 1.7, tx = c.x - uy * t * r * .55, ty = c.y + ux * t * r * .55;
+                g.beginPath(); g.moveTo(px, py); g.quadraticCurveTo((px + tx) / 2 - uy * t * 4, (py + ty) / 2 + ux * t * 4, tx, ty);
+                g.strokeStyle = `rgba(90,255,150,${.18 + R() * .15})`; g.lineWidth = .6; g.stroke();
+            }
+            g.beginPath(); g.arc(px, py, 2.4, 0, TAU); g.fillStyle = 'rgba(200,255,210,.95)'; g.fill();
+            for (let k = 0; k < 14; k++) { const t = R() * TAU, l = r * (.2 + R() * .2); g.beginPath(); g.moveTo(px, py); g.lineTo(px + Math.cos(t) * l, py + Math.sin(t) * l); g.strokeStyle = 'rgba(90,255,150,.25)'; g.lineWidth = .5; g.stroke(); }
+        }
+        for (let k = 0; k < 16; k++) { // condensed chromosomes (DAPI) on the metaphase plate
+            const t = (R() - .5) * 1.5, cxk = c.x - uy * t * r * .5 + ux * (R() - .5) * 3, cyk = c.y + ux * t * r * .5 + uy * (R() - .5) * 3;
+            g.save(); g.translate(cxk, cyk); g.rotate(ang + (R() - .5) * .5);
+            g.beginPath(); g.ellipse(0, 0, 3.4 + R() * 1.6, 1.3, 0, 0, TAU); g.fillStyle = 'rgba(140,175,255,.95)'; g.fill();
+            g.restore();
         }
     }
 
-    // ---------- Leaf: chloroplast autofluorescence with lignified veins ----------
-    function leaf(g) {
-        const R = rng(31), cx = 1290, cy = 300;
-        // palisade cells, each ringed by chloroplasts
-        for (let y = cy - 300; y < cy + 300; y += 17) for (let x = cx - 360; x < cx + 360; x += 17) {
-            const px = x + (R() - .5) * 7, py = y + (R() - .5) * 7, n = 6 + (R() * 4 | 0);
-            for (let k = 0; k < n; k++) {
-                const t = k / n * TAU + R() * .4, rr = 5.5 + R() * 1.6;
-                g.beginPath(); g.ellipse(px + Math.cos(t) * rr, py + Math.sin(t) * rr, 1.9 + R() * .8, 1.3, t, 0, TAU);
-                g.fillStyle = `rgba(255,${40 + R() * 50 | 0},${60 + R() * 40 | 0},${.28 + R() * .3})`; g.fill();
+    // ---------- Cell membrane: the fluid-mosaic model, drawn molecule by molecule ----------
+    const ballCache = {};
+    function ball(col) {
+        if (ballCache[col]) return ballCache[col];
+        const n = 48, c = canvas(n, n), g = c.getContext('2d');
+        const gr = g.createRadialGradient(n * .36, n * .3, n * .03, n * .5, n * .5, n * .5);
+        gr.addColorStop(0, '#ffffff'); gr.addColorStop(.2, mix(col, 1.2)); gr.addColorStop(.6, col); gr.addColorStop(1, mix(col, .22));
+        g.fillStyle = gr; g.beginPath(); g.arc(n / 2, n / 2, n / 2, 0, TAU); g.fill();
+        return (ballCache[col] = c);
+    }
+    const dot = (g, col, x, y, r, al = 1) => { g.globalAlpha = al; g.drawImage(ball(col), x - r, y - r, r * 2, r * 2); g.globalAlpha = 1; };
+    function membrane(g, S) {
+        const R = rng(23);
+        g.save(); g.translate(760, 200);
+        const bg = g.createLinearGradient(0, -300, 0, 300); bg.addColorStop(0, '#071a42'); bg.addColorStop(1, '#020714');
+        g.fillStyle = bg; g.fillRect(-460, -320, 920, 640);
+        // proteins drifting in the cytoplasm, far out of focus: drawn small, then enlarged (cheap blur)
+        const q = 8, far = canvas(920 / q, 640 / q), fg = far.getContext('2d');
+        fg.scale(1 / q, 1 / q); fg.translate(460, 320);
+        for (let k = 0; k < 26; k++) {
+            const x = (R() - .5) * 900, y = 130 + R() * 180, col = R() < .5 ? '#2a3f9a' : '#5a3a9a';
+            for (let i = 0; i < 9; i++) dot(fg, col, x + (R() - .5) * 40, y + (R() - .5) * 30, 7 + R() * 9, .55);
+        }
+        g.imageSmoothingQuality = 'high'; g.drawImage(far, -460, -320, 920, 640);
+        g.rotate(-.16);
+        const HR = 8.5, SP = 17, topY = -14, botY = 86, midY = (topY + botY) / 2, X0 = -560, X1 = 560;
+        const HEAD = '#2f8cff';
+        const proteins = [
+            { x: -250, w: 30, top: -88, bot: 128, col: '#8a3cc6', dimer: false, sugar: true },
+            { x: 70, w: 26, top: -80, bot: 122, col: '#c04aa8', dimer: true, sugar: true },
+            { x: 330, w: 30, top: -70, bot: 132, col: '#7340cf', dimer: false, sugar: false }
+        ];
+        const inProtein = (x, pad) => proteins.some(p => Math.abs(x - p.x) < (p.dimer ? p.w * 1.6 : p.w) + pad);
+        // the outer surface seen in perspective: rows of head groups receding
+        for (let k = 6; k >= 1; k--) {
+            const y = topY - k * 13, sc = 1 - k * .055, shade = .95 - k * .1;
+            for (let x = X0 + (k & 1) * SP / 2 + k * 8; x < X1; x += SP * sc) if (!inProtein(x - k * 6, 2)) dot(g, HEAD, x, y, HR * sc, shade);
+        }
+        // fatty-acid tails: two per lipid, one kinked by a cis double bond
+        const tails = (x, y0, dir, al) => {
+            for (const [off, kink] of [[-2.4, false], [2.4, true]]) {
+                const L = Math.abs(midY - y0) - 2, n = 14;
+                g.beginPath(); g.moveTo(x + off, y0);
+                let px = x + off, py = y0, ang = Math.PI / 2 * dir;
+                for (let i = 1; i <= n; i++) {
+                    if (kink && i === 6) ang += .5; // cis double bond
+                    px += Math.cos(ang) * L / n; py += Math.sin(ang) * L / n;
+                    g.lineTo(px + Math.sin(i * 1.9) * .9, py);
+                }
+                g.strokeStyle = `rgba(150,215,255,${al})`; g.lineWidth = 1.2; g.stroke();
             }
+        };
+        const front = [], back = [];
+        for (let x = X0; x < X1; x += SP) { if (!inProtein(x, 6)) front.push(x); if (!inProtein(x + SP / 2, 6)) back.push(x + SP / 2); }
+        g.lineCap = 'round';
+        back.forEach(x => tails(x, topY + HR * .5, 1, .35));   // lipids one row further back
+        front.forEach(x => tails(x - SP / 2, botY - HR * .5, -1, .35));
+        front.forEach(x => tails(x, topY + HR * .7, 1, .8));
+        back.forEach(x => tails(x, botY - HR * .7, -1, .8));
+        // cholesterol tucked between the tails of each leaflet
+        for (const [y0, dir] of [[topY + HR + 2, 1], [botY - HR - 2, -1]]) for (let k = 0; k < 9; k++) {
+            const x = X0 + 60 + R() * (X1 - X0 - 120); if (inProtein(x, 14)) continue;
+            for (let i = 0; i < 5; i++) dot(g, '#ffcc2e', x + (i & 1 ? 2.4 : -2.4) * .6, y0 + dir * i * 6.2, 3.4);
+        }
+        front.forEach(x => dot(g, HEAD, x, topY, HR));
+        back.forEach(x => dot(g, HEAD, x, botY, HR, .92));
+        // transmembrane proteins: lumpy, made of many residues, spanning both leaflets and sticking out
+        for (const p of proteins) {
+            const cores = p.dimer ? [p.x - p.w * .62, p.x + p.w * .62] : [p.x];
+            const atoms = [];
+            for (const ccx of cores) for (let i = 0; i < 420; i++) {
+                const y = p.top + R() * (p.bot - p.top), t = (y - p.top) / (p.bot - p.top);
+                const hw = p.w * (.62 + .28 * Math.sin(t * Math.PI * 2 + ccx) + .12) * (1 - .2 * Math.exp(-Math.pow((y - midY) / 30, 2))) * (.55 + .45 * Math.sin(Math.min(1, t * 1.2) * Math.PI) + .1);
+                const z = R() * 2 - 1;
+                atoms.push({ x: ccx + (R() - .5) * 2 * hw * Math.sqrt(1 - z * z * .5), y, z, r: 3.4 + R() * 2.6 });
+            }
+            atoms.sort((a1, a2) => a1.z - a2.z);
+            for (const at of atoms) dot(g, mix(p.col, .75 + .45 * (at.z + 1) / 2), at.x, at.y, at.r);
+        }
+        // sugar chains (glycocalyx) on glycoproteins and glycolipids, branching like antennae
+        const glycan = (x, y) => {
+            let px = x, py = y;
+            const cols = ['#71b8ff', '#9e8cff', '#5ea0ff'];
+            for (let i = 0; i < 5; i++) { py -= 8.5; px += (R() - .5) * 3; dot(g, cols[i % 3], px, py, 4.6); }
+            const arms = 2 + (R() < .5 ? 1 : 0);
+            for (let a = 0; a < arms; a++) {
+                let ax = px, ay = py; const ang = -Math.PI / 2 + (a - (arms - 1) / 2) * .75 + (R() - .5) * .2;
+                for (let i = 0; i < 4; i++) { ax += Math.cos(ang) * 8.5; ay += Math.sin(ang) * 8.5; dot(g, cols[(i + a) % 3], ax, ay, 4.3); }
+            }
+        };
+        proteins.filter(p => p.sugar).forEach(p => glycan(p.x + (R() - .5) * 8, p.top + 4));
+        [-430, -80, 200, 470].forEach(x => { const fx = front.reduce((b, v) => Math.abs(v - x) < Math.abs(b - x) ? v : b, front[0]); glycan(fx, topY - HR * .6); });
+        g.restore();
+    }
+
+    // ---------- Leaf under a stereo microscope (brightfield): green tissue, pale veins ----------
+    function leaf(g, S) {
+        const R = rng(31), cx = 1290, cy = 300;
+        const bg = g.createRadialGradient(cx - 40, cy - 30, 40, cx, cy, 440);
+        bg.addColorStop(0, '#79a62a'); bg.addColorStop(.55, '#4f7d14'); bg.addColorStop(1, '#25410a');
+        g.fillStyle = bg; g.fillRect(cx - 380, cy - 320, 760, 640);
+        // mesophyll: thousands of out-of-focus cells give the grainy green texture
+        for (let k = 0; k < 5200; k++) {
+            const x = cx + (R() - .5) * 760, y = cy + (R() - .5) * 640, r = 1.5 + R() * 4.5, light = R() < .5;
+            g.beginPath(); g.arc(x, y, r, 0, TAU);
+            g.fillStyle = light ? `rgba(170,210,70,${.08 + R() * .14})` : `rgba(20,50,5,${.1 + R() * .18})`; g.fill();
         }
         const veins = [];
         const branch = (x, y, ang, len, w, depth) => {
-            const pts = [[x, y]], steps = Math.max(4, len / 9 | 0);
-            for (let i = 1; i <= steps; i++) { ang += (R() - .5) * .16; x += Math.cos(ang) * len / steps; y += Math.sin(ang) * len / steps; pts.push([x, y]); }
-            veins.push({ pts, w });
+            const pts = [[x, y]], steps = Math.max(4, len / 8 | 0);
+            for (let i = 1; i <= steps; i++) { ang += (R() - .5) * .22; x += Math.cos(ang) * len / steps; y += Math.sin(ang) * len / steps; pts.push([x, y]); }
+            veins.push({ pts, w: w, taper: true });
             if (depth <= 0) return;
-            for (let i = 2; i < pts.length - 1; i += 2) if (R() < .7) {
-                const side = R() < .5 ? -1 : 1;
-                branch(pts[i][0], pts[i][1], ang + side * (.9 + R() * .5), len * (.32 + R() * .18), w * .5, depth - 1);
-            }
+            for (let i = 3; i < pts.length - 2; i += 3) if (R() < .6) branch(pts[i][0], pts[i][1], ang + (R() < .5 ? -1 : 1) * (.8 + R() * .5), len * (.3 + R() * .15), w * .45, depth - 1);
         };
-        // midrib, then secondaries curving towards the tip
+        // midrib, then secondary veins leaving it at an angle and arching towards the tip
         const mid = [];
-        for (let t = 0; t <= 1.001; t += .02) mid.push([1010 + 600 * t - 50 * Math.sin(t * Math.PI), 600 - 560 * t + 40 * Math.sin(t * Math.PI)]);
-        veins.push({ pts: mid, w: 8 });
-        for (let k = 2; k < mid.length - 3; k += 4) {
+        for (let t = -.05; t <= 1.05; t += .02) mid.push([960 + 640 * t - 40 * Math.sin(t * Math.PI), 610 - 600 * t + 50 * Math.sin(t * Math.PI)]);
+        veins.push({ pts: mid, w: 13 });
+        for (let k = 3; k < mid.length - 3; k += 5) {
             const [x, y] = mid[k], [x2, y2] = mid[k + 1], dir = Math.atan2(y2 - y, x2 - x);
-            branch(x, y, dir - .95 + (R() - .5) * .2, 190 + R() * 60, 3.2, 0);
-            branch(x, y, dir + .95 + (R() - .5) * .2, 190 + R() * 60, 3.2, 0);
+            branch(x, y, dir - .9 + (R() - .5) * .2, 220 + R() * 70, 4.6, 0);
+            branch(x, y, dir + .9 + (R() - .5) * .2, 220 + R() * 70, 4.6, 0);
         }
-        // minor veins: a net of small closed areoles between the big veins
-        const step = 30, grid = {};
-        for (let y = cy - 330; y < cy + 330; y += step) for (let x = cx - 380; x < cx + 380; x += step) grid[x + ',' + y] = [x + (R() - .5) * step * .7, y + (R() - .5) * step * .7];
-        for (let y = cy - 330; y < cy + 330; y += step) for (let x = cx - 380; x < cx + 380; x += step) {
+        // the fine reticulate net (areoles) with freely ending veinlets
+        const step = 26, grid = {};
+        for (let y = cy - 340; y < cy + 340; y += step) for (let x = cx - 400; x < cx + 400; x += step) grid[x + ',' + y] = [x + (R() - .5) * step * .75, y + (R() - .5) * step * .75];
+        for (let y = cy - 340; y < cy + 340; y += step) for (let x = cx - 400; x < cx + 400; x += step) {
             const a = grid[x + ',' + y];
             for (const [ox, oy] of [[step, 0], [0, step]]) {
                 const b = grid[(x + ox) + ',' + (y + oy)];
-                if (!b || R() < .12) continue;
-                const mx = (a[0] + b[0]) / 2 + (R() - .5) * 6, my = (a[1] + b[1]) / 2 + (R() - .5) * 6;
-                veins.push({ pts: [a, [mx, my], b], w: .7 + R() * .5 });
+                if (!b || R() < .15) continue;
+                const m1 = [a[0] + (b[0] - a[0]) * .33 + (R() - .5) * 7, a[1] + (b[1] - a[1]) * .33 + (R() - .5) * 7], m2 = [a[0] + (b[0] - a[0]) * .66 + (R() - .5) * 7, a[1] + (b[1] - a[1]) * .66 + (R() - .5) * 7];
+                veins.push({ pts: [a, m1, m2, b], w: .9 + R() * .9 });
             }
+            if (R() < .5) { const t = R() * TAU, l = step * (.25 + R() * .25); veins.push({ pts: [a, [a[0] + Math.cos(t) * l * .55 + (R() - .5) * 4, a[1] + Math.sin(t) * l * .55], [a[0] + Math.cos(t) * l, a[1] + Math.sin(t) * l]], w: .8 }); }
         }
-        g.lineCap = 'round'; g.lineJoin = 'round';
-        const stroke = (style, extra) => veins.forEach(v => { g.beginPath(); v.pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.strokeStyle = style; g.lineWidth = v.w + extra; g.stroke(); });
-        stroke('#000', 3);                      // clear the chloroplasts along the vein
-        stroke('rgba(110,255,215,.55)', 1.4);  // lignified walls
-        stroke('rgba(4,16,14,.95)', 0);        // hollow xylem inside the walls
-        // stomata
-        for (let k = 0; k < 9; k++) {
-            const x = cx + (R() - .5) * 520, y = cy + (R() - .5) * 420, a = R() * Math.PI;
-            g.save(); g.translate(x, y); g.rotate(a);
-            for (const s of [-1, 1]) { g.beginPath(); g.ellipse(0, s * 4.2, 10, 4, 0, 0, TAU); g.fillStyle = 'rgba(150,255,205,.45)'; g.fill(); }
-            g.beginPath(); g.ellipse(0, 0, 7, 1.2, 0, 0, TAU); g.fillStyle = '#000'; g.fill();
-            g.restore();
+        veins.sort((p, q) => p.w - q.w); // thin veins first, big veins on top
+        // draw veins on their own layer, then lay it down twice: soft glow + sharp
+        const layer = canvas(g.canvas.width, g.canvas.height), v2 = layer.getContext('2d');
+        v2.setTransform(g.getTransform());
+        v2.lineCap = 'round'; v2.lineJoin = 'round';
+        const path = (pts, a0 = 0, a1 = pts.length) => { v2.beginPath(); for (let i = a0; i < a1; i++) i > a0 ? v2.lineTo(pts[i][0], pts[i][1]) : v2.moveTo(pts[i][0], pts[i][1]); };
+        for (const v of veins) {
+            const col = v.w > 4 ? '#e6dfa2' : v.w > 2 ? '#d8d58a' : 'rgba(214,218,128,.8)';
+            if (v.taper) { // veins narrow as they run out towards the margin
+                for (let i = 0; i < v.pts.length - 1; i++) { path(v.pts, i, i + 2); v2.strokeStyle = col; v2.lineWidth = v.w * (1 - .75 * i / v.pts.length); v2.stroke(); }
+            } else { path(v.pts); v2.strokeStyle = col; v2.lineWidth = v.w; v2.stroke(); }
+            if (v.w > 4) { path(v.pts); v2.strokeStyle = 'rgba(255,252,228,.5)'; v2.lineWidth = v.w * .28; v2.stroke(); }
         }
+        g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
+        if ('filter' in g) { g.filter = `blur(${2.5 * S}px)`; g.globalAlpha = .9; g.drawImage(layer, 0, 0); g.filter = `blur(${.5 * S}px)`; g.globalAlpha = 1; }
+        g.drawImage(layer, 0, 0); g.filter = 'none';
+        g.restore();
     }
 
     // ---------- Butterfly wing: iridescent scales with ridges ----------
@@ -180,8 +329,9 @@
         const len = 50, wid = 23;
         for (let j = 26; j >= -2; j--) for (let i = -1; i < 30; i++) {
             const x = cx - 360 + i * 25 + (j & 1) * 12.5 + (R() - .5) * 3, y = cy - 290 + j * 21 + (R() - .5) * 3, rot = -.2 + (R() - .5) * .14;
-            const hue = 200 + 38 * Math.sin(x / 140 + y / 95) + (R() - .5) * 14;
+            const cover = !(j & 1), hue = (cover ? 205 : 214) + 22 * Math.sin(x / 140 + y / 95) + (R() - .5) * 10;
             g.save(); g.translate(x, y); g.rotate(rot);
+            if (cover) g.globalAlpha = .72;
             const path = () => {
                 g.beginPath(); g.moveTo(-wid * .22, 0);
                 g.quadraticCurveTo(-wid * .55, len * .5, -wid * .5, len * .9);
@@ -194,8 +344,10 @@
             f.addColorStop(0, `hsl(${hue + 25},70%,18%)`); f.addColorStop(.55, `hsl(${hue},92%,50%)`); f.addColorStop(1, `hsl(${hue - 12},100%,${62 + R() * 10}%)`);
             g.fillStyle = f; g.fill();
             g.shadowColor = 'transparent';
+            if (cover) { g.strokeStyle = 'rgba(200,235,255,.45)'; g.lineWidth = .6; g.stroke(); }
             g.save(); path(); g.clip();
-            for (let k = -5; k <= 5; k++) { g.beginPath(); g.moveTo(k * 2.2, 0); g.lineTo(k * 2.6, len); g.strokeStyle = 'rgba(255,255,255,.2)'; g.lineWidth = .55; g.stroke(); }
+            const ridges = cover ? 9 : 6; // longitudinal ridges carry the light-scattering lamellae
+            for (let k = -ridges; k <= ridges; k++) { const sp = wid / (ridges * 2.2); g.beginPath(); g.moveTo(k * sp * .85, 0); g.lineTo(k * sp, len); g.strokeStyle = cover ? 'rgba(255,255,255,.22)' : 'rgba(160,220,255,.28)'; g.lineWidth = .5; g.stroke(); }
             for (let k = 4; k < len; k += 5) { g.beginPath(); g.moveTo(-wid, k); g.lineTo(wid, k); g.strokeStyle = 'rgba(0,0,30,.18)'; g.lineWidth = .4; g.stroke(); }
             g.restore();
             g.restore();
@@ -208,13 +360,13 @@
         g.fillStyle = '#090c10'; g.fillRect(cx - 330, cy - 250, 660, 500);
         for (let j = -1; j < 14; j++) for (let i = -1; i < 18; i++) {
             const x = cx - 330 + i * 40 + (j & 1) * 20 + (R() - .5) * 5, y = cy - 250 + j * 34 + (R() - .5) * 5;
-            g.save(); g.translate(x, y); g.rotate(.32 + (R() - .5) * .18); const k = .9 + R() * .2; g.scale(k, k);
+            g.save(); g.translate(x, y); g.rotate(.3 + (R() - .5) * .06); const k = .92 + R() * .16; g.scale(k, k);
             g.beginPath(); g.moveTo(-20, -13); g.quadraticCurveTo(5, -19, 22, -8); g.lineTo(14, -4); g.lineTo(29, 0); g.lineTo(14, 4); g.lineTo(22, 8); g.quadraticCurveTo(5, 19, -20, 13); g.quadraticCurveTo(-27, 0, -20, -13); g.closePath();
             g.shadowColor = 'rgba(0,0,0,.85)'; g.shadowBlur = 8 * S; g.shadowOffsetX = 3 * S; g.shadowOffsetY = 4 * S;
             const f = g.createLinearGradient(-15, -18, 10, 18);
             f.addColorStop(0, '#e3e9ef'); f.addColorStop(.45, '#8794a2'); f.addColorStop(1, '#232a32');
             g.fillStyle = f; g.fill(); g.shadowColor = 'transparent';
-            for (const [a, b, c2, d] of [[-14, -7, 19, -6], [-16, 0, 26, 0], [-14, 7, 19, 6]]) {
+            for (const [a, b, c2, d] of [[-14, -7, 20, -7.4], [-16, 0, 27, 0], [-14, 7, 20, 7.4]]) {
                 g.beginPath(); g.moveTo(a, b + 1.3); g.lineTo(c2, d + 1.3); g.strokeStyle = 'rgba(10,14,20,.45)'; g.lineWidth = 1.4; g.stroke();
                 g.beginPath(); g.moveTo(a, b); g.lineTo(c2, d); g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1.1; g.stroke();
             }
@@ -256,8 +408,16 @@
         region(g, S, { cx: 470, cy: 700, rx: 360, ry: 250 }, scales);
         region(g, S, { cx: 1120, cy: 720, rx: 330, ry: 245 }, denticles);
         region(g, S, { cx: 1500, cy: 620, rx: 280, ry: 320 }, setae);
-        region(g, S, { cx: 1290, cy: 300, rx: 360, ry: 300 }, leaf, { mode: 'lighter', bloom: 3 });
-        region(g, S, { cx: 760, cy: 200, rx: 400, ry: 260 }, cells, { mode: 'lighter', bloom: 5 });
+        region(g, S, { cx: 1290, cy: 300, rx: 360, ry: 300 }, leaf);
+        region(g, S, { cx: 760, cy: 200, rx: 400, ry: 260 }, membrane, { fade: .7 });
+        // scale bars (each specimen is shown at its own magnification)
+        g.save(); g.scale(S, S);
+        for (const [x, y, len, label] of [[330, 470, 48, '5 mm'], [540, 420, 100, '5 nm'], [1470, 545, 80, '500 µm'], [610, 905 - 40, 50, '100 µm'], [1250, 880, 50, '200 µm'], [1560, 880, 42, '50 µm']]) {
+            g.fillStyle = 'rgba(2,5,12,.55)'; g.fillRect(x - 6, y - 18, len + 12, 26);
+            g.fillStyle = '#fff'; g.fillRect(x, y, len, 3);
+            g.font = '600 11px system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(label, x + len / 2, y - 5);
+        }
+        g.restore();
         // film grain and a soft vignette, like a camera on the eyepiece
         const R = rng(71), n = canvas(256, 256), ng = n.getContext('2d'), id = ng.createImageData(256, 256);
         for (let i = 0; i < id.data.length; i += 4) { const v = R() * 255 | 0; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 22; }
@@ -289,18 +449,18 @@
         for (let s = 0; s < 2; s++) for (let wy = y0; wy < yEnd; wy += step * RUN) {
             const pts = [];
             let zs = 0;
-            for (let i = 0; i <= RUN; i++) {
+            for (let i = -1; i <= RUN + 1; i++) { // one step of overlap each side hides the joins
                 const yy = Math.max(0, Math.min(totalH, wy + i * step)), a = yy / lam * TAU + phase + s * groove;
-                pts.push([cx + amp * Math.sin(a), yy - worldTop]); zs += Math.cos(a);
+                pts.push([cx - amp * Math.sin(a), yy - worldTop]); zs += Math.cos(a);
             }
             if (wy + step * RUN < 0 || wy > totalH) continue;
-            items.push({ t: 0, pts, z: zs / (RUN + 1), f: fade(Math.max(0, Math.min(totalH, wy + step * RUN / 2))) });
+            items.push({ t: 0, pts, z: zs / (RUN + 3), f: fade(Math.max(0, Math.min(totalH, wy + step * RUN / 2))) });
         }
-        const bp = lam / 10;
+        const bp = lam / 10.5; // B-DNA: 10.5 base pairs per helical turn
         for (let n = Math.floor(worldTop / bp) - 1; n * bp < worldTop + h + bp; n++) {
             const wy = n * bp + bp / 2; if (wy < 0 || wy > totalH) continue;
             const th = wy / lam * TAU + phase, za = Math.cos(th), zb = Math.cos(th + groove);
-            items.push({ t: 1, xa: cx + amp * Math.sin(th), xb: cx + amp * Math.sin(th + groove), y: wy - worldTop, z: Math.min(za, zb) - .15, za, zb, b: seq(n), f: fade(wy) });
+            items.push({ t: 1, xa: cx - amp * Math.sin(th), xb: cx - amp * Math.sin(th + groove), y: wy - worldTop, z: Math.min(za, zb) - .15, za, zb, b: seq(n), f: fade(wy) });
         }
         items.sort((p, q) => p.z - q.z);
         const lerp = (c1, c2, t) => `rgb(${c1.map((v, i) => Math.round(v + (c2[i] - v) * t)).join(',')})`;
@@ -309,10 +469,10 @@
         for (const it of items) {
             const depth = (it.z + 1) / 2;
             if (it.t === 0) {
-                const r = tube * (.85 + .15 * depth), P = it.pts;
-                const offs = P.map((p, i) => { // per-point normal towards the light (upper left)
+                const r = tube, P = it.pts;
+                const offs = P.map((p, i) => { // per-point normal towards the light
                     const q = P[Math.min(P.length - 1, i + 1)], o = P[Math.max(0, i - 1)], dx = q[0] - o[0], dy = q[1] - o[1], L = Math.hypot(dx, dy) || 1;
-                    let nx = -dy / L, ny = dx / L; if (nx + ny > 0) { nx = -nx; ny = -ny; } return [nx, ny];
+                    let nx = -dy / L, ny = dx / L; if (ny > 0) { nx = -nx; ny = -ny; } return [nx, ny]; // light from above: the strand is never horizontal, so it never flips
                 });
                 const run = (off, wdt, col) => { g.beginPath(); P.forEach((p, i) => { const x = p[0] + offs[i][0] * off, y = p[1] + offs[i][1] * off; i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.strokeStyle = col; g.lineWidth = wdt; g.stroke(); };
                 g.globalAlpha = it.f; g.lineCap = 'butt'; g.lineJoin = 'round';
@@ -331,9 +491,19 @@
                     if (g.roundRect) g.roundRect(lo, it.y - half, hi - lo, half * 2, half * .5); else g.rect(lo, it.y - half, hi - lo, half * 2);
                     g.fill();
                 };
+                // purines (A, G: two rings) are longer than pyrimidines (T, C: one ring)
+                const purine = it.b === 'A' || it.b === 'G', split = it.xa + (it.xb - it.xa) * (purine ? .56 : .44);
+                const gap = Math.max(2, tube * .32) * Math.sign(it.xb - it.xa || 1);
                 g.globalAlpha = it.f;
-                cyl(it.xa, mid - .6, BASE[it.b], it.za);
-                cyl(mid + .6, it.xb, BASE[PAIR[it.b]], it.zb);
+                cyl(it.xa, split - gap / 2, BASE[it.b], it.za);
+                cyl(split + gap / 2, it.xb, BASE[PAIR[it.b]], it.zb);
+                // hydrogen bonds across the gap: A–T has 2, G–C has 3
+                const hb = (it.b === 'A' || it.b === 'T') ? 2 : 3;
+                g.strokeStyle = `rgba(235,245,255,${.55 + .4 * depth})`; g.lineWidth = Math.max(.6, tube * .09); g.lineCap = 'butt';
+                for (let i = 0; i < hb; i++) {
+                    const yy = it.y + (i - (hb - 1) / 2) * half * .62;
+                    g.beginPath(); g.moveTo(split - gap / 2, yy); g.lineTo(split + gap / 2, yy); g.stroke();
+                }
             }
         }
         g.globalAlpha = 1;
@@ -346,7 +516,8 @@
         const g = cv.getContext('2d');
         g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
         const k = Math.min(1, Math.max(.4, w / 200));
-        renderDNA(g, { cx: w / 2, h, worldTop, totalH, amp: w * .3, lam: 380 * Math.max(.6, k), phase, tube: 9 * k });
+        const amp = w * .3, tube = 9 * k;
+        renderDNA(g, { cx: w / 2, h, worldTop, totalH, amp, lam: 1.7 * (2 * amp + 2 * tube), phase, tube });
     }
 
     // ---------- Deep-field backdrop: the sample seen far out of focus ----------
@@ -362,7 +533,7 @@
         // out-of-focus DNA in the distance, like a shallow depth of field
         for (const [x, y, ang, len, scale, blur, al] of [[330, 520, 1.05, 1500, .9, 4, .85], [1300, 1280, -1.15, 1500, .75, 6, .7], [1000, 230, 1.3, 1300, .6, 9, .55]]) {
             const amp = 60 * scale, tube = 9 * scale, wdt = Math.ceil(amp * 2 + tube * 6), sc = canvas(wdt, len), sg = sc.getContext('2d');
-            renderDNA(sg, { cx: wdt / 2, h: len, totalH: len, amp, lam: 380 * scale, phase: x, tube, fadeEnds: 200 });
+            renderDNA(sg, { cx: wdt / 2, h: len, totalH: len, amp, lam: 1.7 * (2 * amp + 2 * tube), phase: x, tube, fadeEnds: 200 });
             wrap(() => { g.save(); g.translate(x, y); g.rotate(ang); g.globalAlpha = al; if ('filter' in g) g.filter = `blur(${blur}px)`; g.drawImage(sc, -wdt / 2, -len / 2); g.restore(); });
         }
         // faint fibres far away
