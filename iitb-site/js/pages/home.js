@@ -105,10 +105,14 @@
             const w = field.clientWidth, h = field.clientHeight;
             if (idle) { // tour the specimens, pausing on each so its label can be read
                 const sc = Math.max(w / 1600, h / 900), ox = (w - 1600 * sc) / 2, oy = (h - 900 * sc) / 2;
-                const stops = SPECIMENS.map(sp => [ox + (sp.x + 70) * sc, oy + (sp.y + 8) * sc]).filter(([px, py]) => px > w * (w > 860 ? .42 : .1) && px < w - 40 && py > 60 && py < h - (w > 860 ? 40 : h * .45));
+                const phone = w <= 860;
+                // on phones the lens stays in the band above the heading
+                const lr = phone ? 110 : 160, top = parseFloat(getComputedStyle(field).paddingTop) || h, maxY = phone ? Math.max(lr + 10, top - lr - 18) : h - 40;
+                const stops = SPECIMENS.map(sp => [ox + (sp.x + 70) * sc, oy + (sp.y + 8) * sc]).filter(([px, py]) => px > w * (phone ? .1 : .42) && px < w - 40 && py > 40 && py < (phone ? h : maxY));
                 const list = stops.length ? stops : [[w * .66, h * .45]];
                 const k = Math.floor((now - t0) / 3200) % list.length;
                 [tx, ty] = list[k];
+                if (phone) { tx = Math.min(Math.max(tx, lr + 8), w - lr - 8); ty = Math.min(Math.max(ty, lr + 10), maxY); }
             }
             x += (tx - x) * .06; y += (ty - y) * .06;
             set();
@@ -121,7 +125,7 @@
         };
         field.addEventListener('pointermove', e => move(e.clientX, e.clientY));
         field.addEventListener('touchmove', e => { const t = e.touches[0]; move(t.clientX, t.clientY); }, { passive: true });
-        x = tx = field.clientWidth * .66; y = ty = field.clientHeight * .45; set();
+        x = tx = field.clientWidth * .66; y = ty = field.clientWidth <= 860 ? 130 : field.clientHeight * .45; set();
         if (reduced()) return;
         raf = requestAnimationFrame(loop);
         if ('IntersectionObserver' in window) new IntersectionObserver(([en]) => {
