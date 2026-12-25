@@ -224,7 +224,7 @@
         },
         // Gallery: the lights go out, the red safelight flickers on, and "Gallery" develops in place like a print in the tray
         gallery(stage, lite) {
-            let title = 'Gallery', sub = 'Moments from past editions';
+            let title = 'Moments from past editions', sub = '';
             try { const c = JSON.parse(localStorage.getItem('gv_static_content') || 'null'); title = (c?.gallery?.title || title).trim(); sub = (c?.gallery?.sub ?? sub).trim(); } catch { /* defaults */ }
             const box = navGalleryBox(), T = lite ? .85 : 1;
             stage.innerHTML = `<i class="gv-navfx-flash is-black"></i><i class="gv-navfx-flash is-gallery"></i>
@@ -398,7 +398,7 @@
                         <div class="face"><div class="band"><b>Genvision 2027</b><span>Delegate</span></div>
                             <div class="photo"><svg viewBox="0 0 64 64"><circle cx="32" cy="24" r="12"/><path d="M10 60c2-14 11-21 22-21s20 7 22 21z"/></svg></div>
                             <strong>Participant</strong><small>Login ID</small><code>GV27 · ****</code>
-                            <div class="row"><i class="chip"></i><i class="bar"></i></div><div class="foot">9–10 January 2027 · IIT Bombay</div></div>
+                            <div class="row"><i class="chip"></i></div><div class="foot">9–10 January 2027 · IIT Bombay</div></div>
                     </div>
                     <i class="frame"></i><i class="beam"></i>
                 </div>
@@ -849,10 +849,10 @@
         const bar = root.querySelector('.gv-slide-nav');
         if (bar && !window.__gvNavScroll) { // slimmer slide once the page is scrolled
             window.__gvNavScroll = true;
-            const onScroll = () => document.querySelector('.gv-slide-nav')?.classList.toggle('is-scrolled', window.scrollY > 24);
+            const onScroll = () => document.querySelector('.gv-slide-nav')?.classList.remove('is-scrolled'); // the bar keeps one height
             window.addEventListener('scroll', onScroll, { passive: true });
             onScroll();
-        } else if (bar) bar.classList.toggle('is-scrolled', window.scrollY > 24);
+        } else if (bar) bar.classList.remove('is-scrolled');
     }
 
 
