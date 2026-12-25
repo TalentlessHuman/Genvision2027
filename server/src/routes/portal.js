@@ -13,6 +13,7 @@ import { NEARBY_KEY, nearbyDefaults, saveNearby } from '../data/nearby.js';
 import PortalConfig from '../models/PortalConfig.js';
 import TeamEnrollment from '../models/TeamEnrollment.js';
 import CapacityCounter from '../models/CapacityCounter.js';
+import AdminUser from '../models/AdminUser.js';
 import requireAdmin from '../middleware/auth.js';
 import requireParticipant from '../middleware/participant.js';
 import {sendMail,uploadMedia,uploadPrivateDocument,readPrivateDocument,deletePrivateDocument} from '../services.js';
@@ -1534,6 +1535,87 @@ router.delete('/external/announcements/:id', requireBridge, async (req, res, nex
   } catch (error) { next(error); }
 });
 // Nearby stay and food list, managed from the registration admin.
+// ---------- Registration admin accounts (each with a role), used only by the registration site ----------
+const ADMIN_ROLES = ['oc', 'hospitality', 'event', 'tech'];
+const publicAdminUser = u => ({ id: String(u._id), email: u.email, name: u.name || '', role: u.role, eventId: u.eventId || '', active: u.active !== false, lastLoginAt: u.lastLoginAt || null, createdAt: u.createdAt });
+function readAdminUserInput(body, creating) {
+  const out = {};
+  if (creating || body.email !== undefined) {
+    const email = String(body.email || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: 'Enter a valid email address.' };
+    out.email = email;
+  }
+  if (body.name !== undefined) out.name = String(body.name || '').trim().slice(0, 80);
+  if (creating || body.role !== undefined) {
+    if (!ADMIN_ROLES.includes(body.role)) return { error: 'Choose a role.' };
+    out.role = body.role;
+  }
+  if (body.eventId !== undefined || creating) out.eventId = String(body.eventId || '').trim().slice(0, 80);
+  if (out.role === 'event' && !out.eventId) return { error: 'Choose the event this account manages.' };
+  if (out.role && out.role !== 'event') out.eventId = '';
+  if (body.active !== undefined) out.active = !!body.active;
+  if (creating || body.password) {
+    const password = String(body.password || '');
+    if (password.length < 8) return { error: 'The password must be at least 8 characters.' };
+    out.password = password;
+  }
+  return { value: out };
+}
+router.post('/external/admin-users/login', requireBridge, async (req, res, next) => {
+  try {
+    const email = String(req.body?.email || '').trim().toLowerCase(), password = String(req.body?.password || '');
+    const user = email && await AdminUser.findOne({ email });
+    // compare even when the account is missing, so the reply takes the same time either way
+    const ok = await bcrypt.compare(password, user?.passwordHash || '$2a$10$abcdefghijklmnopqrstuv1234567890abcdefghijklmnopqrstu');
+    if (!user || !ok || user.active === false) return res.status(401).json({ message: 'Invalid admin credentials.' });
+    user.lastLoginAt = new Date(); await user.save();
+    res.json({ user: publicAdminUser(user) });
+  } catch (e) { next(e); }
+});
+router.get('/external/admin-users/:id/check', requireBridge, async (req, res, next) => {
+  try {
+    const user = /^[a-f\d]{24}$/i.test(req.params.id) && await AdminUser.findById(req.params.id);
+    if (!user || user.active === false) return res.status(404).json({ message: 'Account not found.' });
+    res.json({ user: publicAdminUser(user) });
+  } catch (e) { next(e); }
+});
+router.get('/external/admin-users', requireBridge, async (_req, res, next) => {
+  try { res.json({ users: (await AdminUser.find().sort({ role: 1, email: 1 })).map(publicAdminUser) }); } catch (e) { next(e); }
+});
+router.post('/external/admin-users', requireBridge, async (req, res, next) => {
+  try {
+    const { value, error } = readAdminUserInput(req.body || {}, true);
+    if (error) return res.status(400).json({ message: error });
+    if (await AdminUser.exists({ email: value.email })) return res.status(409).json({ message: 'An account with this email already exists.' });
+    const { password, ...rest } = value;
+    const user = await AdminUser.create({ ...rest, passwordHash: await bcrypt.hash(password, 10) });
+    res.status(201).json({ user: publicAdminUser(user) });
+  } catch (e) { next(e); }
+});
+router.patch('/external/admin-users/:id', requireBridge, async (req, res, next) => {
+  try {
+    if (!/^[a-f\d]{24}$/i.test(req.params.id)) return res.status(400).json({ message: 'Invalid account.' });
+    const user = await AdminUser.findById(req.params.id);
+    if (!user) return res.status(404).json({ message: 'Account not found.' });
+    const { value, error } = readAdminUserInput({ ...req.body, role: req.body?.role ?? user.role, eventId: req.body?.eventId ?? user.eventId }, false);
+    if (error) return res.status(400).json({ message: error });
+    if (value.email && value.email !== user.email && await AdminUser.exists({ email: value.email })) return res.status(409).json({ message: 'An account with this email already exists.' });
+    const { password, ...rest } = value;
+    Object.assign(user, rest);
+    if (password) user.passwordHash = await bcrypt.hash(password, 10);
+    await user.save();
+    res.json({ user: publicAdminUser(user) });
+  } catch (e) { next(e); }
+});
+router.delete('/external/admin-users/:id', requireBridge, async (req, res, next) => {
+  try {
+    if (!/^[a-f\d]{24}$/i.test(req.params.id)) return res.status(400).json({ message: 'Invalid account.' });
+    const gone = await AdminUser.findByIdAndDelete(req.params.id);
+    if (!gone) return res.status(404).json({ message: 'Account not found.' });
+    res.json({ ok: true });
+  } catch (e) { next(e); }
+});
+
 router.get('/external/nearby', requireBridge, async (_req, res, next) => {
   try {
     const saved = await SiteContent.findOne({ key: NEARBY_KEY }).lean();
