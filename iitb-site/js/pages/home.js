@@ -63,7 +63,11 @@
     // the loading screen in index.html stays up until the microscope slide is on screen
     function bootDone() {
         const boot = document.getElementById('gv-boot');
-        if (boot) requestAnimationFrame(() => boot.classList.add('is-done'));
+        if (!boot || boot.classList.contains('is-focused')) return;
+        // the logo snaps into sharp focus, then the page appears
+        boot.classList.add('is-focused');
+        const msg = boot.querySelector('.msg'); if (msg) msg.textContent = 'In focus';
+        setTimeout(() => boot.classList.add('is-done'), 900);
     }
     function paintScope(main) {
         if (!window.GVArt || !main.querySelector('.gv-scope-lens canvas')) return bootDone();
