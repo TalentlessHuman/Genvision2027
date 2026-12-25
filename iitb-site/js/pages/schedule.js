@@ -119,22 +119,21 @@
             board = cur.length || next
                 ? cur.map(e => row('NOW', e)).join('') + (next ? row('NEXT', next) : '')
                 : row('', null, todayIdx < days.length - 1 ? 'Service has ended for today. See you tomorrow' : 'Service has ended. Thank you for coming');
-        } else if (before && first) {
-            const f = first.items.find(e => e._s != null);
-            board = row('FIRST', f) + `<div class="mt-board-row is-note"><span class="mt-board-k"></span><span class="mt-board-n">${esc(first.name.replace(/^.*?·\s*/, ''))}</span></div>`;
         }
         const strip = board ? `<div class="mt-board" role="status" aria-label="Now and next">${board}</div>` : '';
 
         const html = `
             <section class="mt-page">
-                <div class="mt-head">
-                    <h1>${esc(sch.title || data.navigation.schedule || 'Schedule')}</h1>
-                    ${sch.sub ? `<p>${esc(sch.sub)}</p>` : ''}
-                </div>
+
                 ${days.length ? `
                 ${strip}
                 <div class="mt-sheet">
                     <div class="mt-sheet-top">
+                        <div class="mt-head">
+                            <h1>${esc(sch.title || data.navigation.schedule || 'Schedule')}</h1>
+                            ${sch.sub ? `<p>${esc(sch.sub)}</p>` : ''}
+                            <span class="mt-head-lines" aria-hidden="true">${days.map((_, i) => `<i class="l${i % 3}"></i>`).join('')}</span>
+                        </div>
                         <div class="mt-days" role="tablist" aria-label="Day">
                             ${days.map((d, i) => `<button type="button" role="tab" class="l${i % 3}${i === 0 ? ' is-on' : ''}" data-tab="${i}" aria-selected="${i === 0}"><i>${i + 1}</i>${esc(short(d.name))}</button>`).join('')}
                         </div>
@@ -146,7 +145,7 @@
                     </div>
                     <div class="mt-map">${days.map(line).join('')}</div>
                 </div>`
-                : `<p class="gv-coming-soon">${esc(sch.emptyText || 'The schedule will be announced soon. Stay tuned!')}</p>`}
+                : `<div class="mt-sheet"><div class="mt-head"><h1>${esc(sch.title || 'Schedule')}</h1></div><p class="mt-empty">${esc(sch.emptyText || 'The schedule will be announced soon. Stay tuned!')}</p></div>`}
             </section>`;
 
         return {
