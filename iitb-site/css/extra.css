@@ -2383,3 +2383,16 @@ html.gv-warping main { will-change: transform; }
 .gv-fx-lines i.l1 { background: #7a3e9d; } .gv-fx-lines i.l2 { background: #e0a100; }
 .gv-fx-rail { position: absolute; left: 0; right: 0; height: 4px; transform-origin: 100% 50%; background: linear-gradient(90deg, #00879a, #00879a 50%, #7a3e9d 50%, #7a3e9d); box-shadow: 0 1px 0 rgba(0,0,0,.4); opacity: 0; }
 .gv-fx-train { position: absolute; left: 0; filter: drop-shadow(0 6px 8px rgba(0,0,0,.45)); will-change: transform; }
+
+/* Team: night sky, stars, a constellation and the title shining in */
+.gv-navfx-flash.is-team, .gv-navfx-in.is-team { background: radial-gradient(ellipse 80% 50% at 50% 0%, #1a1946 0%, transparent 70%), radial-gradient(ellipse 60% 40% at 80% 90%, rgba(60,30,110,.45), transparent 70%), linear-gradient(180deg, #070a1f, #03040d 60%, #050515); }
+.gv-fx-stars { position: absolute; inset: 0; }
+.gv-fx-stars i { position: absolute; border-radius: 50%; background: #fff; box-shadow: 0 0 4px rgba(255,255,255,.8); opacity: 0; }
+.gv-fx-cons { position: absolute; left: 0; top: 0; overflow: visible; }
+.gv-fx-cons path { fill: none; stroke: rgba(255, 226, 160, .6); stroke-width: 1.2; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.gv-fx-star circle { fill: #fff; } .gv-fx-star .halo { fill: url(#none); fill: rgba(255, 214, 140, .22); stroke: rgba(255, 214, 140, .7); stroke-width: 1; }
+.gv-fx-star { opacity: 0; filter: drop-shadow(0 0 6px #ffd27a); }
+.gv-fx-teamhead { position: absolute; left: 0; right: 0; text-align: center; padding: 0 16px; }
+.gv-fx-teamhead h1 { margin: 0; font: italic 400 clamp(52px, 8vw, 110px)/1 'IM Fell English', Georgia, serif; color: #fff6e0; text-shadow: 0 0 30px rgba(255,220,150,.35); }
+.gv-fx-teamhead p { margin: 10px auto 12px; font: 600 12.5px 'Poppins', sans-serif; letter-spacing: .26em; text-transform: uppercase; color: rgba(238,244,251,.65); }
+.gv-fx-teamhead p { text-align: center !important; }
