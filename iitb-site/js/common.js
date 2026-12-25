@@ -37,6 +37,29 @@
     // Each menu item has its own transition (NAV_FX). The page that opens starts on the transition's last frame
     // (stored for a moment in sessionStorage) and fades it away, so the effect carries across the page change.
     const navReduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // what the page does on arrival (runs once it is drawn); pages without one just fade the veil
+    const NAV_ARRIVE = {
+        // Events: the marquee sign comes out of the screen toward you and lands in its place, then its bulbs light
+        events(root, veil) {
+            const sign = root.querySelector('.gv-marquee-sign');
+            if (!sign) return null;
+            sign.parentElement.style.perspective = '900px';
+            const lite = window.matchMedia('(max-width: 860px), (pointer: coarse)').matches;
+            if (veil) veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, delay: 150, easing: 'ease-out', fill: 'forwards' }).onfinish = () => veil.remove();
+            return [sign.animate([
+                { transform: `translate3d(0, ${lite ? 30 : 60}px, ${lite ? 520 : 780}px) rotateX(-16deg)`, opacity: 0, filter: 'blur(10px) brightness(1.6)', easing: 'cubic-bezier(.35,.1,.3,1)' },
+                { offset: .18, opacity: 1 },
+                { offset: .66, transform: 'translate3d(0, 0, -40px) rotateX(4deg)', filter: 'blur(0) brightness(1.15)', easing: 'ease-out' },
+                { offset: .82, transform: 'translate3d(0, 0, 10px) rotateX(-1deg)', easing: 'ease-in-out' },
+                { transform: 'none', opacity: 1, filter: 'none' }
+            ], { duration: 1300, easing: 'linear', fill: 'backwards' }),
+            // a small jolt as it lands
+            root.querySelector('main')?.animate([{ transform: 'none' }, { transform: 'translateY(4px)' }, { transform: 'translateY(-2px)' }, { transform: 'none' }], { duration: 260, delay: 860 }),
+            // bulbs flicker on once it is in place
+            sign.querySelector('.gv-bulbs')?.animate([{ opacity: 0 }, { opacity: .7, offset: .2 }, { opacity: .1, offset: .3 }, { opacity: 1, offset: .5 }, { opacity: .4, offset: .6 }, { opacity: 1 }], { duration: 600, delay: 1000, fill: 'backwards' })];
+        }
+    };
+    let navArrive = null; // { kind, veil, t0 } while the arrival plays
     (function navEntry() {
         let kind = null;
         try { kind = sessionStorage.getItem('gvNavFx'); sessionStorage.removeItem('gvNavFx'); } catch { /* storage blocked */ }
@@ -44,32 +67,34 @@
         const veil = document.createElement('div');
         veil.className = `gv-navfx-in is-${kind}`;
         document.documentElement.appendChild(veil);
-        const lift = () => setTimeout(() => {
-            const a = veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 650, easing: 'cubic-bezier(.3,.6,.3,1)', fill: 'forwards' });
-            a.onfinish = () => veil.remove();
-        }, 120);
-        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', lift, { once: true }); else lift();
-        setTimeout(() => veil.remove(), 3000); // never leave it up
+        navArrive = { kind, veil, t0: 0 };
+        const fade = () => { if (!veil.isConnected) return; veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 650, easing: 'cubic-bezier(.3,.6,.3,1)', fill: 'forwards' }).onfinish = () => veil.remove(); };
+        if (!NAV_ARRIVE[kind]) {
+            const lift = () => setTimeout(fade, 120);
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', lift, { once: true }); else lift();
+        }
+        setTimeout(() => { if (navArrive?.veil === veil && !navArrive.t0) { navArrive = null; fade(); } }, 2500); // never leave it up
     })();
+    // runs after every draw: the page is drawn again when fresh content arrives, so a running arrival
+    // is started again on the new elements at the point it had reached
+    function navArrived(root) {
+        if (!navArrive || !NAV_ARRIVE[navArrive.kind]) return;
+        const first = !navArrive.t0, now = performance.now();
+        if (first) navArrive.t0 = now;
+        const elapsed = now - navArrive.t0;
+        if (elapsed > 1800) { navArrive = null; return; }
+        const anims = NAV_ARRIVE[navArrive.kind](root, first ? navArrive.veil : null);
+        if (!anims && first) { const v = navArrive.veil; v.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: 'forwards' }).onfinish = () => v.remove(); navArrive = null; return; }
+        if (anims && !first) anims.forEach(a => { if (a) a.currentTime = elapsed; });
+        setTimeout(() => { navArrive = null; }, 1800 - elapsed);
+    }
 
     const NAV_FX = {
-        // Events: a lab light box flickers on, then the view zooms into its glowing panel
+        // Events: the lights go down like a cinema before the show (the marquee then flies in on the Events page)
         events(stage, lite) {
-            stage.innerHTML = `<i class="gv-navfx-dim"></i>
-                <div class="gv-fx-lb"><div class="gv-fx-lb-panel"><i class="gv-fx-lb-tube t1"></i><i class="gv-fx-lb-tube t2"></i><i class="gv-fx-lb-tube t3"></i></div><span class="gv-fx-lb-plate">LB-4 · 5000 K</span><i class="gv-fx-lb-led"></i></div>
-                <i class="gv-navfx-flash is-events"></i>`;
-            const box = stage.querySelector('.gv-fx-lb'), panel = stage.querySelector('.gv-fx-lb-panel'), led = stage.querySelector('.gv-fx-lb-led');
-            const T = lite ? .8 : 1;
-            stage.querySelector('.gv-navfx-dim').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220 * T, fill: 'forwards' });
-            box.animate([{ opacity: 0, transform: 'scale(.86) rotateX(14deg)' }, { opacity: 1, transform: 'scale(1) rotateX(0deg)' }], { duration: 320 * T, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' });
-            led.animate([{ opacity: .15 }, { opacity: 1 }], { duration: 60, delay: 300 * T, fill: 'forwards' });
-            // fluorescent tubes starting up: a few stutters, then steady light
-            panel.animate([{ opacity: .05 }, { opacity: .7, offset: .12 }, { opacity: .08, offset: .2 }, { opacity: .9, offset: .34 }, { opacity: .25, offset: .42 }, { opacity: 1, offset: .6 }, { opacity: .82, offset: .7 }, { opacity: 1 }],
-                { duration: 520 * T, delay: 320 * T, fill: 'forwards' });
-            // fly into the panel until it fills the screen
-            box.animate([{ transform: 'scale(1)' }, { transform: `scale(${lite ? 6 : 9})` }], { duration: 480 * T, delay: 860 * T, easing: 'cubic-bezier(.6,0,.9,.4)', fill: 'forwards', composite: 'replace' });
-            stage.querySelector('.gv-navfx-flash').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260 * T, delay: 1080 * T, easing: 'ease-in', fill: 'forwards' });
-            return 1340 * T;
+            stage.innerHTML = '<i class="gv-navfx-flash is-events"></i>';
+            stage.firstElementChild.animate([{ opacity: 0 }, { opacity: 1 }], { duration: lite ? 320 : 420, easing: 'ease-in', fill: 'forwards' });
+            return lite ? 340 : 440;
         }
     };
     function runNavFx(kind, url) {
@@ -405,6 +430,7 @@
             wireMenu(root);
             result.after?.(root.querySelector('main'), data);
             matchLogoBackgrounds(root.querySelector('main'));
+            navArrived(root);
             if (fresh && location.hash) root.querySelector(location.hash)?.scrollIntoView();
         };
 
