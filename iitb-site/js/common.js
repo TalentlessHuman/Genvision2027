@@ -25,7 +25,6 @@
         game: MAIN_SITE + '/game',
         testimonials: 'feedback.html',
         nearby: 'stay-food.html',
-        faq: 'faq.html',
         contact: 'contact.html'
     };
     // Images kept in this folder; any other "/..." image is loaded from the main server.
@@ -49,7 +48,7 @@
         veil.className = `gv-navfx-in is-${kind}`;
         document.documentElement.appendChild(veil);
         navArrive = { kind, veil, t0: 0 };
-        const fade = () => { if (!veil.isConnected) return; veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ['events', 'schedule', 'team', 'speakers', 'gallery', 'testimonials', 'nearby'].includes(kind) ? 260 : 650, easing: 'cubic-bezier(.3,.6,.3,1)', fill: 'forwards' }).onfinish = () => veil.remove(); };
+        const fade = () => { if (!veil.isConnected) return; veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ['events', 'schedule', 'team', 'speakers', 'gallery', 'testimonials', 'nearby', 'contact'].includes(kind) ? 260 : 650, easing: 'cubic-bezier(.3,.6,.3,1)', fill: 'forwards' }).onfinish = () => veil.remove(); };
         if (!NAV_ARRIVE[kind]) {
             const lift = () => setTimeout(fade, 120);
             if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', lift, { once: true }); else lift();
@@ -324,8 +323,48 @@
             stage.querySelector('.gv-navfx-flash').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 10, delay: 330 * T, fill: 'both' });
             stage.querySelector('.gv-fx-sfhead h1').animate([{ opacity: 0, transform: 'translateY(16px)', filter: 'blur(4px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 500 * T, delay: 1480 * T, easing: 'ease-out', fill: 'both' });
             return 2050 * T;
+        },
+        // Contact: a chat bubble pops up with typing dots, grows into the chat window where it sits on the Contact
+        // page, and the team's header and first message appear
+        contact(stage, lite) {
+            let logo = '';
+            try { const c = JSON.parse(localStorage.getItem('gv_static_content') || 'null'); logo = img(c?.brand?.logo || D.initial?.brand?.logo || ''); } catch { /* no logo */ }
+            const vw = window.innerWidth, vh = window.innerHeight, box = navChatBox(), T = lite ? .85 : 1;
+            stage.innerHTML = `<i class="gv-navfx-flash is-contact"></i>
+                <div class="gv-fx-chat" style="left:${box.left}px;top:${box.top}px;width:${box.width}px;height:${box.height}px">
+                    <div class="gv-fx-chathead"><span class="av">${logo ? `<img src="${esc(logo)}" alt="">` : ''}</span><div><b>Genvision Team</b><small><i></i>Online · we usually reply within a day</small></div></div>
+                    <p class="gv-fx-hello">Hi there! Welcome to Genvision 2027.</p>
+                </div>
+                <div class="gv-fx-bubble"><i></i><i></i><i></i></div>`;
+            stage.querySelector('.gv-navfx-flash').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300 * T, easing: 'ease-in', fill: 'forwards' });
+            // the bubble pops up with typing dots
+            const bubble = stage.querySelector('.gv-fx-bubble');
+            bubble.animate([{ transform: 'translate(-50%, -50%) scale(0)', opacity: 0 }, { transform: 'translate(-50%, -50%) scale(1.15)', opacity: 1, offset: .6 }, { transform: 'translate(-50%, -50%) scale(1)', opacity: 1 }],
+                { duration: 380 * T, delay: 260 * T, easing: 'cubic-bezier(.2,.9,.3,1.2)', fill: 'both' });
+            bubble.querySelectorAll('i').forEach((dot, i) => dot.animate([{ transform: 'translateY(0)', opacity: .4 }, { transform: 'translateY(-5px)', opacity: 1 }, { transform: 'translateY(0)', opacity: .4 }],
+                { duration: 420, delay: (420 + i * 120) * T, iterations: 2 }));
+            // it grows into the chat window (the window starts as the bubble and opens out to its place)
+            const chat = stage.querySelector('.gv-fx-chat');
+            const bw = 86, bh = 44, sx = bw / box.width, sy = bh / box.height;
+            const dx = vw / 2 - (box.left + box.width / 2), dy = vh / 2 - (box.top + box.height / 2);
+            chat.animate([
+                { transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`, borderRadius: '22px', backgroundColor: '#f6f1e3', opacity: 0 },
+                { transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`, borderRadius: '22px', backgroundColor: '#f6f1e3', opacity: 1, offset: .05 },
+                { transform: 'none', borderRadius: '6px', backgroundColor: '#0a1c18', opacity: 1 }
+            ], { duration: 520 * T, delay: 1000 * T, easing: 'cubic-bezier(.6,0,.2,1)', fill: 'both' });
+            bubble.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120 * T, delay: 1020 * T, fill: 'forwards', composite: 'replace' });
+            // header, then the first message
+            stage.querySelector('.gv-fx-chathead').animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 300 * T, delay: 1480 * T, fill: 'both' });
+            stage.querySelector('.gv-fx-hello').animate([{ opacity: 0, transform: 'translateY(10px) scale(.92)' }, { opacity: 1, transform: 'none' }], { duration: 320 * T, delay: 1620 * T, easing: 'cubic-bezier(.2,.9,.3,1.3)', fill: 'both' });
+            return 2000 * T;
         }
     };
+    function navChatBox() { // where the Contact page's chat window sits (remembered from the last visit at this width, else estimated)
+        try { const m = JSON.parse(localStorage.getItem('gvChatBox') || 'null'); if (m && Math.abs(m.w - window.innerWidth) < 40 && Math.abs(m.h - window.innerHeight) < 60) return m; } catch { /* estimate */ }
+        const w = window.innerWidth, h = window.innerHeight, phone = w <= 560, width = phone ? w - 44 : Math.min(760, w - 40);
+        const top = phone ? 74 : 98;
+        return { left: Math.round((w - width) / 2), top, width: Math.round(width), height: Math.round(h - top - (phone ? 22 : 26)) };
+    }
     function navStayBox() { // where the Stay & Food title sits (remembered from the last visit at this width, else estimated)
         try { const m = JSON.parse(localStorage.getItem('gvStayBox') || 'null'); if (m && Math.abs(m.w - window.innerWidth) < 40) return m; } catch { /* estimate */ }
         const w = window.innerWidth, phone = w <= 560, pad = phone ? 12 : Math.max(14, Math.min(64, w * .05)), width = Math.min(1100, w - 2 * pad);
@@ -423,7 +462,7 @@
         const speaker = clean.match(/^\/speakers\/([^/]+)$/);
         if (speaker) return `speaker.html?s=${speaker[1]}`;
         const page = Object.entries({ '/about': 'about', '/events': 'events', '/schedule': 'schedule', '/team': 'team', '/speakers': 'speakers',
-            '/gallery': 'gallery', '/game': 'game', '/feedback': 'testimonials', '/nearby': 'nearby', '/faq': 'faq', '/contact': 'contact' })
+            '/gallery': 'gallery', '/game': 'game', '/feedback': 'testimonials', '/nearby': 'nearby', '/contact': 'contact' })
             .find(([route]) => route === clean);
         if (page) return PAGES[page[1]] + rest;
         return MAIN_SITE + value;
@@ -699,6 +738,8 @@
             result.after?.(root.querySelector('main'), data);
             matchLogoBackgrounds(root.querySelector('main'));
             navArrived(root);
+            const chatEl = page === 'contact' && root.querySelector('.gv-chat');
+            if (chatEl) try { const r = chatEl.getBoundingClientRect(); localStorage.setItem('gvChatBox', JSON.stringify({ w: window.innerWidth, h: window.innerHeight, left: Math.round(r.left), top: Math.round(r.top + window.scrollY), width: Math.round(r.width), height: Math.round(r.height) })); } catch { /* ignore */ }
             const stayH1 = page === 'nearby' && root.querySelector('.gv-sf-head h1');
             if (stayH1) try { const r = stayH1.getBoundingClientRect(); localStorage.setItem('gvStayBox', JSON.stringify({ w: window.innerWidth, top: Math.round(r.top + window.scrollY), left: Math.round(r.left), width: Math.round(r.width) })); } catch { /* ignore */ }
             const voiceH1 = page === 'testimonials' && root.querySelector('.gv-onair h1');

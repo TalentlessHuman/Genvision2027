@@ -55,7 +55,6 @@ const SECTIONS = [
     'gallery',
     'about',
     'game',
-    'faq',
     'contact',
 ];
 
