@@ -1089,3 +1089,91 @@ button.gv-lightbox-frame { border: 0; font: inherit; color: inherit; cursor: zoo
 }
 
 .gv-sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } /* heading kept for screen readers only */
+
+/* ================= Home: sections as lab instruments released by the unzipping helix ================= */
+.gv-hx-card.gv-inst { padding: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; overflow: visible;
+    opacity: 0; transform: translateX(var(--from, 0)) scale(.35); transition: opacity .55s ease, transform .75s cubic-bezier(.2, .9, .25, 1.1); }
+.gv-hx-node.is-l .gv-inst { --from: 40%; transform-origin: 100% 40%; }
+.gv-hx-node.is-r .gv-inst { --from: -40%; transform-origin: 0% 40%; }
+.gv-hx-node.is-open .gv-hx-card.gv-inst { opacity: 1; transform: none; }
+.gv-hx-node .gv-hx-dot, .gv-hx-node .gv-hx-rung { display: none; }
+
+/* About: lab notebook */
+.gv-nb { display: flex; filter: drop-shadow(0 22px 34px rgba(0, 0, 0, .55)); }
+.gv-nb-rings { flex: 0 0 26px; display: flex; flex-direction: column; justify-content: space-around; padding: 18px 0; background: #d9d2bf; border-radius: 4px 0 0 4px; }
+.gv-nb-rings i { display: block; width: 34px; height: 10px; margin-left: -12px; border-radius: 6px; background: linear-gradient(180deg, #f4f4f4, #8d939b 55%, #4c5157); box-shadow: 0 2px 3px rgba(0, 0, 0, .5); }
+.gv-nb-page { flex: 1; position: relative; padding: 30px 30px 24px 58px; border-radius: 0 4px 4px 0;
+    background: linear-gradient(90deg, transparent 42px, rgba(220, 60, 60, .55) 42px 44px, transparent 44px), repeating-linear-gradient(180deg, #fbf8ef 0 33px, #b9cbe6 33px 34px); background-color: #fbf8ef; }
+#root .gv-nb-page p { margin: 0 0 6px; font: 600 23px/34px 'Caveat', cursive; color: #1d3a86; }
+.gv-nb-link { font: 700 22px/34px 'Caveat', cursive; color: #b8322f !important; text-decoration: none; }
+.gv-nb-link:hover { text-decoration: underline; }
+
+/* Announcements: UV transilluminator holding the gel */
+.gv-uv { padding: 14px; border-radius: 6px; background: linear-gradient(180deg, #2b2f38, #16181d); box-shadow: 0 24px 46px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .08); }
+.gv-uv .gv-gel { margin: 0; box-shadow: 0 0 40px rgba(150, 80, 255, .35); background: radial-gradient(ellipse 85% 70% at 50% 45%, rgba(140, 70, 220, .45), transparent 72%), linear-gradient(180deg, #1c1035, #0d0820); }
+
+/* Events: 6-well culture plate */
+.gv-plate { padding: 14px 16px 18px; border-radius: 14px; background: linear-gradient(160deg, rgba(235, 242, 250, .2), rgba(190, 205, 225, .1)); box-shadow: 0 24px 46px rgba(0, 0, 0, .5), inset 0 0 0 1px rgba(255, 255, 255, .06); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); margin-bottom: 14px; }
+.gv-plate-cols { display: grid; grid-template-columns: 18px repeat(3, 1fr); padding-left: 0; margin-bottom: 4px; }
+.gv-plate-cols::before { content: ''; }
+.gv-plate-cols i, .gv-plate-rows i { font: 700 11px 'Courier Prime', monospace; font-style: normal; color: rgba(230, 238, 250, .65); text-align: center; }
+.gv-plate-body { display: grid; grid-template-columns: 18px 1fr; }
+.gv-plate-rows { display: grid; align-content: space-around; }
+.gv-plate-wells { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 12px; }
+.gv-well { display: flex; flex-direction: column; align-items: center; gap: 6px; text-decoration: none; color: #eef4fb; text-align: center; }
+.gv-well-dish { position: relative; display: block; width: 100%; aspect-ratio: 1; border-radius: 50%; overflow: hidden;
+    background: radial-gradient(circle at 50% 45%, rgba(255, 120, 150, .55), rgba(220, 60, 110, .45) 70%, rgba(120, 20, 60, .6)); box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .18), inset 0 6px 14px rgba(0, 0, 0, .45); }
+.gv-well-dish img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; opacity: .92; transition: transform .35s; }
+.gv-well-dish::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 32% 26%, rgba(255, 255, 255, .45), transparent 26%), radial-gradient(circle at 50% 50%, transparent 60%, rgba(255, 110, 150, .35) 100%); }
+.gv-well:hover .gv-well-dish img { transform: scale(1.08); }
+.gv-well b { font: 600 12.5px/1.2 'Oswald', sans-serif; letter-spacing: .06em; text-transform: uppercase; }
+.gv-well small { font: 500 11.5px 'Poppins', sans-serif; color: #5ce1e6; }
+.gv-well.is-empty .gv-well-dish { opacity: .55; }
+
+/* Speakers: centrifuge rotor */
+.gv-rotor { position: relative; width: min(380px, 100%); aspect-ratio: 1; margin: 0 auto 16px; border-radius: 50%;
+    background: radial-gradient(circle, #3a3f48 0 18%, #20242b 19% 64%, #2d323a 65% 69%, #15181d 70%); box-shadow: 0 24px 50px rgba(0, 0, 0, .6), inset 0 0 0 6px #3d434d, inset 0 0 30px rgba(0, 0, 0, .7); }
+.gv-rotor-spin { position: absolute; inset: 0; animation: gvSpin 48s linear infinite; }
+.gv-rotor:hover .gv-rotor-spin, .gv-rotor:hover .gv-rotor-slot span, .gv-rotor:hover .gv-rotor-slot em { animation-play-state: paused; }
+.gv-rotor-slot { --a: calc(360deg / var(--n) * var(--i)); position: absolute; left: 50%; top: 50%; width: 27%; aspect-ratio: 1; margin: -13.5% 0 0 -13.5%;
+    transform: rotate(var(--a)) translateY(-128%) rotate(calc(-1 * var(--a))); text-decoration: none; }
+.gv-rotor-tube { display: flex; align-items: flex-end; justify-content: center; width: 100%; height: 100%; border-radius: 50%; overflow: hidden; animation: gvSpin 48s linear infinite reverse;
+    background: radial-gradient(circle at 50% 40%, #0f2a40, #071422); box-shadow: inset 0 0 0 3px #59616d, inset 0 4px 10px rgba(0, 0, 0, .7); }
+.gv-rotor-tube img { width: 92%; height: 92%; object-fit: contain; object-position: bottom; }
+.gv-rotor-tube b { font: 600 11px 'Poppins', sans-serif; color: #fff; padding: 10px; text-align: center; }
+.gv-rotor-slot em { position: absolute; left: 50%; top: 102%; transform: translateX(-50%); padding: 3px 7px; border-radius: 3px; background: rgba(2, 6, 15, .85); color: #fff; font: 600 11px 'Poppins', sans-serif; font-style: normal; white-space: nowrap; opacity: 0; transition: opacity .2s; pointer-events: none; animation: gvSpin 48s linear infinite reverse; }
+.gv-rotor-slot:hover em { opacity: 1; }
+.gv-rotor-slot:hover .gv-rotor-tube { box-shadow: inset 0 0 0 3px #5ce1e6, 0 0 22px rgba(92, 225, 230, .5); }
+.gv-rotor-hub { position: absolute; left: 50%; top: 50%; width: 30%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; display: grid; place-content: center; text-align: center;
+    background: radial-gradient(circle at 40% 35%, #8b929c, #3b4048 70%); box-shadow: 0 4px 12px rgba(0, 0, 0, .6); }
+.gv-rotor-hub b { font: 400 30px/1 'Anton', sans-serif; color: #fff; }
+.gv-rotor-hub small { font: 700 9px 'Courier Prime', monospace; letter-spacing: .08em; color: rgba(255, 255, 255, .7); }
+@keyframes gvSpin { to { transform: rotate(360deg); } }
+.gv-rotor-spin { transform-origin: 50% 50%; }
+.gv-rotor-slot .gv-rotor-tube { transform-origin: 50% 50%; }
+
+/* Dates: PCR thermal cycler */
+.gv-pcr { padding: 18px; border-radius: 10px; background: linear-gradient(180deg, #e4e7ec, #b8bec8); box-shadow: 0 24px 46px rgba(0, 0, 0, .55), inset 0 2px 0 rgba(255, 255, 255, .7); }
+.gv-pcr-screen { padding: 16px 18px; border-radius: 5px; background: linear-gradient(180deg, #0c2a24, #061a16); box-shadow: inset 0 0 0 3px #2b3036, inset 0 6px 16px rgba(0, 0, 0, .6); color: #6dffc4; font-family: 'Courier Prime', monospace; }
+.gv-pcr-head { display: flex; justify-content: space-between; gap: 10px; padding-bottom: 10px; margin-bottom: 8px; font-size: 12px; font-weight: 700; letter-spacing: .12em; background: linear-gradient(rgba(109, 255, 196, .3), rgba(109, 255, 196, .3)) bottom / 100% 1px no-repeat; }
+.gv-pcr ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.gv-pcr li { display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; gap: 14px; }
+.gv-pcr li b { font: 400 28px/1 'Anton', sans-serif; letter-spacing: .03em; color: #b6ffe2; text-shadow: 0 0 12px rgba(109, 255, 196, .6); white-space: nowrap; }
+.gv-pcr li span { font: 400 14px/1.35 'Poppins', sans-serif; color: rgba(190, 255, 228, .85); }
+.gv-pcr li em { font-style: normal; font-weight: 700; font-size: 14px; text-align: right; color: #ffcf73; }
+.gv-pcr li em small { display: block; font-size: 10px; letter-spacing: .1em; color: rgba(255, 207, 115, .7); text-transform: uppercase; }
+.gv-pcr-keys { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+.gv-pcr-keys i { width: 34px; height: 34px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #f6f7f9, #9aa2ad); box-shadow: 0 3px 6px rgba(0, 0, 0, .3); }
+.gv-pcr-run { margin-left: auto; padding: 12px 20px; border-radius: 3px; background: #16a36a; color: #fff !important; font: 700 14px 'Poppins', sans-serif; text-decoration: none; box-shadow: 0 4px 0 #0d6b45, 0 8px 18px rgba(0, 0, 0, .3); }
+.gv-pcr-run:hover { background: #19b877; }
+
+@media (max-width: 860px) {
+    .gv-hx-node.is-l .gv-inst, .gv-hx-node.is-r .gv-inst { --from: -35%; transform-origin: 0% 40%; }
+    .gv-nb-page { padding: 24px 18px 18px 50px; }
+    #root .gv-nb-page p { font-size: 21px; }
+    .gv-pcr li { grid-template-columns: auto 1fr; }
+    .gv-pcr li em { grid-column: 1 / -1; text-align: left; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .gv-rotor-spin, .gv-rotor-tube, .gv-rotor-slot em { animation: none; }
+}
