@@ -1,14 +1,13 @@
 /*
- * Team page as a collectible card set: "The Genvision 2027 set".
- * Every member is a holographic trading card (tilt + foil that follow the pointer, click to flip).
- * Each team is a booster pack; Overall Coordinators are Legendary, Managers Rare, Coordinators Common.
- * Backup of the previous design: team-classic.html (js/pages/team-classic.js).
+ * Team page as a night sky: every member is a star, every team a constellation.
+ * Overall Coordinators are the golden guiding stars; Managers shine brighter than Coordinators.
+ * Hover or tap a star to see the person's portrait (face-centred crop), name and role.
+ * Other versions: team-cards.html (trading cards) and team-classic.html (the original page).
  */
 (function () {
     'use strict';
-    const { esc, img, D } = window.GV;
+    const { esc, img, cloudImg, D } = window.GV;
 
-    // Same grouping as before: Overall Coordinators first, then each team.
     function teamGroups(data) {
         const people = (data.team.items || []).filter(person => person.name && person.name !== 'Name');
         const rankOf = person => { const n = parseFloat(person.order); return Number.isFinite(n) ? n : Infinity; };
@@ -31,58 +30,75 @@
         }
         return [...groups.values()].filter(group => group.people.length).map(group => ({ ...group, people: group.people.sort(byTeam) }));
     }
-    const COLORS = ['#f2c14e', '#ff5c7a', '#5ce1e6', '#8b7bff', '#3ddc84', '#ff9a2e', '#4da3ff', '#ff7ad9', '#c4e83c', '#f25f5c', '#9be15d', '#6a8cff', '#ffb36b', '#45d3b0'];
-    const rarity = person => ['legendary', 'rare', 'common', 'common'][D.teamRank(person.role)];
-    const RARITY_MARK = { legendary: '★★★', rare: '★★', common: '★' };
+
+    // seeded random, so each constellation keeps its shape between visits
+    const rng = seed => { let a = 0; for (const ch of seed) a = (a * 31 + ch.charCodeAt(0)) | 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
+    const TINTS = ['#ffd27a', '#ff9ab8', '#9ff3ff', '#b9a8ff', '#8ff0b8', '#ffc08a', '#9cc8ff', '#ffa8ec', '#e3f59a', '#ffb0a8', '#bff2a0', '#a8b8ff'];
     const roleLine = person => String(person.role || '').split(' · ').map(p => p.trim()).filter(Boolean).join(' · ');
+
+    // Star positions (in % of the constellation's box) and the lines joining them (a minimum spanning tree).
+    function layout(group) {
+        const R = rng(group.key), n = group.people.length, pts = [];
+        const minD = Math.max(9, 30 - n * 1.2);
+        for (let i = 0; i < n; i++) {
+            let best = null;
+            for (let tries = 0; tries < 300; tries++) {
+                const p = i === 0 ? [50 + (R() - .5) * 10, 40 + (R() - .5) * 10] : [8 + R() * 84, 8 + R() * 80];
+                if (pts.every(q => Math.hypot(q[0] - p[0], (q[1] - p[1]) * .8) >= minD)) { best = p; break; }
+                if (!best) best = p;
+            }
+            pts.push(best);
+        }
+        const inTree = [0], edges = [];
+        while (inTree.length < n) {
+            let pick = null, d = Infinity;
+            for (const a of inTree) for (let b = 0; b < n; b++) if (!inTree.includes(b)) {
+                const dd = Math.hypot(pts[a][0] - pts[b][0], pts[a][1] - pts[b][1]);
+                if (dd < d) { d = dd; pick = [a, b]; }
+            }
+            edges.push(pick); inTree.push(pick[1]);
+        }
+        return { pts, edges };
+    }
 
     window.GV.start(data => {
         const groups = teamGroups(data);
-        const everyone = [...new Set(groups.flatMap(g => g.people))];
-        const total = everyone.length;
-        const numberOf = person => String(everyone.indexOf(person) + 1).padStart(2, '0');
-        const logo = img(data.brand?.logo || D.initial.brand.logo);
+        const total = new Set(groups.flatMap(g => g.people)).size;
+        const face = person => person.img ? (cloudImg(img(person.img), 'c_fill,g_face,w_260,h_260') || img(person.img)) : '';
 
-        const card = (person, i, group, color) => {
-            const r = rarity(person);
+        const constellation = (g, gi) => {
+            const { pts, edges } = layout(g), tint = gi === 0 ? '#ffd27a' : TINTS[gi % TINTS.length];
+            const h = g.key === 'oc' ? 300 : Math.round(260 + g.people.length * 12);
             return `
-            <button type="button" class="gv-tc is-${r}" style="--team:${color};--i:${i}" aria-label="${esc(person.name)}, ${esc(roleLine(person))}. Flip card">
-                <span class="gv-tc-inner">
-                    <span class="gv-tc-face gv-tc-front">
-                        <span class="gv-tc-top"><b>${esc(person.name.trim())}</b><i title="${r}">${RARITY_MARK[r]}</i></span>
-                        <span class="gv-tc-art">${person.img ? `<img src="${esc(img(person.img))}" alt="" loading="lazy">` : `<em>${esc(D.initials(person.name))}</em>`}</span>
-                        <span class="gv-tc-type">${esc(roleLine(person) || group.title)}</span>
-                        <span class="gv-tc-foot"><small>GV27 · ${r}</small><small>${numberOf(person)}/${total}</small></span>
-                        <span class="gv-tc-holo" aria-hidden="true"></span><span class="gv-tc-glare" aria-hidden="true"></span>
-                    </span>
-                    <span class="gv-tc-face gv-tc-back">
-                        <span class="gv-tc-back-logo"><img src="${esc(logo)}" alt=""></span>
-                        <b>${esc(person.name.trim())}</b>
-                        <span>${esc(roleLine(person) || group.title)}</span>
-                        ${person.contact ? `<small>${esc(person.contact)}</small>` : ''}
-                        <i>Genvision 2027 · ${numberOf(person)}/${total}</i>
-                    </span>
-                </span>
-            </button>`;
-        };
-        const packs = groups.map((g, i) => `
-            <button type="button" class="gv-pack${i === 0 ? ' is-open' : ''}" data-pack="${esc(g.key)}" style="--team:${COLORS[i % COLORS.length]}" aria-pressed="${i === 0}">
-                <span class="gv-pack-foil" aria-hidden="true"></span>
-                <b>${esc(g.title).replace(/\//g, '/<wbr>')}</b><small>${g.people.length} card${g.people.length > 1 ? 's' : ''}</small>
-            </button>`).join('');
-        const deck = g => {
-            const color = COLORS[groups.indexOf(g) % COLORS.length];
-            return `<div class="gv-deck" data-deck="${esc(g.key)}">${g.people.map((p, i) => card(p, i, g, color)).join('')}</div>`;
+            <figure class="gv-const${g.key === 'oc' ? ' is-guiding' : ''}" style="--tint:${tint};--h:${h}px">
+                <div class="gv-const-field">
+                <svg class="gv-const-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${edges.map(([a, b]) => `<line x1="${pts[a][0].toFixed(1)}" y1="${pts[a][1].toFixed(1)}" x2="${pts[b][0].toFixed(1)}" y2="${pts[b][1].toFixed(1)}"/>`).join('')}</svg>
+                ${g.people.map((p, i) => {
+                    const rank = D.teamRank(p.role), size = [26, 18, 12, 12][rank];
+                    const below = pts[i][1] < 38; // near the top: open the portrait downwards
+                    return `
+                    <button type="button" class="gv-star r${rank}${below ? ' is-below' : ''}${pts[i][0] > 70 ? ' is-left' : pts[i][0] < 30 ? ' is-right' : ''}" style="left:${pts[i][0].toFixed(1)}%;top:${pts[i][1].toFixed(1)}%;--s:${size}px;--d:${(i * .53 % 3).toFixed(2)}s" aria-label="${esc(p.name.trim())}, ${esc(roleLine(p))}">
+                        <i class="gv-star-core" aria-hidden="true"></i>
+                        <span class="gv-star-card" aria-hidden="true">
+                            ${face(p) ? `<img src="${esc(face(p))}" alt="" loading="lazy">` : `<em>${esc(D.initials(p.name))}</em>`}
+                            <b>${esc(p.name.trim())}</b><small>${esc(roleLine(p) || g.title)}</small>
+                        </span>
+                    </button>`;
+                }).join('')}
+                </div>
+                <figcaption><b>${esc(g.title)}</b><small>${g.people.length} star${g.people.length > 1 ? 's' : ''}</small></figcaption>
+            </figure>`;
         };
 
         const html = `
-            <section class="gv-set">
-                <header class="gv-set-head">
+            <section class="gv-sky">
+                <canvas class="gv-sky-stars" aria-hidden="true"></canvas>
+                <header class="gv-sky-head">
                     <h1>${esc(data.team.title || 'Our Team')}</h1>
-                    <p>The Genvision 2027 collector's set · ${total} cards · ${groups.length} packs</p>
-                    <ul class="gv-set-key" aria-label="Rarity"><li class="is-legendary">★★★ Legendary · Overall Coordinators</li><li class="is-rare">★★ Rare · Managers</li><li class="is-common">★ Common · Coordinators</li></ul>
+                    <p>${total} stars · ${groups.length} constellations · hover or tap a star</p>
+                    <a class="gv-sky-switch" href="team-cards.html">See the team as trading cards →</a>
                 </header>
-                ${total ? `<div class="gv-packs" role="group" aria-label="Teams">${packs}</div><div class="gv-table">${groups[0] ? deck(groups[0]) : ''}</div><p class="gv-set-hint">Tilt a card to catch the foil · tap it to flip</p>`
+                ${total ? `<div class="gv-sky-map">${groups.map(constellation).join('')}</div>`
                     : `<p class="gv-coming-soon">${esc(data.team.emptyText || 'Our coordinators will be announced soon. Stay tuned!')}</p>`}
             </section>`;
 
@@ -90,30 +106,31 @@
             html,
             title: data.team.title || 'Team',
             after(main) {
-                const table = main.querySelector('.gv-table');
-                if (!table) return;
-                const fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-                const wire = () => table.querySelectorAll('.gv-tc').forEach(el => {
-                    el.addEventListener('click', () => el.classList.toggle('is-flipped'));
-                    if (!fine) return;
-                    el.addEventListener('pointermove', e => {
-                        const b = el.getBoundingClientRect(), x = (e.clientX - b.left) / b.width, y = (e.clientY - b.top) / b.height;
-                        el.classList.add('is-tilting');
-                        el.style.setProperty('--rx', `${((.5 - y) * 18).toFixed(1)}deg`);
-                        el.style.setProperty('--ry', `${((x - .5) * 22).toFixed(1)}deg`);
-                        el.style.setProperty('--px', `${(x * 100).toFixed(1)}%`);
-                        el.style.setProperty('--py', `${(y * 100).toFixed(1)}%`);
-                    });
-                    el.addEventListener('pointerleave', () => { el.classList.remove('is-tilting'); ['--rx', '--ry'].forEach(k => el.style.setProperty(k, '0deg')); });
-                });
-                wire();
-                main.querySelectorAll('[data-pack]').forEach(btn => btn.addEventListener('click', () => {
-                    const g = groups.find(x => x.key === btn.dataset.pack);
-                    if (!g) return;
-                    main.querySelectorAll('[data-pack]').forEach(b => { const on = b === btn; b.classList.toggle('is-open', on); b.setAttribute('aria-pressed', String(on)); });
-                    table.innerHTML = deck(g); // re-dealt with the deal-in animation
-                    wire();
+                // the background sky: thousands of faint stars and a soft band of the Milky Way
+                const cv = main.querySelector('.gv-sky-stars'), sky = main.querySelector('.gv-sky');
+                const paint = () => {
+                    const w = sky.clientWidth, h = sky.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
+                    cv.width = w * dpr; cv.height = h * dpr;
+                    const g = cv.getContext('2d'); g.scale(dpr, dpr);
+                    const R = rng('genvision-sky');
+                    const band = g.createLinearGradient(0, h * .1, w, h * .7);
+                    band.addColorStop(0, 'rgba(120,110,255,0)'); band.addColorStop(.45, 'rgba(150,140,255,.10)'); band.addColorStop(.55, 'rgba(120,200,255,.08)'); band.addColorStop(1, 'rgba(120,110,255,0)');
+                    g.fillStyle = band; g.fillRect(0, 0, w, h);
+                    const count = Math.round(w * h / 900);
+                    for (let i = 0; i < count; i++) {
+                        const x = R() * w, y = R() * h, r = Math.pow(R(), 4) * 1.6 + .25, a = .25 + R() * .6;
+                        g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fillStyle = `rgba(${220 + R() * 35 | 0},${225 + R() * 30 | 0},255,${a})`; g.fill();
+                    }
+                };
+                paint();
+                let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(paint, 200); });
+                // touch: tapping a star shows its portrait; tapping elsewhere hides it
+                main.querySelectorAll('.gv-star').forEach(s => s.addEventListener('click', e => {
+                    e.stopPropagation();
+                    main.querySelectorAll('.gv-star.is-on').forEach(o => o !== s && o.classList.remove('is-on'));
+                    s.classList.toggle('is-on');
                 }));
+                main.addEventListener('click', () => main.querySelectorAll('.gv-star.is-on').forEach(o => o.classList.remove('is-on')));
             }
         };
     });
