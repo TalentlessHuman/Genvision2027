@@ -2872,3 +2872,18 @@ html.gv-warping main { will-change: transform; }
 .gv-bc-screen { margin-top: clamp(-26px, -1.6vw, -10px); }
 .gv-bc-pick { min-width: 0; }
 .gv-bc-pick .nm { max-width: 100%; overflow-wrap: anywhere; }
+/* line-up on top, broadcast screen below (picked by the visitor, no timer) */
+.gv-bc2 { padding-bottom: clamp(50px, 8vh, 90px); }
+.gv-bc2 .gv-bc-screen { margin: clamp(20px, 4vh, 44px) auto 0; width: calc(100% - 32px); scroll-margin-top: 90px; }
+.gv-bc-now { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 600 13px 'Oswald', sans-serif; letter-spacing: .18em; text-transform: uppercase; color: rgba(238, 244, 251, .85); }
+.gv-lineup-person.is-picked img { filter: drop-shadow(0 0 2px rgba(92, 225, 230, .9)) drop-shadow(0 -6px 34px rgba(92, 225, 230, .45)); }
+.gv-lineup-person.is-picked .gv-lineup-name { opacity: 1; transform: translate(-50%, 0); box-shadow: 0 0 0 1px #5ce1e6, 0 0 18px rgba(92, 225, 230, .4); }
+.gv-lineup-row:hover .gv-lineup-person.is-picked:not(:hover) .gv-lineup-name { opacity: 0; }
+@media (max-width: 860px) { .gv-bc2 .gv-bc-screen { width: auto; margin: 18px 12px 0; } .gv-bc-now { font-size: 11px; letter-spacing: .1em; } }
+#root .gv-bc-name .l, #root .gv-bc-name .f:only-child { overflow-wrap: normal; white-space: nowrap; }
+#root .gv-bc-name.is-long .l, #root .gv-bc-name.is-long .f:only-child { font-size: .78em; }
+#root .gv-bc-name.is-xlong .l, #root .gv-bc-name.is-xlong .f:only-child { font-size: .6em; }
+@media (max-width: 860px) {
+    #root .gv-bc-name.is-long .l, #root .gv-bc-name.is-long .f:only-child { font-size: .72em; }
+    #root .gv-bc-name.is-xlong .l, #root .gv-bc-name.is-xlong .f:only-child { font-size: .52em; }
+}
