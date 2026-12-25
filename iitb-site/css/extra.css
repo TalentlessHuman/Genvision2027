@@ -1652,7 +1652,7 @@ button.gv-lightbox-frame { border: 0; font: inherit; color: inherit; cursor: zoo
   box-shadow: 0 0 22px 6px rgba(255, 40, 20, .55), 0 0 90px 30px rgba(220, 20, 10, .25); animation: gvSafelight 5s ease-in-out infinite; }
 @keyframes gvSafelight { 0%, 100% { opacity: 1; } 47% { opacity: .92; } 50% { opacity: .8; } 53% { opacity: .95; } }
 #root .gv-dr-head { position: relative; max-width: 1200px; margin: 0 auto 36px; }
-#root .gv-dr-head h1 { margin: 0; font: italic 400 clamp(54px, 9vw, 112px)/1 'IM Fell English', Georgia, serif; color: #ffd9cc; text-align: left;
+#root .gv-dr-head h1 { margin: 0; font: italic 400 clamp(40px, 6.4vw, 84px)/1.05 'IM Fell English', Georgia, serif; color: #ffd9cc; text-align: left;
   text-shadow: 0 0 28px rgba(255, 60, 40, .45); letter-spacing: -.01em; }
 #root .gv-dr-head p { margin: 10px 0 0; font: 700 clamp(20px, 2.4vw, 28px) 'Caveat', cursive; color: #e99a8a; text-align: left; }
 /* developing tray with the first print */
@@ -2424,7 +2424,7 @@ html.gv-warping main { will-change: transform; }
 .gv-fx-lamp::before { content: ''; position: absolute; left: 50%; top: -80px; width: 2px; height: 80px; background: #2b1d1a; }
 .gv-fx-lamp i { position: absolute; left: 10px; right: 10px; bottom: 8px; height: 30px; border-radius: 2px; background: radial-gradient(ellipse at 50% 40%, #ff6a4d, #d4160c 55%, #7c0905); box-shadow: 0 0 22px 6px rgba(255,40,20,.55), 0 0 90px 30px rgba(220,20,10,.25); opacity: 0; }
 .gv-fx-galhead { position: absolute; overflow: hidden; padding-bottom: 6px; text-align: left; }
-.gv-fx-galhead h1 { margin: 0; font: italic 400 clamp(54px, 9vw, 112px)/1 'IM Fell English', Georgia, serif; color: #ffd9cc; text-align: left; text-shadow: 0 0 28px rgba(255,60,40,.45); letter-spacing: -.01em; }
+.gv-fx-galhead h1 { margin: 0; font: italic 400 clamp(40px, 6.4vw, 84px)/1.05 'IM Fell English', Georgia, serif; color: #ffd9cc; text-align: left; text-shadow: 0 0 28px rgba(255,60,40,.45); letter-spacing: -.01em; }
 .gv-fx-galhead p { margin: 10px 0 0; font: 700 clamp(20px, 2.4vw, 28px) 'Caveat', cursive; color: #e99a8a; text-align: left !important; }
 .gv-fx-wash { position: absolute; top: -10%; bottom: -10%; left: 0; width: 40%; pointer-events: none; background: linear-gradient(90deg, transparent, rgba(255,140,120,.18) 40%, rgba(255,200,190,.28) 50%, rgba(255,140,120,.18) 60%, transparent); filter: blur(6px); }
 @media (max-width: 860px) { .gv-fx-lamp { width: 64px; height: 44px; } }
@@ -2653,3 +2653,14 @@ html.gv-warping main { will-change: transform; }
 .gv-receipt-layer.is-torn .rc-bar { animation: rc-fade .3s ease .25s reverse forwards; }
 @media (max-width: 560px) { .rc-paper { padding: 22px 18px 30px; font-size: 13.5px; } .rc-paper h2 { font-size: 18px; } .rc-paper header b { font-size: 18px; } .rc-bar { margin: 0 -8px; } }
 @media (prefers-reduced-motion: reduce) { .rc-feed { animation: none; } }
+
+/* Home: the countdown on its own, centred */
+.gv-launch-inner.is-solo { grid-template-columns: 1fr; justify-items: center; }
+/* Home on phones: two event posters; three speaker badges, the third centred under the first two */
+@media (max-width: 560px) {
+  .gv-lb-panel .gv-lb-film:nth-child(n+3) { display: none !important; }
+  .gv-badges .gv-idc:nth-child(3):last-child { grid-column: 1 / -1; justify-self: center; }
+}
+/* phones: the instruments and speaker cards are turned by the phone's tilt (or a gentle sway), set from home.js */
+.gv-inst > .is-tilt { transition: none !important; }
+.gv-idc.is-tilt { animation: none !important; transition: none !important; transform: perspective(600px) rotateX(var(--tx, 0deg)) rotateY(var(--ty, 0deg)) rotateZ(var(--tz, 0deg)); }
