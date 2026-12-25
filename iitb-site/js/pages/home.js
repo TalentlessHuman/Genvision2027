@@ -227,7 +227,6 @@
                         ${hasCountdown ? flipClock() : ''}
                     </div>
                     <div class="gv-theme">
-                        <p class="gv-launch-kicker">The theme · BIOVINCI</p>
                         <ol>${themeWords.map((w, i) => `<li style="--i:${i}"><b>${esc(w)}</b><span>${themeLines[i] || ''}</span></li>`).join('')}</ol>
                     </div>
                 </div>
@@ -298,8 +297,8 @@
                 <div class="gv-pcr-keys"><i aria-hidden="true"></i><i aria-hidden="true"></i><a class="gv-pcr-run" href="${esc(REGISTRATION_URL)}">▶ ${register}</a></div>
             </div>`;
         const helixNodes = [
-            node('l', aboutTitle || 'About', 'gv-nb', notebook()),
-            announcements.length ? node('r', h.announcementsTitle || 'Announcements', 'gv-uvbox', gel(announcements)) : '',
+            announcements.length ? node('l', h.announcementsTitle || 'Announcements', 'gv-uvbox', gel(announcements)) : '',
+            node('r', aboutTitle || 'About', 'gv-nb', notebook()),
             featured.length ? node('l', h.featuredTitle || 'Events', 'gv-lbbox', lightbox(featured)) : '',
             speakers.length ? node('r', 'Speakers', 'gv-badgebox', badges(speakers)) : '',
             dates.length ? node('l', 'Mark the dates', 'gv-pcrbox', cycler(dates)) : ''
