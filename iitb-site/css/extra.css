@@ -2177,7 +2177,7 @@ button.gv-lightbox-frame { border: 0; font: inherit; color: inherit; cursor: zoo
 .gv-lb-film { z-index: 1; }
 .gv-lb-sheet { position: relative; overflow: visible !important; border-radius: 1px; background: #fff !important;
     box-shadow: 0 0 0 1px rgba(0,0,0,.08), 0 0 10px 2px rgba(255,255,255,.95), 0 0 24px 4px rgba(200,225,255,.6), 2px 6px 8px -2px rgba(30,50,80,.28), 4px 18px 16px -10px rgba(30,50,80,.45) !important;
-    transform-origin: 50% 0; transform: perspective(500px) rotateX(-4deg); }
+    transform: none !important; }
 .gv-lb-sheet img { position: relative; display: block; opacity: 1 !important; filter: brightness(1.12) saturate(1.08) contrast(1.02) !important; }
 .gv-lb-sheet::before { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
     background: linear-gradient(115deg, rgba(255,255,255,.28) 0 10%, rgba(255,255,255,0) 26% 62%, rgba(255,255,255,.12) 70%, rgba(255,255,255,0) 80%),
@@ -2185,7 +2185,7 @@ button.gv-lightbox-frame { border: 0; font: inherit; color: inherit; cursor: zoo
         linear-gradient(90deg, rgba(0,0,0,.12), rgba(0,0,0,0) 5% 95%, rgba(0,0,0,.12)); }
 .gv-lb-sheet::after { content: ''; position: absolute; right: -1px; bottom: -1px; width: 22%; aspect-ratio: 1; z-index: 2; pointer-events: none;
     background: linear-gradient(315deg, rgba(255,255,255,0) 44%, rgba(0,0,0,.22) 50%, rgba(255,255,255,.55) 56%, rgba(255,255,255,0) 72%); }
-.gv-lb-film:hover .gv-lb-sheet { transform: perspective(500px) rotateX(0deg) translateY(-2px); }
+.gv-lb-film:hover .gv-lb-sheet { box-shadow: 0 0 0 1px rgba(0,0,0,.08), 0 0 12px 3px rgba(255,255,255,.95), 0 0 28px 6px rgba(200,225,255,.7), 4px 14px 14px -4px rgba(30,50,80,.32), 8px 30px 24px -12px rgba(30,50,80,.5) !important; }
 .gv-lb-film:hover .gv-lb-sheet img { filter: brightness(1.16) saturate(1.12) !important; }
 /* steel binder clip (SVG) */
 svg.gv-lb-clip { position: absolute; left: 50%; top: -24px; width: 46px; height: 34px; transform: translateX(-50%) translateZ(8px) !important; z-index: 3;
