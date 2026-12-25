@@ -387,13 +387,16 @@
             if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !Element.prototype.animate) return;
             e.preventDefault();
             const anims = track.getAnimations();
+            // phones: no SVG blur filter and a shorter zoom (both are heavy on mobile GPUs and made it stutter)
+            const lite = window.matchMedia('(max-width: 860px), (pointer: coarse)').matches;
+            sec.classList.toggle('is-lite', lite);
             document.documentElement.classList.add('gv-warping');
             sec.classList.add('is-warp');
             const RAMP = 2400, clock = sec.animate([{}, {}], { duration: RAMP, fill: 'forwards' }); // drives the speed-up
             const step = () => {
                 const p = Math.max(0, Math.min(1, (Number(clock.currentTime) || 0) / RAMP));
                 anims.forEach(a => { a.playbackRate = 1 + 46 * Math.pow(p, 3); }); // gentle at first, then faster and faster
-                blur.setAttribute('stdDeviation', `${(Math.pow(p, 3) * 26).toFixed(1)} 0`);
+                if (!lite) blur.setAttribute('stdDeviation', `${(Math.pow(p, 3) * 26).toFixed(1)} 0`);
                 sec.style.setProperty('--warp', p.toFixed(3));
                 if (sec.classList.contains('is-warp')) requestAnimationFrame(step);
             };
@@ -402,17 +405,20 @@
             // the whole page zooms, like a camera pushing into the carousel
             const lr = lanes.getBoundingClientRect(), mr = main.getBoundingClientRect();
             main.style.transformOrigin = `${lr.left + lr.width / 2 - mr.left}px ${lr.top + lr.height / 2 - mr.top}px`;
-            main.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.12)', offset: .45 }, { transform: 'scale(1.6)', offset: .72 }, { transform: 'scale(14)' }], { duration: 2300, delay: 500, easing: 'cubic-bezier(.5,0,.8,.3)', fill: 'forwards' });
+            main.animate(lite
+                ? [{ transform: 'scale(1)' }, { transform: 'scale(1.08)', offset: .5 }, { transform: 'scale(1.4)', offset: .78 }, { transform: 'scale(3.2)' }]
+                : [{ transform: 'scale(1)' }, { transform: 'scale(1.12)', offset: .45 }, { transform: 'scale(1.6)', offset: .72 }, { transform: 'scale(14)' }],
+                { duration: 2300, delay: 500, easing: 'cubic-bezier(.5,0,.8,.3)', fill: 'forwards' });
             const flash = document.createElement('div');
             flash.className = 'gv-warp-flash';
             document.body.appendChild(flash);
-            flash.animate([{ opacity: 0 }, { opacity: 0, offset: .72 }, { opacity: 1 }], { duration: 2800, easing: 'ease-in', fill: 'forwards' });
+            flash.animate([{ opacity: 0 }, { opacity: 0, offset: lite ? .66 : .72 }, { opacity: 1 }], { duration: 2800, easing: 'ease-in', fill: 'forwards' });
             setTimeout(() => { window.location.href = link.href; }, 2850);
         });
         window.addEventListener('pageshow', ev => {
             if (!ev.persisted) return;
             document.documentElement.classList.remove('gv-warping');
-            sec.classList.remove('is-warp'); sec.style.removeProperty('--warp');
+            sec.classList.remove('is-warp', 'is-lite'); sec.style.removeProperty('--warp');
             sec.getAnimations().forEach(a => a.cancel());
             main.getAnimations().forEach(a => a.cancel());
             track.getAnimations().forEach(a => { a.playbackRate = 1; });
