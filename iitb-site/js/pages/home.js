@@ -374,6 +374,63 @@
         setTimeout(() => { window.location.href = href; }, 1080);
     }
 
+    // ---------- "View all feedback": the quotes peel off as sticky notes and fly onto a cork board ----------
+    function wireFeedbackBoard(main) {
+        const link = main.querySelector('.gv-home-voices .gv-hx-kicker a');
+        if (!link || reduced()) return;
+        link.addEventListener('click', e => {
+            if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !Element.prototype.animate) return;
+            e.preventDefault();
+            const vw = window.innerWidth, vh = window.innerHeight, phone = vw < 700;
+            // the quotes on screen now (duplicates from the looping lane are skipped), else the first few
+            const seen = new Set();
+            let items = [...main.querySelectorAll('.gv-lane-item')].filter(f => {
+                const r = f.getBoundingClientRect(), q = f.querySelector('blockquote')?.textContent || '';
+                if (r.right < 0 || r.left > vw || r.bottom < 0 || r.top > vh || seen.has(q)) return false;
+                seen.add(q); return true;
+            });
+            if (items.length < (phone ? 4 : 6)) [...main.querySelectorAll('.gv-lane-item:not([aria-hidden])')].forEach(f => { const q = f.querySelector('blockquote')?.textContent || ''; if (!seen.has(q)) { seen.add(q); items.push(f); } });
+            items = items.slice(0, phone ? 4 : 6);
+            const cols = phone ? 2 : 3, rows = Math.ceil(items.length / cols);
+            const nw = phone ? Math.min(150, (vw - 60) / 2) : Math.min(230, (vw - 200) / 3), nh = nw * .88, gap = phone ? 18 : 34;
+            const gridW = cols * nw + (cols - 1) * gap, gridH = rows * nh + (rows - 1) * gap;
+            const x0 = (vw - gridW) / 2, y0 = Math.max(70, (vh - gridH) / 2);
+            const colours = ['#fff27a', '#ffc2d4', '#bfe8ff', '#c9f2b5', '#ffd9a0', '#e3d0ff'];
+            const stage = document.createElement('div');
+            stage.className = 'gv-board-stage';
+            stage.innerHTML = '<div class="gv-board"><span class="gv-board-title">What participants said</span></div>';
+            document.body.appendChild(stage);
+            const board = stage.firstElementChild;
+            board.animate([{ opacity: 0, transform: 'scale(1.12)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 520, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' });
+            items.forEach((f, i) => {
+                const r = f.getBoundingClientRect(), quote = f.querySelector('blockquote')?.textContent || '', who = f.querySelector('figcaption b')?.textContent || '';
+                const note = document.createElement('div');
+                note.className = 'gv-sticky';
+                note.style.cssText = `width:${nw}px;height:${nh}px;background:${colours[i % colours.length]}`;
+                note.innerHTML = `<i class="gv-sticky-pin"></i><p>${esc(quote)}</p>${who ? `<b>— ${esc(who)}</b>` : ''}`;
+                stage.appendChild(note);
+                const tx = x0 + (i % cols) * (nw + gap), ty = y0 + Math.floor(i / cols) * (nh + gap);
+                const onScreen = r.width && r.bottom > 0 && r.top < vh;
+                const sx = onScreen ? r.left + r.width / 2 - nw / 2 : vw / 2 - nw / 2, sy = onScreen ? r.top + r.height / 2 - nh / 2 : vh + 40;
+                const s0 = onScreen ? Math.min(1, r.width / nw) : .6, rot = [-4, 3, -2, 5, -3, 2][i % 6];
+                note.animate([
+                    { transform: `translate(${sx}px, ${sy}px) scale(${s0}) rotate(0deg)`, opacity: 0, boxShadow: '0 2px 4px rgba(0,0,0,.2)' },
+                    { offset: .12, transform: `translate(${sx}px, ${sy - 10}px) scale(${s0}) rotate(${rot * -2}deg) skewY(-6deg)`, opacity: 1 },
+                    { offset: .55, transform: `translate(${(sx + tx) / 2}px, ${Math.min(sy, ty) - 60}px) scale(1.12) rotate(${rot * 2}deg)`, boxShadow: '0 30px 30px rgba(0,0,0,.35)' },
+                    { offset: .85, transform: `translate(${tx}px, ${ty}px) scale(1.02) rotate(${rot}deg)`, boxShadow: '0 6px 10px rgba(0,0,0,.3)' },
+                    { transform: `translate(${tx}px, ${ty}px) scale(1) rotate(${rot}deg)`, opacity: 1, boxShadow: '0 4px 8px rgba(0,0,0,.3)' }
+                ], { duration: 820, delay: 120 + i * 90, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'both' });
+                note.querySelector('.gv-sticky-pin').animate([{ transform: 'translateX(-50%) translateY(-30px) scale(1.6)', opacity: 0 }, { transform: 'translateX(-50%) translateY(0) scale(1)', opacity: 1 }],
+                    { duration: 220, delay: 120 + i * 90 + 760, easing: 'cubic-bezier(.5,0,.6,1.6)', fill: 'both' });
+            });
+            const end = 120 + items.length * 90 + 1000;
+            // a beat to read the board, then lean into it and open the page
+            stage.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(1.08)', opacity: 0 }], { duration: 380, delay: end, easing: 'ease-in', fill: 'forwards' });
+            setTimeout(() => { window.location.href = link.href; }, end + 340);
+        });
+        window.addEventListener('pageshow', ev => { if (ev.persisted) document.querySelectorAll('.gv-board-stage').forEach(n => n.remove()); });
+    }
+
     // ---------- Click: the speaker card or event poster comes out of the screen, then the page opens ----------
     function wirePopOut(main) {
         if (reduced()) return;
@@ -578,6 +635,7 @@
                 wire3D(main);
                 wireCards(main);
                 wirePopOut(main);
+                wireFeedbackBoard(main);
                 wireSponsorTiles(main);
                 wireBottles(main);
                 // real 3D bottles (WebGL); the CSS bottles stay if WebGL or modules are unavailable
