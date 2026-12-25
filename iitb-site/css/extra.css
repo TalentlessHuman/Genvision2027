@@ -1264,3 +1264,8 @@ button.gv-lightbox-frame { border: 0; font: inherit; color: inherit; cursor: zoo
     .gv-bottle.is-sponsor { width: 160px; }
 }
 #root .gv-shelf-sec p { text-align: center !important; margin-left: auto; margin-right: auto; }
+
+/* sponsor label on a dark logo background */
+.gv-bottle-label.is-sponsor.is-dark { box-shadow: 0 2px 10px rgba(0, 0, 0, .5); }
+.gv-bottle-label.is-sponsor.is-dark small { color: #5ce1e6; }
+.gv-bottle-label.is-sponsor.is-dark b { color: #fff; }
