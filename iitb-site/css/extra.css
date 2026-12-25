@@ -2887,3 +2887,5 @@ html.gv-warping main { will-change: transform; }
     #root .gv-bc-name.is-long .l, #root .gv-bc-name.is-long .f:only-child { font-size: .72em; }
     #root .gv-bc-name.is-xlong .l, #root .gv-bc-name.is-xlong .f:only-child { font-size: .52em; }
 }
+/* the bottom strip keeps just the arrows */
+.gv-bc-foot { justify-content: flex-end; padding: 0 12px; }
