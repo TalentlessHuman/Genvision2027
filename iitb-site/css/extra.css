@@ -2271,3 +2271,10 @@ svg.gv-lb-clip::after { content: none; }
     .gv-badges { grid-template-columns: repeat(2, 132px) !important; column-gap: 14px !important; row-gap: 100px !important; padding-top: 90px !important; }
     .gv-idc { zoom: .88; }
 }
+/* the clip hangs into the card: its drawing ends exactly on the card's slot (card top + 7 px) */
+.gv-idc-clip { top: -46px !important; width: 40px !important; height: 60px !important; z-index: 6 !important; filter: drop-shadow(0 2px 1.5px rgba(0,0,0,.35)); }
+.gv-idc-lanyard { top: -86px; height: 42px; }
+/* hover: the whole badge (card and clip together) comes forward, so the card never comes off its hook */
+.gv-idc:hover .gv-idc-card { transform: none !important; }
+.gv-idc { transition: translate .3s, scale .3s; }
+.gv-idc:hover { translate: 0 0 24px; scale: 1.04; }
