@@ -225,23 +225,32 @@
     </svg>`;
 
     // lanyard hardware: crimp end, split ring, lobster clip and a clear vinyl strap that goes through the card's slot
-    // 1 unit = 1 px; the bottom of the drawing lines up with the card's slot, so the vinyl strap loops through it
-    const LANYARD_CLIP = `<svg class="gv-idc-clip" viewBox="0 0 40 60" aria-hidden="true">
-        <defs><linearGradient id="gvMetal" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7d848c"/><stop offset=".35" stop-color="#f4f6f8"/><stop offset=".55" stop-color="#b9c0c7"/><stop offset="1" stop-color="#5f666e"/></linearGradient>
-        <linearGradient id="gvVinyl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="rgba(200,225,240,.55)"/><stop offset=".3" stop-color="rgba(255,255,255,.85)"/><stop offset="1" stop-color="rgba(170,200,220,.55)"/></linearGradient></defs>
-        <rect x="13" y="0" width="14" height="8" rx="2" fill="url(#gvMetal)"/><rect x="13" y="3" width="14" height="1" fill="rgba(0,0,0,.25)"/>
-        <circle cx="20" cy="12.5" r="4.5" fill="none" stroke="url(#gvMetal)" stroke-width="2"/>
-        <path d="M16.5 17 h7 v5 q0 2 -2 2 h-3 q-2 0 -2 -2 z" fill="url(#gvMetal)"/>
-        <!-- clear vinyl strap: hangs from the hook, down into the slot -->
-        <path d="M15 37 q0 -3 3 -3 h4 q3 0 3 3 v20 h-10 z" fill="url(#gvVinyl)" stroke="rgba(255,255,255,.8)" stroke-width=".7"/>
-        <rect x="16.4" y="36" width="1.6" height="20" rx=".8" fill="rgba(255,255,255,.75)"/>
-        <circle cx="20" cy="45" r="2.4" fill="url(#gvMetal)" stroke="rgba(0,0,0,.3)" stroke-width=".4"/>
-        <!-- lobster clip, its hook through the top of the strap -->
-        <path d="M20 24 q-7 1.5 -7 8.5 q0 6.5 7 7.5 q6 -1 7 -6 l-2.6 -.8 q-.9 3.4 -4.4 3.6 q-4.4 -.8 -4.4 -4.3 q0 -5.2 4.4 -6 z" fill="url(#gvMetal)" stroke="rgba(0,0,0,.28)" stroke-width=".5"/>
-        <!-- the card's slot: the strap disappears into it -->
-        <rect x="3" y="53" width="34" height="6" rx="3" fill="#0a1528"/>
-        <path d="M15 56 h10" stroke="rgba(255,255,255,.35)" stroke-width="1"/>
-        <path d="M15 53.6 h10 v2.4 h-10 z" fill="url(#gvVinyl)" opacity=".9"/>
+    // The whole lanyard is one drawing (woven straps, crimp, ring, lobster clip, clear vinyl strap), so no part can
+    // come apart when the card swings or lifts. 1 unit = 1 px; the bottom lines up with the card's slot.
+    const LANYARD_CLIP = `<svg class="gv-idc-clip" viewBox="0 0 60 104" aria-hidden="true">
+        <defs>
+            <linearGradient id="gvMetal" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7d848c"/><stop offset=".35" stop-color="#f4f6f8"/><stop offset=".55" stop-color="#b9c0c7"/><stop offset="1" stop-color="#5f666e"/></linearGradient>
+            <linearGradient id="gvVinyl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="rgba(200,225,240,.55)"/><stop offset=".3" stop-color="rgba(255,255,255,.85)"/><stop offset="1" stop-color="rgba(170,200,220,.55)"/></linearGradient>
+            <pattern id="gvWeave" width="2" height="3" patternUnits="userSpaceOnUse"><rect width="2" height="3" fill="#12839f"/><rect width="1" height="3" fill="#0f7590"/><rect y="0" width="2" height="1" fill="rgba(255,255,255,.12)"/></pattern>
+            <linearGradient id="gvStrapShade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="rgba(0,0,0,.35)"/><stop offset=".5" stop-color="rgba(255,255,255,.12)"/><stop offset="1" stop-color="rgba(0,0,0,.35)"/></linearGradient>
+        </defs>
+        <g>
+            <path d="M0 0 H13 L32 46 H23 Z" fill="url(#gvWeave)"/><path d="M0 0 H13 L32 46 H23 Z" fill="url(#gvStrapShade)"/>
+            <text transform="translate(15.5 22) rotate(67.5)" text-anchor="middle" dominant-baseline="middle" font-family="Oswald, sans-serif" font-weight="700" font-size="5.2" letter-spacing="1" fill="rgba(255,255,255,.88)">GENVISION</text>
+            <path d="M60 0 H47 L28 46 H37 Z" fill="url(#gvWeave)"/><path d="M60 0 H47 L28 46 H37 Z" fill="url(#gvStrapShade)"/>
+            <text transform="translate(44.5 22) rotate(-67.5)" text-anchor="middle" dominant-baseline="middle" font-family="Oswald, sans-serif" font-weight="700" font-size="5.2" letter-spacing="1" fill="rgba(255,255,255,.88)">GENVISION</text>
+        </g>
+        <g transform="translate(10 44)">
+            <rect x="12" y="0" width="16" height="9" rx="2" fill="url(#gvMetal)"/><rect x="12" y="3.5" width="16" height="1" fill="rgba(0,0,0,.25)"/>
+            <circle cx="20" cy="13" r="4.5" fill="none" stroke="url(#gvMetal)" stroke-width="2"/>
+            <path d="M16.5 17.5 h7 v5 q0 2 -2 2 h-3 q-2 0 -2 -2 z" fill="url(#gvMetal)"/>
+            <path d="M15 37 q0 -3 3 -3 h4 q3 0 3 3 v20 h-10 z" fill="url(#gvVinyl)" stroke="rgba(255,255,255,.8)" stroke-width=".7"/>
+            <rect x="16.4" y="36" width="1.6" height="20" rx=".8" fill="rgba(255,255,255,.75)"/>
+            <circle cx="20" cy="45" r="2.4" fill="url(#gvMetal)" stroke="rgba(0,0,0,.3)" stroke-width=".4"/>
+            <path d="M20 24 q-7 1.5 -7 8.5 q0 6.5 7 7.5 q6 -1 7 -6 l-2.6 -.8 q-.9 3.4 -4.4 3.6 q-4.4 -.8 -4.4 -4.3 q0 -5.2 4.4 -6 z" fill="url(#gvMetal)" stroke="rgba(0,0,0,.28)" stroke-width=".5"/>
+            <rect x="3" y="53" width="34" height="6" rx="3" fill="#0a1528"/>
+            <path d="M15 53.6 h10 v2.4 h-10 z" fill="url(#gvVinyl)" opacity=".9"/>
+        </g>
     </svg>`;
 
     // ---------- 3D: instruments rest at an angle, lean toward the cursor, and rock gently with scroll ----------
@@ -413,7 +422,6 @@
                 const code = `SPK-${String(i + 1).padStart(2, '0')}${(words[0]?.[0] || '').toUpperCase()}${(words[words.length - 1]?.[0] || '').toUpperCase()}`;
                 const day = (text(sp.talkDate).match(/Day\s*\d/i) || [''])[0].toUpperCase();
                 return `<a class="gv-idc" href="${esc(speakerHref(slugs[i]))}" style="--d:${(i * .37 % 1.6).toFixed(2)}s">
-                    <span class="gv-idc-lanyard" aria-hidden="true"><i class="l"></i><i class="r"></i></span>
                     ${LANYARD_CLIP}
                     <span class="gv-idc-card">
                         <i class="gv-idc-slot" aria-hidden="true"></i>
