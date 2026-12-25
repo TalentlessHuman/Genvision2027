@@ -781,6 +781,51 @@
         layer.querySelector('.gv-announcement-close').focus();
     }
 
+    // New announcement: a small lab printer at the corner prints it on a paper slip. "Read" opens it, "Tear off"
+    // dismisses it. Each announcement prints once per visitor (remembered in this browser), and only if recent.
+    async function annPrinter() {
+        if (window.__gvPrinter || document.querySelector('.gv-printer')) return;
+        window.__gvPrinter = true;
+        const list = await getJSON('/announcements', 'announcements');
+        if (!Array.isArray(list) || !list.length) return;
+        const keyOf = a => String(a._id || a.id || `${a.title}|${a.publishDate || a.createdAt || ''}`);
+        let seen = [];
+        try { seen = JSON.parse(localStorage.getItem('gvAnnSeen') || '[]'); } catch { /* storage blocked */ }
+        const now = Date.now(), recent = a => { const t = Date.parse(a.publishDate || a.createdAt || ''); return !Number.isFinite(t) || (t <= now + 864e5 && now - t < 30 * 864e5); };
+        const fresh = list.filter(a => a?.title && recent(a) && !seen.includes(keyOf(a)))
+            .sort((a, b) => (Date.parse(b.publishDate || b.createdAt || 0) || 0) - (Date.parse(a.publishDate || a.createdAt || 0) || 0));
+        if (!fresh.length) return;
+        const item = fresh[0], date = item.publishDate || item.createdAt;
+        const when = date ? new Date(date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '';
+        const text = String(item.description || item.desc || '').trim();
+        const el = document.createElement('div');
+        el.className = 'gv-printer';
+        el.setAttribute('role', 'status');
+        el.innerHTML = `
+            <div class="gv-printer-out"><div class="gv-pslip">
+                <p class="hd">Genvision 2027<br><span>New announcement</span></p>
+                <p class="meta"><span>${esc(item.category || 'Update')}</span><span>${esc(when)}</span></p>
+                <h3>${esc(item.title)}</h3>
+                ${text ? `<p class="tx">${esc(text.length > 120 ? text.slice(0, 118).trimEnd() + '…' : text)}</p>` : ''}
+                ${fresh.length > 1 ? `<p class="more">+ ${fresh.length - 1} more on the home page</p>` : ''}
+                <div class="acts"><button type="button" class="read">Read it</button><button type="button" class="tear">Tear off</button></div>
+                <i class="edge"></i>
+            </div></div>
+            <div class="gv-printer-body" aria-hidden="true"><i class="slot"></i><i class="led"></i><b>GV · LAB</b><i class="vent"></i></div>`;
+        document.body.appendChild(el);
+        const remember = () => { try { localStorage.setItem('gvAnnSeen', JSON.stringify([...seen, keyOf(item)].slice(-60))); } catch { /* ignore */ } };
+        const leave = tear => {
+            remember();
+            el.classList.add(tear ? 'is-torn' : 'is-done');
+            setTimeout(() => el.remove(), 900);
+        };
+        el.querySelector('.read').addEventListener('click', () => { leave(false); openAnnouncement(item); });
+        el.querySelector('.tear').addEventListener('click', () => leave(true));
+        // once printed, settle the slip (a finished transform animation can leave its buttons hard to click in Chrome)
+        el.querySelector('.gv-pslip').addEventListener('animationend', e => { if (e.animationName === 'gv-pslip-feed') el.classList.add('is-printed'); });
+        requestAnimationFrame(() => el.classList.add('is-printing'));
+    }
+
     function wireMenu(root) {
         const layer = root.querySelector('.gv-menu-layer');
         root.querySelector('[data-open-menu]')?.addEventListener('click', () => { layer.hidden = false; });
@@ -936,6 +981,7 @@
         };
 
         if (cached) await draw(cached, false);
+        setTimeout(annPrinter, 2400);
         const content = await getJSON('/content', 'content');
         if (content) {
             try { localStorage.setItem('gv_static_content', JSON.stringify(content)); } catch { /* storage full or blocked */ }
