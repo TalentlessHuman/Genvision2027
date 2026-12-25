@@ -501,6 +501,129 @@
             stage.querySelector('.gv-fx-chathead').animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 300 * T, delay: 1480 * T, fill: 'both' });
             stage.querySelector('.gv-fx-hello').animate([{ opacity: 0, transform: 'translateY(10px) scale(.92)' }, { opacity: 1, transform: 'none' }], { duration: 320 * T, delay: 1620 * T, easing: 'cubic-bezier(.2,.9,.3,1.3)', fill: 'both' });
             return 2000 * T;
+        },
+        // Home: everything blurs as if out of focus; a microscope lens ring comes in, the focus knob turns and
+        // "Genvision 2027" sharpens inside it; then the lens opens out over the whole screen onto the home page
+        home(stage, lite) {
+            const T = lite ? .85 : 1;
+            stage.innerHTML = `<i class="gv-fx-blur"></i><i class="gv-navfx-flash is-home"></i>
+                <div class="gv-fx-lens"><i class="ring"></i><i class="ticks"></i><i class="cross"></i>
+                    <span class="word"><small>Bringing into focus</small><b>Genvision 2027</b></span></div>
+                <i class="gv-fx-knob"></i>`;
+            stage.querySelector('.gv-fx-blur').animate([{ backdropFilter: 'blur(0px) brightness(1)', opacity: 1 }, { backdropFilter: `blur(${lite ? 8 : 14}px) brightness(.55)`, opacity: 1 }], { duration: 500 * T, easing: 'ease-out', fill: 'both' });
+            stage.querySelector('.gv-navfx-flash').animate([{ opacity: 0 }, { opacity: .55, offset: .4 }, { opacity: .55, offset: .8 }, { opacity: 1 }], { duration: 2000 * T, fill: 'both' });
+            const lens = stage.querySelector('.gv-fx-lens');
+            lens.animate([
+                { transform: 'scale(.25) rotate(-40deg)', opacity: 0 },
+                { transform: 'scale(1.04) rotate(4deg)', opacity: 1, offset: .55 },
+                { transform: 'scale(1) rotate(0deg)', opacity: 1 }
+            ], { duration: 700 * T, delay: 150 * T, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'both' });
+            lens.querySelector('.ticks').animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(150deg)' }], { duration: 900 * T, delay: 650 * T, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'both' });
+            stage.querySelector('.gv-fx-knob').animate([{ transform: 'translate(-50%, -50%) rotate(0deg)', opacity: 0 }, { opacity: 1, offset: .15 }, { transform: 'translate(-50%, -50%) rotate(300deg)', opacity: 1, offset: .85 }, { transform: 'translate(-50%, -50%) rotate(300deg)', opacity: 0 }], { duration: 1000 * T, delay: 600 * T, easing: 'ease-in-out', fill: 'both' });
+            const word = lens.querySelector('.word');
+            word.animate([{ filter: 'blur(14px)', opacity: .3, transform: 'scale(1.12)' }, { filter: 'blur(5px)', opacity: .8, transform: 'scale(.97)', offset: .55 }, { filter: 'blur(0px)', opacity: 1, transform: 'scale(1)' }], { duration: 900 * T, delay: 650 * T, easing: 'ease-out', fill: 'both' });
+            // the lens opens out past the edges of the screen
+            lens.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: `scale(${lite ? 5 : 6})`, opacity: 0 }], { duration: 520 * T, delay: 1620 * T, easing: 'cubic-bezier(.6,0,.4,1)', fill: 'forwards', composite: 'replace' });
+            return 2100 * T;
+        },
+        // About: a hardbound lab notebook drops onto the desk, its cover swings open and the first page,
+        // "Our story", comes up to fill the screen as the About page
+        about(stage, lite) {
+            const T = lite ? .85 : 1;
+            stage.innerHTML = `<i class="gv-navfx-flash is-about"></i>
+                <div class="gv-fx-book"><div class="gv-fx-book-inner">
+                    <div class="page"><span class="tag">Genvision 2027 · BIOVINCI</span><b>Our story</b><i></i><i></i><i></i><i></i><i></i></div>
+                    <div class="cover"><div class="front"><span class="label"><small>Lab notebook</small><b>Genvision</b><em>2027 · BIOVINCI</em></span><i class="band"></i></div><div class="back"></div></div>
+                </div></div>`;
+            stage.querySelector('.gv-navfx-flash').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320 * T, easing: 'ease-in', fill: 'forwards' });
+            const book = stage.querySelector('.gv-fx-book'), inner = book.querySelector('.gv-fx-book-inner');
+            book.animate([
+                { transform: 'translateY(-70vh) rotate(-14deg)', opacity: 0 },
+                { transform: 'translateY(0) rotate(2deg)', opacity: 1, offset: .7 },
+                { transform: 'translateY(-10px) rotate(-1deg)', offset: .85 },
+                { transform: 'translateY(0) rotate(0deg)', opacity: 1 }
+            ], { duration: 620 * T, delay: 120 * T, easing: 'cubic-bezier(.5,0,.4,1)', fill: 'both' });
+            // the band slips off, the cover swings open and the book slides so the open page sits in the middle
+            book.querySelector('.band').animate([{ transform: 'none', opacity: 1 }, { transform: 'translateX(40px)', opacity: 0 }], { duration: 220 * T, delay: 780 * T, fill: 'both' });
+            book.querySelector('.cover').animate([{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(-178deg)' }], { duration: 700 * T, delay: 880 * T, easing: 'cubic-bezier(.45,.05,.3,1)', fill: 'both' });
+            inner.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(50%)' }], { duration: 700 * T, delay: 880 * T, easing: 'cubic-bezier(.45,.05,.3,1)', fill: 'both' });
+            book.querySelectorAll('.page i').forEach((l, k) => l.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: 260 * T, delay: (1300 + k * 70) * T, easing: 'ease-out', fill: 'both' }));
+            // the page comes up to fill the screen
+            const page = book.querySelector('.page');
+            const r = page.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight;
+            const k = Math.max(vw / Math.max(1, r.width), vh / Math.max(1, r.height)) * 1.15;
+            book.animate([{ scale: '1' }, { scale: String(k) }], { duration: 560 * T, delay: 1760 * T, easing: 'cubic-bezier(.6,0,.3,1)', fill: 'both' });
+            inner.animate([{ opacity: 1 }, { opacity: 1, offset: .55 }, { opacity: 0 }], { duration: 560 * T, delay: 1760 * T, easing: 'ease-in', fill: 'both' });
+            return 2250 * T;
+        },
+        // Event details: the ticket's stub tears off along the perforation, then the poster grows out of its
+        // lightbox until it fills the screen, and the event page opens
+        event(stage, lite, d = {}) {
+            const T = lite ? .85 : 1, vw = window.innerWidth, vh = window.innerHeight;
+            const P = d.poster || { x: vw / 2 - 120, y: vh / 2 - 170, w: 240, h: 340 };
+            stage.innerHTML = `<i class="gv-navfx-flash is-event"></i>
+                ${d.ticket && d.ticketHtml ? `<div class="gv-fx-tk" style="left:${d.ticket.x}px;top:${d.ticket.y}px;width:${d.ticket.w}px;height:${d.ticket.h}px">${d.ticketHtml}</div>` : ''}
+                <div class="gv-fx-poster" style="left:${P.x}px;top:${P.y}px;width:${P.w}px;height:${P.h}px">${d.src ? `<img src="${esc(d.src)}" alt="">` : ''}</div>`;
+            stage.querySelector('.gv-navfx-flash').animate([{ opacity: 0 }, { opacity: 0, offset: .45 }, { opacity: 1 }], { duration: 1500 * T, fill: 'both' });
+            let t = 0;
+            const tk = stage.querySelector('.gv-fx-tk');
+            if (tk) {
+                const stub = tk.querySelector('.gv-evt-stub'), main = tk.querySelector('.gv-evt-main');
+                tk.animate([{ transform: 'none' }, { transform: 'translateX(-3px) rotate(-1deg)', offset: .3 }, { transform: 'translateX(2px) rotate(.6deg)', offset: .6 }, { transform: 'none' }], { duration: 260 * T, delay: 80 * T });
+                if (stub) stub.animate([
+                    { transform: 'none', opacity: 1 },
+                    { transform: 'translate(4px, 2px) rotate(4deg)', opacity: 1, offset: .25 },
+                    { transform: 'translate(46px, 90px) rotate(28deg)', opacity: 0 }
+                ], { duration: 640 * T, delay: 260 * T, easing: 'cubic-bezier(.5,0,.8,.6)', fill: 'both' });
+                if (main) main.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300 * T, delay: 760 * T, fill: 'forwards' });
+                tk.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300 * T, delay: 820 * T, fill: 'forwards', composite: 'add' });
+                t = 620;
+            }
+            // the poster grows from its lightbox to fill the screen, brightening as it comes
+            const poster = stage.querySelector('.gv-fx-poster');
+            const k = Math.max(vw / P.w, vh / P.h) * 1.08, dx = vw / 2 - (P.x + P.w / 2), dy = vh / 2 - (P.y + P.h / 2);
+            poster.animate([
+                { transform: 'translate(0, 0) scale(1)', filter: 'brightness(1)', opacity: 1 },
+                { transform: `translate(${dx * .2}px, ${dy * .2}px) scale(1.06)`, filter: 'brightness(1.1)', opacity: 1, offset: .25 },
+                { transform: `translate(${dx}px, ${dy}px) scale(${k})`, filter: 'brightness(1.35) blur(2px)', opacity: 1, offset: .82 },
+                { transform: `translate(${dx}px, ${dy}px) scale(${k * 1.05})`, filter: 'brightness(1.5) blur(6px)', opacity: 0 }
+            ], { duration: 900 * T, delay: t * T, easing: 'cubic-bezier(.55,0,.25,1)', fill: 'both' });
+            return (t + 900) * T;
+        },
+        // Speaker profile: the broadcast screen glitches, then zooms up to fill the whole screen and the
+        // profile page builds around the speaker
+        speaker(stage, lite, d = {}) {
+            const T = lite ? .85 : 1, vw = window.innerWidth, vh = window.innerHeight;
+            const R = d.rect || { x: vw * .1, y: vh * .2, w: vw * .8, h: vh * .6 };
+            stage.innerHTML = `<i class="gv-navfx-flash is-speaker"></i>
+                <div class="gv-fx-bc" style="left:${R.x}px;top:${R.y}px;width:${R.w}px;height:${R.h}px">
+                    <div class="gv-fx-bc-in">${d.html || ''}</div><i class="rgb r"></i><i class="rgb c"></i><i class="scan"></i>
+                </div>`;
+            const box = stage.querySelector('.gv-fx-bc'), inner = box.querySelector('.gv-fx-bc-in');
+            // glitch: jumps, colour split and torn slices
+            box.animate([
+                { transform: 'none', filter: 'none' },
+                { transform: 'translateX(-8px) skewX(-4deg)', filter: 'hue-rotate(40deg) saturate(2)', offset: .12 },
+                { transform: 'translateX(6px)', filter: 'none', offset: .24 },
+                { transform: 'translateX(-3px) skewX(3deg)', filter: 'contrast(1.6) brightness(1.3)', offset: .4 },
+                { transform: 'translateX(10px)', filter: 'hue-rotate(-50deg)', offset: .55 },
+                { transform: 'none', filter: 'none', offset: .7 },
+                { transform: 'translateX(-4px)', filter: 'brightness(1.6)', offset: .82 },
+                { transform: 'none', filter: 'none' }
+            ], { duration: 460 * T, delay: 60 * T, easing: 'steps(1)' });
+            inner.animate([
+                { clipPath: 'inset(0 0 0 0)' }, { clipPath: 'inset(12% 0 64% 0)', offset: .15 }, { clipPath: 'inset(0 0 0 0)', offset: .3 },
+                { clipPath: 'inset(48% 0 22% 0)', offset: .5 }, { clipPath: 'inset(0 0 0 0)', offset: .62 }, { clipPath: 'inset(70% 0 6% 0)', offset: .8 }, { clipPath: 'inset(0 0 0 0)' }
+            ], { duration: 460 * T, delay: 60 * T, easing: 'steps(1)' });
+            box.querySelectorAll('.rgb').forEach((c, i) => c.animate([{ opacity: 0, transform: 'none' }, { opacity: .6, transform: `translateX(${i ? 9 : -9}px)`, offset: .3 }, { opacity: .3, transform: `translateX(${i ? -5 : 5}px)`, offset: .6 }, { opacity: 0, transform: 'none' }], { duration: 460 * T, delay: 60 * T }));
+            // zoom: the screen grows to fill the viewport, then fades into the profile page
+            box.animate([
+                { left: `${R.x}px`, top: `${R.y}px`, width: `${R.w}px`, height: `${R.h}px`, borderRadius: '3px' },
+                { left: '0px', top: '0px', width: `${vw}px`, height: `${vh}px`, borderRadius: '0px' }
+            ], { duration: 620 * T, delay: 560 * T, easing: 'cubic-bezier(.7,0,.25,1)', fill: 'both' });
+            inner.animate([{ opacity: 1, transform: 'scale(1)' }, { opacity: 1, transform: 'scale(1.04)', offset: .7 }, { opacity: 0, transform: 'scale(1.1)' }], { duration: 760 * T, delay: 640 * T, easing: 'ease-in', fill: 'both' });
+            stage.querySelector('.gv-navfx-flash').animate([{ opacity: 0 }, { opacity: 0, offset: .6 }, { opacity: 1 }], { duration: 1400 * T, fill: 'both' });
+            return 1420 * T;
         }
     };
     function navChatBox() { // where the Contact page's chat window sits (remembered from the last visit at this width, else estimated)
@@ -559,14 +682,14 @@
         const w = window.innerWidth;
         return w <= 560 ? 94 : w <= 980 ? 143 : Math.round(118 + w * .011);
     }
-    function runNavFx(kind, url) {
+    function runNavFx(kind, url, data = {}) {
         const stage = document.createElement('div');
         stage.className = `gv-navfx is-${kind}`;
         document.body.appendChild(stage);
         const lite = window.matchMedia('(max-width: 860px), (pointer: coarse)').matches;
-        const ms = NAV_FX[kind](stage, lite);
+        const ms = NAV_FX[kind](stage, lite, data);
         try { sessionStorage.setItem('gvNavFx', kind); } catch { /* storage blocked: no entry effect */ }
-        markBack(kind);
+        markBack(kind, data);
         setTimeout(() => { window.location.href = url; }, ms);
     }
 
@@ -608,7 +731,7 @@
             stage.className = `gv-navfx is-${entry.kind} is-back`;
             document.body.appendChild(stage);
             navReplaying = true;
-            try { NAV_FX[entry.kind](stage, window.matchMedia('(max-width: 860px), (pointer: coarse)').matches); } catch { stage.remove(); navReplaying = false; return; }
+            try { NAV_FX[entry.kind](stage, window.matchMedia('(max-width: 860px), (pointer: coarse)').matches, entry.data || {}); } catch { stage.remove(); navReplaying = false; return; }
             navReplaying = false;
             navReverse(stage).then(() => stage.remove());
         } else pendingBack = entry; // handled by the page once it is drawn
@@ -632,6 +755,30 @@
             if (reg && !e.defaultPrevented && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && !navReduced() && Element.prototype.animate) {
                 e.preventDefault(); document.querySelector('.gv-menu-layer')?.setAttribute('hidden', ''); runNavFx('portal', reg.href); return;
             }
+            // an event poster or ticket on the Events page (or another event on an event page): the ticket tears, the poster grows
+            const ok = el => el && !e.defaultPrevented && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && el.target !== '_blank' && !navReduced() && Element.prototype.animate;
+            const box = el => { const r = el.getBoundingClientRect(); return { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) }; };
+            const ev = e.target.closest?.('a[href*="event.html?e="]');
+            if (ok(ev)) {
+                const glass = ev.querySelector('.gv-lightbox-glass, img'), im = ev.querySelector('.gv-lightbox-glass img, img');
+                const tkEl = ev.querySelector('.gv-evt');
+                const data = { src: im?.currentSrc || im?.src || '' };
+                if (glass) data.poster = box(glass);
+                if (tkEl && tkEl.getBoundingClientRect().width) { data.ticket = box(tkEl); data.ticketHtml = tkEl.outerHTML; }
+                e.preventDefault(); runNavFx('event', ev.href, data);
+                [tkEl, glass].forEach(el => { if (el) { el.style.visibility = 'hidden'; el.dataset.gvHid = '1'; } }); // the copies in the transition take their place
+                return;
+            }
+            // "View full profile" on the Speakers broadcast screen (or another speaker card): the screen glitches and zooms
+            const sp = e.target.closest?.('a[href*="speaker.html?s="]');
+            if (ok(sp)) {
+                const screen = sp.closest('.gv-bc-screen');
+                const slide = screen?.querySelector('.gv-bc-slide.is-on');
+                const data = screen && slide
+                    ? { rect: box(screen), html: `<div class="gv-bc-bg"></div><div class="gv-bc-slides">${slide.outerHTML}</div>` }
+                    : { rect: box(sp), html: sp.innerHTML };
+                e.preventDefault(); runNavFx('speaker', sp.href, data); return;
+            }
             // menu links, and any other link on the site that opens one of these pages (home buttons, "All speakers", ...)
             const a = e.target.closest?.('a[href]');
             if (!a || a.target === '_blank' || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || navReduced() || !Element.prototype.animate) return;
@@ -644,7 +791,7 @@
             document.querySelector('.gv-menu-layer')?.setAttribute('hidden', '');
             runNavFx(key, a.href);
         });
-        window.addEventListener('pageshow', ev => { if (ev.persisted) document.querySelectorAll('.gv-navfx, .gv-navfx-in').forEach(n => n.remove()); });
+        window.addEventListener('pageshow', ev => { if (ev.persisted) { document.querySelectorAll('.gv-navfx, .gv-navfx-in').forEach(n => n.remove()); document.querySelectorAll('[data-gv-hid]').forEach(n => { n.style.visibility = ''; delete n.dataset.gvHid; }); } });
         // while the page is idle, fetch what the transitions show: the rendered train, and the 3D doors (WebGL only)
         const preload = () => {
             if (navReduced()) return;
