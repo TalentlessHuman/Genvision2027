@@ -225,14 +225,23 @@
     </svg>`;
 
     // lanyard hardware: crimp end, split ring, lobster clip and a clear vinyl strap that goes through the card's slot
-    const LANYARD_CLIP = `<svg class="gv-idc-clip" viewBox="0 0 40 64" aria-hidden="true">
-        <defs><linearGradient id="gvMetal" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7d848c"/><stop offset=".35" stop-color="#f4f6f8"/><stop offset=".55" stop-color="#b9c0c7"/><stop offset="1" stop-color="#5f666e"/></linearGradient></defs>
-        <rect x="13" y="0" width="14" height="9" rx="2" fill="url(#gvMetal)"/><rect x="13" y="3" width="14" height="1" fill="rgba(0,0,0,.25)"/>
-        <circle cx="20" cy="14" r="5" fill="none" stroke="url(#gvMetal)" stroke-width="2.2"/>
-        <path d="M16 20 h8 v6 q0 2 -2 2 h-4 q-2 0 -2 -2 z" fill="url(#gvMetal)"/>
-        <path d="M20 28 q-8 2 -8 10 q0 8 8 9 q7 -1 8 -7 l-3 -1 q-1 4 -5 4 q-5 -1 -5 -5 q0 -6 5 -7 z" fill="url(#gvMetal)" stroke="rgba(0,0,0,.25)" stroke-width=".6"/>
-        <rect x="14" y="44" width="12" height="20" rx="3" fill="rgba(225,240,250,.55)" stroke="rgba(255,255,255,.7)" stroke-width=".8"/>
-        <circle cx="20" cy="52" r="2.6" fill="url(#gvMetal)"/><rect x="16" y="45" width="2" height="18" rx="1" fill="rgba(255,255,255,.5)"/>
+    // 1 unit = 1 px; the bottom of the drawing lines up with the card's slot, so the vinyl strap loops through it
+    const LANYARD_CLIP = `<svg class="gv-idc-clip" viewBox="0 0 40 60" aria-hidden="true">
+        <defs><linearGradient id="gvMetal" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7d848c"/><stop offset=".35" stop-color="#f4f6f8"/><stop offset=".55" stop-color="#b9c0c7"/><stop offset="1" stop-color="#5f666e"/></linearGradient>
+        <linearGradient id="gvVinyl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="rgba(200,225,240,.55)"/><stop offset=".3" stop-color="rgba(255,255,255,.85)"/><stop offset="1" stop-color="rgba(170,200,220,.55)"/></linearGradient></defs>
+        <rect x="13" y="0" width="14" height="8" rx="2" fill="url(#gvMetal)"/><rect x="13" y="3" width="14" height="1" fill="rgba(0,0,0,.25)"/>
+        <circle cx="20" cy="12.5" r="4.5" fill="none" stroke="url(#gvMetal)" stroke-width="2"/>
+        <path d="M16.5 17 h7 v5 q0 2 -2 2 h-3 q-2 0 -2 -2 z" fill="url(#gvMetal)"/>
+        <!-- clear vinyl strap: hangs from the hook, down into the slot -->
+        <path d="M15 37 q0 -3 3 -3 h4 q3 0 3 3 v20 h-10 z" fill="url(#gvVinyl)" stroke="rgba(255,255,255,.8)" stroke-width=".7"/>
+        <rect x="16.4" y="36" width="1.6" height="20" rx=".8" fill="rgba(255,255,255,.75)"/>
+        <circle cx="20" cy="45" r="2.4" fill="url(#gvMetal)" stroke="rgba(0,0,0,.3)" stroke-width=".4"/>
+        <!-- lobster clip, its hook through the top of the strap -->
+        <path d="M20 24 q-7 1.5 -7 8.5 q0 6.5 7 7.5 q6 -1 7 -6 l-2.6 -.8 q-.9 3.4 -4.4 3.6 q-4.4 -.8 -4.4 -4.3 q0 -5.2 4.4 -6 z" fill="url(#gvMetal)" stroke="rgba(0,0,0,.28)" stroke-width=".5"/>
+        <!-- the card's slot: the strap disappears into it -->
+        <rect x="3" y="53" width="34" height="6" rx="3" fill="#0a1528"/>
+        <path d="M15 56 h10" stroke="rgba(255,255,255,.35)" stroke-width="1"/>
+        <path d="M15 53.6 h10 v2.4 h-10 z" fill="url(#gvVinyl)" opacity=".9"/>
     </svg>`;
 
     // ---------- 3D: instruments rest at an angle, lean toward the cursor, and rock gently with scroll ----------
