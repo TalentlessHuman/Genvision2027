@@ -327,6 +327,65 @@
             stage.querySelector('.gv-fx-sfhead h1').animate([{ opacity: 0, transform: 'translateY(16px)', filter: 'blur(4px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 500 * T, delay: 1480 * T, easing: 'ease-out', fill: 'both' });
             return 2050 * T;
         },
+        // Bio-Arcade: lights down, a real arcade cabinet rises into view, its marquee and neon flicker on, the screen
+        // powers up asking for a coin, a coin drops in, and we dive into the screen
+        game(stage, lite) {
+            const vw = window.innerWidth, vh = window.innerHeight, C = NAV_CABINET, T = lite ? .92 : 1;
+            const Hc = Math.round(Math.min(vh * .86, vw * .9 / (C.w / C.h))), s = Hc / C.h, Wc = Math.round(C.w * s);
+            const left = Math.round((vw - Wc) / 2), top = Math.round(vh * .975 - Hc);
+            const q = C.screen.map(([x, y]) => [x * s, y * s]);
+            const SW = 400, SH = 330;
+            const cx = (q[0][0] + q[1][0] + q[2][0] + q[3][0]) / 4, cy = (q[0][1] + q[1][1] + q[2][1] + q[3][1]) / 4;
+            const coin = [C.coin[0] * s, C.coin[1] * s];
+            stage.innerHTML = `<i class="gv-navfx-flash is-game"></i>
+                <div class="gv-fx-cab" style="left:${left}px;top:${top}px;width:${Wc}px;height:${Hc}px;transform-origin:${cx}px ${cy}px">
+                    <img class="gv-fx-cabimg" src="${navFxAsset('arcade-cabinet')}" alt="" style="width:${Wc}px;height:${Hc}px">
+                    <div class="gv-fx-crt" style="width:${SW}px;height:${SH}px;transform:${navQuad(SW, SH, q)}">
+                        <i class="line"></i>
+                        <div class="boot"><b>BIO-ARCADE</b><span class="ins">INSERT COIN</span><span class="cr">CREDIT <em><i>00</i><i>01</i></em></span><span class="go">PLAYER 1 · GET READY</span></div>
+                    </div>
+                    <i class="gv-fx-slotglow" style="left:${coin[0]}px;top:${coin[1]}px"></i>
+                </div>
+                <i class="gv-fx-coin"></i><i class="gv-fx-crtflash"></i>`;
+            const cab = stage.querySelector('.gv-fx-cab'), img = stage.querySelector('.gv-fx-cabimg'), crt = stage.querySelector('.gv-fx-crt');
+            const at = ms => ms * T, f = { fill: 'both' };
+            stage.querySelector('.gv-navfx-flash').animate([{ opacity: 0 }, { opacity: 1 }], { duration: at(260), easing: 'ease-in', ...f });
+            // the cabinet rises out of the dark
+            cab.animate([{ transform: 'translateY(60px) scale(.94)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: at(520), delay: at(140), easing: 'cubic-bezier(.2,.8,.25,1)', ...f });
+            // lights off, then the marquee and neon flicker on
+            img.animate([{ filter: 'brightness(.16) saturate(.5)' }, { filter: 'brightness(.16) saturate(.5)', offset: .3 }, { filter: 'brightness(.9)', offset: .38 }, { filter: 'brightness(.22) saturate(.6)', offset: .48 },
+                { filter: 'brightness(1)', offset: .6 }, { filter: 'brightness(.5)', offset: .68 }, { filter: 'brightness(1)' }], { duration: at(560), delay: at(400), ...f });
+            // the CRT warms up: a bright line opens into the picture
+            crt.querySelector('.line').animate([{ transform: 'scale(0, .004)', opacity: 0 }, { transform: 'scale(1, .004)', opacity: 1, offset: .35 }, { transform: 'scale(1, 1)', opacity: .9, offset: .7 }, { transform: 'scale(1, 1)', opacity: 0 }],
+                { duration: at(380), delay: at(860), easing: 'ease-out', ...f });
+            const boot = crt.querySelector('.boot');
+            boot.animate([{ opacity: 0, filter: 'blur(3px) brightness(2)' }, { opacity: 1, filter: 'none' }], { duration: at(220), delay: at(1080), ...f });
+            crt.querySelector('.ins').animate([{ opacity: 1 }, { opacity: 1, offset: .49 }, { opacity: 0, offset: .5 }, { opacity: 0 }], { duration: at(260), delay: at(1100), iterations: 2, fill: 'backwards' });
+            crt.querySelector('.ins').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1, delay: at(1630), fill: 'forwards', composite: 'replace' });
+            // a coin spins in and drops into the slot
+            const cs = Math.max(22, Math.round(46 * s * 1.6));
+            const coinEl = stage.querySelector('.gv-fx-coin');
+            coinEl.style.width = coinEl.style.height = cs + 'px';
+            const fx = left + coin[0] - cs / 2, fy = top + coin[1] - cs / 2;
+            coinEl.animate([
+                { transform: `translate(${vw * .78}px, ${vh + 40}px) rotateY(0deg) scale(2.2)`, opacity: 1 },
+                { transform: `translate(${(fx + vw * .78) / 2}px, ${fy - 90}px) rotateY(540deg) scale(1.4)`, opacity: 1, offset: .55 },
+                { transform: `translate(${fx}px, ${fy}px) rotateY(990deg) scale(.55)`, opacity: 1, offset: .9 },
+                { transform: `translate(${fx}px, ${fy + 6}px) rotateY(990deg) scale(.4, .05)`, opacity: 0 }
+            ], { duration: at(560), delay: at(1100), easing: 'cubic-bezier(.4,0,.6,1)', ...f });
+            stage.querySelector('.gv-fx-slotglow').animate([{ opacity: 0 }, { opacity: 1, offset: .2 }, { opacity: 0 }], { duration: at(380), delay: at(1640), ...f });
+            cab.animate([{ translate: '0 0' }, { translate: '0 2px' }, { translate: '0 0' }], { duration: 110, delay: at(1650) });
+            const [c0, c1] = crt.querySelectorAll('.cr em i');
+            c0.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1, delay: at(1660), fill: 'both' }); c1.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1, delay: at(1660), fill: 'both' });
+            crt.querySelector('.cr').animate([{ color: '#ffd84a' }, { color: '#fff6c8', textShadow: '0 0 12px #ffd84a' }, { color: '#ffd84a' }], { duration: at(300), delay: at(1660) });
+            crt.querySelector('.go').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1, delay: at(1700), fill: 'both' });
+            // dive into the screen
+            const sw = q[1][0] - q[0][0], sh = q[3][1] - q[0][1], Z = (vh > vw ? vw / sw * 1.04 : Math.max(vw / sw, vh / sh) * 1.12); // phones: the screen fills the width
+            const dx = vw / 2 - (left + cx), dy = vh / 2 - (top + cy);
+            cab.animate([{ transform: 'none' }, { transform: `translate(${dx}px, ${dy}px) scale(${Z})` }], { duration: at(640), delay: at(1800), easing: 'cubic-bezier(.6,0,.85,.4)', fill: 'forwards', composite: 'replace' });
+            stage.querySelector('.gv-fx-crtflash').animate([{ opacity: 0 }, { opacity: .95, offset: .6 }, { opacity: 1 }], { duration: at(220), delay: at(2300), ...f });
+            return at(2500);
+        },
         // Contact: a chat bubble pops up with typing dots, grows into the chat window where it sits on the Contact
         // page, and the team's header and first message appear
         contact(stage, lite) {
@@ -370,6 +429,14 @@
     }
     // rendered transition pictures (assets/fx): sizes in render pixels, rails measured from the top
     const NAV_TRAIN = { head: { w: 901, h: 194, rail: 188.2, body_x0: 86, body_x1: 885.8 }, mid: { w: 817, h: 194, rail: 188.2, body_x0: 2, body_x1: 801.8 }, track: { w: 168, h: 48, rail: 20.6 } };
+    const NAV_CABINET = { w: 868, h: 1400, screen: [[309.4, 351.5], [581.7, 351.8], [594.2, 583.1], [321.8, 591.0]], coin: [445.9, 929.0] };
+    // CSS matrix3d that maps a w×h box onto the quad p0..p3 (top-left, top-right, bottom-right, bottom-left)
+    function navQuad(w, h, [[x0, y0], [x1, y1], [x2, y2], [x3, y3]]) {
+        const dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3, dy1 = y1 - y2, dy2 = y3 - y2, dy3 = y0 - y1 + y2 - y3;
+        const det = dx1 * dy2 - dx2 * dy1, g = (dx3 * dy2 - dx2 * dy3) / det, hh = (dx1 * dy3 - dx3 * dy1) / det;
+        const a = x1 - x0 + g * x1, b = x3 - x0 + hh * x3, d = y1 - y0 + g * y1, e = y3 - y0 + hh * y3;
+        return `matrix3d(${a / w},${d / w},0,${g / w},${b / h},${e / h},0,${hh / h},0,0,1,0,${x0},${y0},0,1)`;
+    }
     const navFxAsset = name => new URL(`assets/fx-${name}.webp`, document.baseURI).href;
     function navStayBox() { // where the Stay & Food title sits (remembered from the last visit at this width, else estimated)
         try { const m = JSON.parse(localStorage.getItem('gvStayBox') || 'null'); if (m && Math.abs(m.w - window.innerWidth) < 40) return m; } catch { /* estimate */ }
@@ -435,7 +502,7 @@
         // while the page is idle, fetch what the transitions show: the rendered train, and the 3D doors (WebGL only)
         const preload = () => {
             if (navReduced()) return;
-            ['train-head', 'train-mid', 'train-track'].forEach(n => { const im = new Image(); im.src = navFxAsset(n); });
+            ['train-head', 'train-mid', 'train-track', 'arcade-cabinet'].forEach(n => { const im = new Image(); im.src = navFxAsset(n); });
             let gl = false; try { gl = !!document.createElement('canvas').getContext('webgl2'); } catch { /* no WebGL */ }
             if (gl && !document.body.matches('[data-page="nearby"]')) import(new URL('js/pages/doors3d.js', document.baseURI).href).then(m => { window.__gvDoors3d = m; }).catch(() => {});
         };
