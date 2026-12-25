@@ -1091,7 +1091,7 @@ button.gv-lightbox-frame { border: 0; font: inherit; color: inherit; cursor: zoo
 .gv-sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } /* heading kept for screen readers only */
 
 /* ================= Home: sections as lab instruments released by the unzipping helix ================= */
-.gv-hx-card.gv-inst { padding: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; overflow: visible;
+.gv-hx-node .gv-hx-card.gv-inst, .gv-hx-node.is-in .gv-hx-card.gv-inst { padding: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; overflow: visible;
     opacity: 0; transform: translateX(var(--from, 0)) scale(.35); transition: opacity .55s ease, transform .75s cubic-bezier(.2, .9, .25, 1.1); }
 .gv-hx-node.is-l .gv-inst { --from: 40%; transform-origin: 100% 40%; }
 .gv-hx-node.is-r .gv-inst { --from: -40%; transform-origin: 0% 40%; }
