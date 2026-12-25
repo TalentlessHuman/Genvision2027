@@ -302,7 +302,8 @@ html:has(.gv-portal-login) {
 /* ===== Student dashboard: delegate badge, journey line and cleaner cards (old look at /participant?classic) ===== */
 .gv-sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 #root .gv-dash{--teal:#00a3b0;--amber:#ffb21e;--ok:#3ddc97}
-#root .gv-dash-top{display:grid;grid-template-columns:300px minmax(0,1fr);gap:22px;align-items:start;margin-bottom:22px}
+#root .gv-dash-top{display:grid;grid-template-columns:300px minmax(0,1fr);gap:22px;align-items:start;margin-bottom:28px;padding:20px 0 0 !important}
+#root .gv-dash .gv-portal-grid{margin-top:0}
 #root .gv-journey{margin-top:26px}
 /* the badge */
 #root .gv-badge{position:relative;display:flex;flex-direction:column;background:#f4f0e6;color:#161616;border-radius:8px;overflow:visible;box-shadow:0 24px 50px rgba(0,0,0,.45);margin-top:26px}
@@ -450,3 +451,95 @@ html:has(.gv-portal-login) {
   #root .gv-dash .gv-portal-event>.gv-event-name{grid-row:1}
   #root .gv-dash #participant-events{padding:16px}
 }
+
+/* ----- Dashboard v3: papers on a desk (cream panels, Overpass, textured backdrop) ----- */
+@font-face{font-family:'DashDot';src:local('Arial'),local('Helvetica'),local('Roboto'),local('Segoe UI');unicode-range:U+00B7}
+#root .gv-portal-page:has(.gv-dash){--ink:#17202a;--ink2:#56606b;--paper:#f6f2e8;--paper2:#ece6d8;--teal:#00879a;--violet:#7a3e9d;--amber:#c27a00;
+  font-family:'DashDot','Overpass','DM Sans',sans-serif;
+  background:radial-gradient(ellipse 55% 45% at 8% 0%,rgba(0,163,176,.28),transparent 70%),radial-gradient(ellipse 50% 50% at 100% 30%,rgba(122,62,157,.26),transparent 70%),radial-gradient(ellipse 70% 50% at 50% 110%,rgba(0,135,154,.18),transparent 70%),#0a1220 !important;
+  position:relative;isolation:isolate}
+#root .gv-portal-page:has(.gv-dash)::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.55;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+#root .gv-portal-page:has(.gv-dash)>header{border-bottom:0;margin-bottom:8px}
+#root .gv-portal-page:has(.gv-dash)>header small{font:700 .72rem 'Overpass',sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#7fd3dc}
+#root .gv-portal-page:has(.gv-dash)>header h2{font:900 clamp(30px,4vw,44px)/1 'Overpass',sans-serif;letter-spacing:-.02em;color:#fff}
+#root .gv-portal-page:has(.gv-dash)>header button{font:700 .9rem 'Overpass',sans-serif;border:0;border-radius:3px;background:rgba(255,255,255,.1);padding:10px 16px}
+#root .gv-dash,#root .gv-dash *{font-family:inherit}
+#root .gv-dash .gv-badge-id strong{font-family:'Courier New',ui-monospace,monospace}
+/* every panel is paper */
+#root .gv-dash .gv-journey,#root .gv-dash .gv-portal-grid article{background:var(--paper) !important;color:var(--ink);box-shadow:0 26px 50px rgba(0,0,0,.42),0 2px 0 rgba(255,255,255,.4) inset}
+#root .gv-dash .gv-badge{box-shadow:0 26px 50px rgba(0,0,0,.45)}
+#root .gv-dash .gv-badge-head b,#root .gv-dash .gv-badge-body h3,#root .gv-dash .gv-badge-avatar{font-family:'Overpass',sans-serif}
+/* journey on paper */
+#root .gv-dash .gv-journey-head h3{color:var(--ink);font-weight:900;letter-spacing:-.01em}
+#root .gv-dash .gv-dash-logout{background:var(--paper2);color:var(--ink)}
+#root .gv-dash .gv-dash-logout:hover{background:#e1d9c6}
+#root .gv-dash .gv-journey-line li::before{background:#ddd5c3}
+#root .gv-dash .gv-journey-line li.is-done::before,#root .gv-dash .gv-journey-line li.is-done+li::before{background:var(--teal)}
+#root .gv-dash .gv-journey-line i{background:var(--paper);box-shadow:inset 0 0 0 4px #cfc6b2}
+#root .gv-dash .gv-journey-line li.is-done i{background:var(--teal);box-shadow:none}
+#root .gv-dash .gv-journey-line li.is-done i::after{border-color:#fff}
+#root .gv-dash .gv-journey-line li.is-next i{background:#fff;box-shadow:0 0 0 5px #f0a500,0 0 0 11px rgba(240,165,0,.2)}
+#root .gv-dash .gv-journey-line span{color:#8a8374}
+#root .gv-dash .gv-journey-line li.is-done span{color:var(--ink2)}
+#root .gv-dash .gv-journey-line li.is-next span{color:var(--ink)}
+#root .gv-dash .gv-journey-next{background:#fff4d8}
+#root .gv-dash .gv-journey-next small{color:var(--amber)}
+#root .gv-dash .gv-journey-next p{color:var(--ink)}
+/* buttons */
+#root .gv-dash .gv-portal-primary{background:var(--teal) !important;color:#fff !important;box-shadow:0 4px 0 #006573;transition:transform .1s,box-shadow .1s,background .2s}
+#root .gv-dash .gv-portal-primary:hover:not(:disabled){background:#009aae !important}
+#root .gv-dash .gv-portal-primary:active{transform:translateY(3px);box-shadow:0 1px 0 #006573}
+/* cards on paper */
+#root .gv-dash .gv-portal-grid article>small{color:var(--teal);font-weight:900}
+#root .gv-dash .gv-portal-grid article>b{color:var(--ink);font-weight:900}
+#root .gv-dash .gv-portal-grid article p,#root .gv-dash .gv-portal-grid article label{color:var(--ink2)}
+#root .gv-dash .gv-portal-grid article strong{color:var(--ink)}
+#root .gv-dash .gv-portal-muted{color:#7a7468 !important}
+#root .gv-dash .gv-portal-grid a,#root .gv-dash .gv-portal-switch button{color:var(--teal) !important}
+#root .gv-dash input:not([type=radio]):not([type=checkbox]),#root .gv-dash select,#root .gv-dash textarea{background-color:#fff !important;color:var(--ink) !important;border:0 !important;box-shadow:inset 0 0 0 1px #cfc6b2;font-family:inherit}
+#root .gv-dash input:focus,#root .gv-dash select:focus,#root .gv-dash textarea:focus{outline:none;box-shadow:inset 0 0 0 2px var(--teal)}
+#root .gv-dash select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2356606b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important}
+#root .gv-dash .gv-payment-notice,#root .gv-dash .gv-portal-message{background:#fff1cc;color:#6b4a00}
+/* payment ticket on paper */
+#root .gv-dash .gv-card-pay{background:#fffdf7 !important}
+#root .gv-dash .gv-card-pay::before{border-top-color:#d8cfbb}
+#root .gv-dash .gv-card-pay.is-paid::after{color:#1b8a52;box-shadow:inset 0 0 0 3px #1b8a52}
+#root .gv-dash .gv-card-pay.is-due{background:#fff6dd !important}
+#root .gv-dash .gv-card-pay.is-due>b{color:var(--amber)}
+/* accommodation */
+#root .gv-dash .gv-card-room.is-allotted{background:linear-gradient(160deg,#dff5ea,var(--paper)) !important}
+#root .gv-dash .gv-card-room.is-allotted>b{color:#17804c}
+#root .gv-dash .gv-card-room.is-waitlisted{background:linear-gradient(160deg,#fbecc8,var(--paper)) !important}
+#root .gv-dash .gv-card-room.is-waitlisted>b,#root .gv-dash .gv-card-room.is-awaiting_payment>b{color:var(--amber)}
+#root .gv-dash .gv-card-room.is-cancelled>b{color:#c03a4c}
+#root .gv-dash .gv-card-room p{color:var(--ink2)}
+/* included */
+#root .gv-dash .gv-incl{color:var(--ink2)}
+#root .gv-dash .gv-incl strong{color:var(--ink)}
+#root .gv-dash .gv-incl+.gv-incl{box-shadow:0 -1px 0 #e1d9c6}
+#root .gv-dash .gv-incl::before{background-color:rgba(0,135,154,.12)}
+#root .gv-dash .gv-incl-meal::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2300879a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M16 3c-2 1-3 4-3 7h3v11'/%3E%3C/svg%3E")}
+#root .gv-dash .gv-incl-cert::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2300879a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='9' r='5'/%3E%3Cpath d='M9 13.5 8 21l4-2 4 2-1-7.5'/%3E%3C/svg%3E")}
+/* events on paper */
+#root .gv-dash .gv-portal-event{background:#fff;box-shadow:0 1px 0 #e6dfcf,0 8px 18px rgba(60,45,20,.08)}
+#root .gv-dash .gv-portal-event:hover{box-shadow:0 1px 0 #e6dfcf,0 14px 26px rgba(60,45,20,.14)}
+#root .gv-dash .gv-portal-event>.gv-event-name{color:var(--ink);font-weight:900}
+#root .gv-dash .gv-portal-event .gv-event-team{color:var(--ink2);opacity:1}
+#root .gv-dash .gv-event-tags em{background:rgba(0,135,154,.1);color:#006573}
+#root .gv-dash .gv-event-tags em.in{background:#1b8a52;color:#fff}
+#root .gv-dash .gv-event-tags em.full{background:rgba(192,58,76,.12);color:#b0283c}
+#root .gv-dash .gv-portal-event.is-in{background:linear-gradient(135deg,#e9f8f0,#fff);box-shadow:inset 4px 0 0 #1b8a52,0 8px 18px rgba(60,45,20,.08)}
+#root .gv-dash .gv-portal-event.is-full{opacity:.7}
+#root .gv-dash .gv-portal-event>button{background:var(--paper2);color:var(--ink)}
+#root .gv-dash .gv-portal-event>button:hover{background:#f6d5da;color:#8a1f2f}
+#root .gv-dash .gv-event-join>button{background:var(--teal);color:#fff}
+#root .gv-dash .gv-event-note{background:#fde4e8;color:#8a1f2f}
+#root .gv-dash .gv-event-note.ok{background:#dff5ea;color:#17643e}
+#root .gv-dash .gv-event-questions{background:#f3efe4}
+#root .gv-dash .gv-event-question{color:var(--ink)}
+#root .gv-dash .gv-event-submission{background:#f3efe4;color:var(--ink)}
+#root .gv-dash .gv-team-request{background:#f3efe4;color:var(--ink)}
+#root .gv-dash .gv-team-panel p{color:var(--ink2)}
+#root .gv-dash .gv-event-thumb{box-shadow:0 4px 10px rgba(0,0,0,.18)}
+#root .gv-dash .gv-event-thumb-empty{color:#fff;background:linear-gradient(135deg,var(--teal),var(--violet))}
