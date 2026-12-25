@@ -39,25 +39,6 @@
     const navReduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     // what the page does on arrival (runs once it is drawn); pages without one just fade the veil
     const NAV_ARRIVE = {
-        // Events: the marquee sign comes out of the screen toward you and lands in its place, then its bulbs light
-        events(root, veil) {
-            const sign = root.querySelector('.gv-marquee-sign');
-            if (!sign) return null;
-            sign.parentElement.style.perspective = '900px';
-            const lite = window.matchMedia('(max-width: 860px), (pointer: coarse)').matches;
-            if (veil) veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, delay: 150, easing: 'ease-out', fill: 'forwards' }).onfinish = () => veil.remove();
-            return [sign.animate([
-                { transform: `translate3d(0, ${lite ? 30 : 60}px, ${lite ? 520 : 780}px) rotateX(-16deg)`, opacity: 0, filter: 'blur(10px) brightness(1.6)', easing: 'cubic-bezier(.35,.1,.3,1)' },
-                { offset: .18, opacity: 1 },
-                { offset: .66, transform: 'translate3d(0, 0, -40px) rotateX(4deg)', filter: 'blur(0) brightness(1.15)', easing: 'ease-out' },
-                { offset: .82, transform: 'translate3d(0, 0, 10px) rotateX(-1deg)', easing: 'ease-in-out' },
-                { transform: 'none', opacity: 1, filter: 'none' }
-            ], { duration: 1300, easing: 'linear', fill: 'backwards' }),
-            // a small jolt as it lands
-            root.querySelector('main')?.animate([{ transform: 'none' }, { transform: 'translateY(4px)' }, { transform: 'translateY(-2px)' }, { transform: 'none' }], { duration: 260, delay: 860 }),
-            // bulbs flicker on once it is in place
-            sign.querySelector('.gv-bulbs')?.animate([{ opacity: 0 }, { opacity: .7, offset: .2 }, { opacity: .1, offset: .3 }, { opacity: 1, offset: .5 }, { opacity: .4, offset: .6 }, { opacity: 1 }], { duration: 600, delay: 1000, fill: 'backwards' })];
-        }
     };
     let navArrive = null; // { kind, veil, t0 } while the arrival plays
     (function navEntry() {
@@ -68,7 +49,7 @@
         veil.className = `gv-navfx-in is-${kind}`;
         document.documentElement.appendChild(veil);
         navArrive = { kind, veil, t0: 0 };
-        const fade = () => { if (!veil.isConnected) return; veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 650, easing: 'cubic-bezier(.3,.6,.3,1)', fill: 'forwards' }).onfinish = () => veil.remove(); };
+        const fade = () => { if (!veil.isConnected) return; veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: kind === 'events' ? 260 : 650, easing: 'cubic-bezier(.3,.6,.3,1)', fill: 'forwards' }).onfinish = () => veil.remove(); };
         if (!NAV_ARRIVE[kind]) {
             const lift = () => setTimeout(fade, 120);
             if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', lift, { once: true }); else lift();
@@ -90,13 +71,34 @@
     }
 
     const NAV_FX = {
-        // Events: the lights go down like a cinema before the show (the marquee then flies in on the Events page)
+        // Events: the lights go down like a cinema, then the marquee sign comes out of the screen toward you
+        // and lands where it sits on the Events page; its bulbs flicker on, and the Events page opens under it
         events(stage, lite) {
-            stage.innerHTML = '<i class="gv-navfx-flash is-events"></i>';
-            stage.firstElementChild.animate([{ opacity: 0 }, { opacity: 1 }], { duration: lite ? 320 : 420, easing: 'ease-in', fill: 'forwards' });
-            return lite ? 340 : 440;
+            let title = 'Events', sub = 'BIOVINCI · Observe. Mimic. Engineer.';
+            try { const c = JSON.parse(localStorage.getItem('gv_static_content') || 'null'); title = (c?.events?.title || c?.navigation?.events || title).trim(); sub = (c?.events?.sub || sub).trim(); } catch { /* use defaults */ }
+            const top = navMarqueeTop();
+            stage.innerHTML = `<i class="gv-navfx-flash is-events"></i>
+                <header class="gv-marquee gv-fx-mq" style="top:${top}px"><div class="gv-marquee-sign"><i class="gv-bulbs"></i>
+                    <p class="gv-marquee-top">Now showing · 29<sup>th</sup> Genvision</p><h1>${esc(title)}</h1><p class="gv-marquee-bottom">${esc(sub)}</p></div></header>`;
+            const sign = stage.querySelector('.gv-marquee-sign');
+            stage.querySelector('.gv-navfx-flash').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, easing: 'ease-in', fill: 'forwards' });
+            sign.animate([
+                { transform: `translate3d(0, ${lite ? 30 : 60}px, ${lite ? 520 : 780}px) rotateX(-16deg)`, opacity: 0, filter: 'blur(10px) brightness(1.6)', easing: 'cubic-bezier(.35,.1,.3,1)' },
+                { offset: .18, opacity: 1 },
+                { offset: .66, transform: 'translate3d(0, 0, -40px) rotateX(4deg)', filter: 'blur(0) brightness(1.15)', easing: 'ease-out' },
+                { offset: .82, transform: 'translate3d(0, 0, 10px) rotateX(-1deg)', easing: 'ease-in-out' },
+                { transform: 'none', opacity: 1, filter: 'none' }
+            ], { duration: 1300, delay: 200, easing: 'linear', fill: 'both' });
+            stage.animate([{ transform: 'none' }, { transform: 'translateY(4px)' }, { transform: 'translateY(-2px)' }, { transform: 'none' }], { duration: 260, delay: 1060 });
+            sign.querySelector('.gv-bulbs').animate([{ opacity: 0 }, { opacity: .7, offset: .2 }, { opacity: .1, offset: .3 }, { opacity: 1, offset: .5 }, { opacity: .4, offset: .6 }, { opacity: 1 }], { duration: 600, delay: 1200, fill: 'both' });
+            return 1950;
         }
     };
+    function navMarqueeTop() {
+        try { const m = JSON.parse(localStorage.getItem('gvMarqueeTop') || 'null'); if (m && Math.abs(m.w - window.innerWidth) < 40) return m.top; } catch { /* estimate */ }
+        const w = window.innerWidth;
+        return w <= 560 ? 94 : w <= 980 ? 143 : Math.round(118 + w * .011);
+    }
     function runNavFx(kind, url) {
         const stage = document.createElement('div');
         stage.className = `gv-navfx is-${kind}`;
@@ -431,6 +433,8 @@
             result.after?.(root.querySelector('main'), data);
             matchLogoBackgrounds(root.querySelector('main'));
             navArrived(root);
+            const mq = page === 'events' && root.querySelector('.gv-marquee-sign');
+            if (mq) try { localStorage.setItem('gvMarqueeTop', JSON.stringify({ w: window.innerWidth, top: Math.round(mq.getBoundingClientRect().top + window.scrollY) })); } catch { /* ignore */ }
             if (fresh && location.hash) root.querySelector(location.hash)?.scrollIntoView();
         };
 
