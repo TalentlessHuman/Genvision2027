@@ -224,6 +224,17 @@
         <circle cx="15.5" cy="21" r="2.2" fill="#0a0b0d" stroke="#9aa1a8" stroke-width=".8"/><circle cx="44.5" cy="21" r="2.2" fill="#0a0b0d" stroke="#9aa1a8" stroke-width=".8"/>
     </svg>`;
 
+    // lanyard hardware: crimp end, split ring, lobster clip and a clear vinyl strap that goes through the card's slot
+    const LANYARD_CLIP = `<svg class="gv-idc-clip" viewBox="0 0 40 64" aria-hidden="true">
+        <defs><linearGradient id="gvMetal" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7d848c"/><stop offset=".35" stop-color="#f4f6f8"/><stop offset=".55" stop-color="#b9c0c7"/><stop offset="1" stop-color="#5f666e"/></linearGradient></defs>
+        <rect x="13" y="0" width="14" height="9" rx="2" fill="url(#gvMetal)"/><rect x="13" y="3" width="14" height="1" fill="rgba(0,0,0,.25)"/>
+        <circle cx="20" cy="14" r="5" fill="none" stroke="url(#gvMetal)" stroke-width="2.2"/>
+        <path d="M16 20 h8 v6 q0 2 -2 2 h-4 q-2 0 -2 -2 z" fill="url(#gvMetal)"/>
+        <path d="M20 28 q-8 2 -8 10 q0 8 8 9 q7 -1 8 -7 l-3 -1 q-1 4 -5 4 q-5 -1 -5 -5 q0 -6 5 -7 z" fill="url(#gvMetal)" stroke="rgba(0,0,0,.25)" stroke-width=".6"/>
+        <rect x="14" y="44" width="12" height="20" rx="3" fill="rgba(225,240,250,.55)" stroke="rgba(255,255,255,.7)" stroke-width=".8"/>
+        <circle cx="20" cy="52" r="2.6" fill="url(#gvMetal)"/><rect x="16" y="45" width="2" height="18" rx="1" fill="rgba(255,255,255,.5)"/>
+    </svg>`;
+
     // ---------- 3D: instruments rest at an angle, lean toward the cursor, and rock gently with scroll ----------
     function wire3D(main) {
         const items = [...main.querySelectorAll('.gv-inst > .gv-uv, .gv-inst > .gv-nb, .gv-inst > .gv-lb, .gv-inst > .gv-pcr, .gv-inst > .gv-badges')];
@@ -391,14 +402,19 @@
             <div class="gv-badges">${list.map((sp, i) => {
                 const words = text(sp.name).replace(/^(dr|prof|mr|ms|mrs)\.?\s+/i, '').split(/\s+/);
                 const code = `SPK-${String(i + 1).padStart(2, '0')}${(words[0]?.[0] || '').toUpperCase()}${(words[words.length - 1]?.[0] || '').toUpperCase()}`;
-                return `<a class="gv-badge" href="${esc(speakerHref(slugs[i]))}" style="--d:${(i * .37 % 1.6).toFixed(2)}s">
-                    <i class="gv-badge-strap" aria-hidden="true"></i><i class="gv-badge-clip" aria-hidden="true"></i>
-                    <span class="gv-badge-card">
-                        <span class="gv-badge-head">GENVISION 2027<small>SPEAKER</small></span>
-                        <span class="gv-badge-photo">${sp.img ? `<img src="${esc(cloudImg(img(sp.img), 'w_300'))}" alt="" loading="lazy">` : ''}</span>
-                        <b>${esc(sp.name)}</b>
-                        ${text(sp.role) || text(sp.org) ? `<span class="gv-badge-role">${esc(text(sp.role) || text(sp.org))}</span>` : ''}
-                        <span class="gv-badge-foot"><i aria-hidden="true"></i><small>${code} · ALL LABS</small></span>
+                const day = (text(sp.talkDate).match(/Day\s*\d/i) || [''])[0].toUpperCase();
+                return `<a class="gv-idc" href="${esc(speakerHref(slugs[i]))}" style="--d:${(i * .37 % 1.6).toFixed(2)}s">
+                    <span class="gv-idc-lanyard" aria-hidden="true"><i class="l"></i><i class="r"></i></span>
+                    ${LANYARD_CLIP}
+                    <span class="gv-idc-card">
+                        <i class="gv-idc-slot" aria-hidden="true"></i>
+                        <span class="gv-idc-head"><b>GENVISION</b><small>2027 · IIT BOMBAY</small></span>
+                        <span class="gv-idc-role-tag">SPEAKER</span>
+                        <span class="gv-idc-photo">${sp.img ? `<img src="${esc(cloudImg(img(sp.img), 'w_300'))}" alt="" loading="lazy">` : `<b>${esc((words[0]?.[0] || '') + (words[words.length - 1]?.[0] || ''))}</b>`}</span>
+                        <b class="gv-idc-name">${esc(sp.name)}</b>
+                        <span class="gv-idc-org">${esc(text(sp.role) || text(sp.org))}</span>
+                        <span class="gv-idc-foot"><i class="gv-idc-bar" aria-hidden="true"></i><small>${code}${day ? ` · ${esc(day)}` : ''}</small></span>
+                        <i class="gv-idc-holo" aria-hidden="true"></i>
                     </span>
                 </a>`;
             }).join('')}</div>
