@@ -281,3 +281,20 @@ html:has(.gv-portal-login) {
 .gv-portal select,.gv-portal .gv-event-join select{-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23cfe0da' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:14px;padding-right:38px;text-overflow:ellipsis;max-width:100%}
 .gv-portal select::-ms-expand{display:none}
 .gv-portal-text-btn{justify-self:center;border:0;background:none;color:#2457d6;font:inherit;font-weight:700;cursor:pointer;padding:4px}
+
+/* Event sign-up questions (e.g. poster title and abstract) */
+.gv-portal .gv-event-join:has(.gv-event-questions){flex-basis:100%;justify-content:flex-end}
+.gv-event-questions{flex-basis:100%;display:grid;gap:12px;padding:14px;margin:4px 0 2px;border-radius:4px;background:rgba(92,225,230,.06)}
+.gv-event-questions>p{margin:0;font-size:13px;opacity:.85}
+.gv-event-question{display:grid;gap:6px;font-size:14px;font-weight:650;text-align:left}
+.gv-event-question em{font-style:normal;color:#ff8a8a}
+.gv-event-question small{font-weight:400;opacity:.65}
+.gv-portal .gv-event-question input:not([type=radio]):not([type=checkbox]),.gv-portal .gv-event-question select{width:100%;max-width:none}
+.gv-portal .gv-event-question textarea{width:100%;min-height:140px;padding:10px 12px;border-radius:4px;font:inherit;font-size:14px;font-weight:400;line-height:1.5;resize:vertical}
+.gv-event-count{justify-self:end;font-size:11px;opacity:.6}
+.gv-event-submission{flex-basis:100%;font-size:13px;padding:10px 12px;border-radius:4px;background:var(--card)}
+.gv-event-submission summary{cursor:pointer;font-weight:700}
+.gv-event-submission dl{margin:10px 0 6px;display:grid;gap:8px}
+.gv-event-submission dt{font-weight:700;opacity:.8}
+.gv-event-submission dd{margin:2px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.gv-event-submission p{margin:0;opacity:.65}

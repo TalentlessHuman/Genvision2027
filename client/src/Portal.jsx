@@ -276,13 +276,22 @@ function Portal({ onClose }) {
       noteEvent(eventId, details.mode === 'create' ? 'Enter a name for your new team.' : 'Enter the name of the team you want to join, exactly as its creator spelled it.');
       return;
     }
+    const questions = config.events.find(event => event.id === eventId)?.questionnaire || [];
+    if (!unregister && questions.length && details.mode !== 'join') {
+      const missing = questions.find((q, i) => q.required && !String(details.answers?.[i] || '').trim());
+      if (missing) {
+        noteEvent(eventId, `Please answer "${missing.question}".`);
+        return;
+      }
+    }
+    if (unregister && questions.length && !window.confirm('Unregistering also removes the answers you submitted for this event. Continue?')) return;
     setChangingEvent(true);
     noteEvent(eventId, '');
     try {
       const response = unregister
         ? await api.delete('/portal/events/register', { ...auth, data: { eventId } })
         : await api.post('/portal/events/register', { eventId, ...details }, auth);
-      setUser(current => current ? { ...current, events: response.data.events, eventTeams: response.data.eventTeams || [] } : current);
+      setUser(current => current ? { ...current, events: response.data.events, eventTeams: response.data.eventTeams || [], ...(response.data.eventAnswers && { eventAnswers: response.data.eventAnswers }) } : current);
       noteEvent(eventId, unregister ? 'Done.' : details.mode === 'create'
         ? `Team created. Ask your teammates to choose "Join a team" and enter "${details.teamName}".`
         : details.mode === 'join' ? 'Request sent. You will be registered once the team creator accepts it.' : 'Registered.', true);
@@ -485,6 +494,8 @@ function Portal({ onClose }) {
                       const mode = joinOnly ? 'join' : (form.mode || 'individual');
                       const teamName = (form.teamName || '').trim();
                       const teamSize = Number(form.teamSize) || smallest;
+                      const questions = event.questionnaire || [];
+                      const submitted = user.eventAnswers?.find(entry => entry.eventId === event.id);
                       return <>
                         <span>
                           {event.name}
@@ -508,6 +519,34 @@ function Portal({ onClose }) {
                           </button>
                         ) : (
                           <div className="gv-event-join">
+                            {questions.length > 0 && mode !== 'join' && (
+                              <div className="gv-event-questions">
+                                <p>Please answer these to register for {event.name}:</p>
+                                {questions.map((q, i) => {
+                                  const value = form.answers?.[i] || '';
+                                  const set = v => setEventForm(event.id, { answers: Object.assign([...(form.answers || [])], { [i]: v }) });
+                                  const label = <>{q.question}{q.required ? <em aria-hidden="true"> *</em> : <small> (optional)</small>}</>;
+                                  const limit = q.type === 'textarea' ? 4000 : q.type === 'email' ? 200 : q.type === 'number' ? 40 : 300;
+                                  return (
+                                    <label key={i} className="gv-event-question">
+                                      <span>{label}</span>
+                                      {q.type === 'textarea' ? (
+                                        <><textarea rows={6} maxLength={limit} required={q.required} value={value} onChange={e => set(e.target.value)} />
+                                          <small className="gv-event-count">{value.length}/{limit}</small></>
+                                      ) : (q.type === 'select' || q.type === 'radio') && q.options?.length ? (
+                                        <select required={q.required} value={value} onChange={e => set(e.target.value)}>
+                                          <option value="">Choose…</option>
+                                          {q.options.map(o => <option key={o} value={o}>{o}</option>)}
+                                        </select>
+                                      ) : (
+                                        <input type={q.type === 'email' ? 'email' : q.type === 'number' ? 'number' : 'text'} maxLength={limit}
+                                          required={q.required} value={value} onChange={e => set(e.target.value)} />
+                                      )}
+                                    </label>
+                                  );
+                                })}
+                              </div>
+                            )}
                             {joinOnly && <p className="gv-event-note">All places are taken. You can still join a team that has already registered.</p>}
                             {teamsAllowed && !joinOnly && (
                               <select aria-label={`How to join ${event.name}`} value={mode}
@@ -531,9 +570,10 @@ function Portal({ onClose }) {
                             )}
                             <button
                               disabled={changingEvent}
-                              onClick={() => updateEvent(event.id, false, mode === 'individual'
-                                ? { mode }
-                                : { mode, teamName, ...(mode === 'create' && { teamSize }) })}
+                              onClick={() => updateEvent(event.id, false, {
+                                ...(mode === 'individual' ? { mode } : { mode, teamName, ...(mode === 'create' && { teamSize }) }),
+                                ...(questions.length && mode !== 'join' && { answers: questions.map((_, i) => form.answers?.[i] || '') })
+                              })}
                             >
                               Register
                             </button>
@@ -543,6 +583,13 @@ function Portal({ onClose }) {
                           <p className={`gv-event-note${eventNotes[event.id].ok ? ' ok' : ''}`} role={eventNotes[event.id].ok ? 'status' : 'alert'}>
                             {eventNotes[event.id].text}
                           </p>
+                        )}
+                        {registered && submitted?.answers?.length > 0 && (
+                          <details className="gv-event-submission">
+                            <summary>Your submission{submitted.submittedAt ? ` · ${new Date(submitted.submittedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}` : ''}</summary>
+                            <dl>{submitted.answers.map((a, i) => <div key={i}><dt>{a.question}</dt><dd>{a.answer || '—'}</dd></div>)}</dl>
+                            <p>To change your answers, unregister and register again.</p>
+                          </details>
                         )}
                         {registered && team && (team.memberNames?.length > 0 || team.requests?.length > 0) && (
                           <div className="gv-team-panel">
