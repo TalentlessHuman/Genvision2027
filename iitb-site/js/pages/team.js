@@ -68,7 +68,7 @@
         const packs = groups.map((g, i) => `
             <button type="button" class="gv-pack${i === 0 ? ' is-open' : ''}" data-pack="${esc(g.key)}" style="--team:${COLORS[i % COLORS.length]}" aria-pressed="${i === 0}">
                 <span class="gv-pack-foil" aria-hidden="true"></span>
-                <b>${esc(g.title)}</b><small>${g.people.length} card${g.people.length > 1 ? 's' : ''}</small>
+                <b>${esc(g.title).replace(/\//g, '/<wbr>')}</b><small>${g.people.length} card${g.people.length > 1 ? 's' : ''}</small>
             </button>`).join('');
         const deck = g => {
             const color = COLORS[groups.indexOf(g) % COLORS.length];
