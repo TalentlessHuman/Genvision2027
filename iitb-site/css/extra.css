@@ -2294,3 +2294,11 @@ svg.gv-lb-clip::after { content: none; }
 .gv-idc-card > .gv-idc-clip { position: absolute; left: 50%; top: -90px !important; transform: translateX(-50%); z-index: 6 !important; }
 /* a site-wide "arrow nudge" rule moves any SVG inside a hovered link; the lanyard must stay put */
 .gv-idc .gv-idc-card > .gv-idc-clip, .gv-idc:hover .gv-idc-card > .gv-idc-clip, .gv-idc:focus-visible .gv-idc-card > .gv-idc-clip { transform: translateX(-50%) !important; transition: none !important; }
+
+/* click transition: the speaker card / event poster comes out of the screen toward you */
+.gv-popout { position: fixed; inset: 0; z-index: 10000; pointer-events: none; perspective: 900px; perspective-origin: 50% 50%; }
+.gv-popout-dim { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at 50% 50%, rgba(4, 12, 30, .55), rgba(2, 6, 15, .96)); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.gv-popout-item { position: fixed !important; margin: 0 !important; transform-origin: 50% 50%; will-change: transform, opacity; visibility: visible !important; animation: none !important; }
+.gv-popout .gv-idc-card { display: block !important; border-radius: 9px; }
+.gv-popout .gv-lb-sheet { display: block; overflow: hidden !important; }
+.gv-popout-item > * { width: 100% !important; height: 100% !important; margin: 0 !important; transform: none !important; box-shadow: none !important; }
