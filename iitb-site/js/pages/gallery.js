@@ -68,21 +68,45 @@
                     for (let i = 0; i < rest.length; i += n) rows.push(rest.slice(i, i + n));
                     linesEl.innerHTML = rows.map((row, r) => `
                         <div class="gv-dr-line" style="--n:${n}; --k:${row.length}">
-                            <svg class="gv-dr-string" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path d="M0 1 Q50 ${6 + (r % 2) * 2} 100 1" /></svg>
+                            <svg class="gv-dr-string" aria-hidden="true" data-r="${r}"><path class="sh" /><path class="rope" /><path class="hi" /></svg>
                             ${row.map((i, k) => {
-                                const tilt = (rand(i + 1) * 6 - 3).toFixed(2), dur = (5 + rand(i + 7) * 3).toFixed(2), drop = (Math.sin((k + .5) / n * Math.PI) * (6 + (r % 2) * 2) * .55).toFixed(1);
+                                const tilt = (rand(i + 1) * 6 - 3).toFixed(2), dur = (5 + rand(i + 7) * 3).toFixed(2), drop = 0;
                                 return `<figure class="gv-print${developed.has(String(i)) ? ' is-dev' : ''}" role="button" tabindex="0" data-open="${i}" aria-label="View photo"
                                     style="--tilt:${tilt}deg; --dur:${dur}s; --drop:${drop}px; --delay:${(k * .18).toFixed(2)}s">
-                                    <span class="gv-peg" aria-hidden="true"></span>
+                                    <span class="gv-peg" aria-hidden="true"><i class="gv-peg-back"></i><i class="gv-peg-front"></i><b class="gv-peg-spring"></b></span>
                                     <div class="gv-print-photo"><img src="${esc(src(items[i], 640))}" alt="" loading="lazy"></div>
                                     <figcaption>${label(items[i], i)}</figcaption>
                                 </figure>`;
                             }).join('')}
                         </div>`).join('');
+                    linesEl.insertAdjacentHTML('afterbegin', `<svg class="gv-dr-defs" width="0" height="0" aria-hidden="true"><defs>
+                        <pattern id="gvTwist" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(-58)">
+                            <rect width="5" height="5" fill="#a88d70"/><rect width="2.2" height="5" fill="#e4d3bb"/><rect x="2.2" width=".7" height="5" fill="#6d5641"/></pattern>
+                        <filter id="gvRopeShadow" x="-5%" y="-200%" width="110%" height="500%"><feGaussianBlur stdDeviation="3"/></filter></defs></svg>`);
+                    layoutRopes();
                     linesEl.querySelectorAll('.gv-print').forEach(p => p.classList.contains('is-dev') || (io ? io.observe(p) : p.classList.add('is-dev')));
                 };
+                // ropes are drawn in real pixels so the twist looks right; each print hangs where the rope sags
+                function layoutRopes() {
+                    linesEl.querySelectorAll('.gv-dr-line').forEach(line => {
+                        const svg = line.querySelector('.gv-dr-string');
+                        const lr = line.getBoundingClientRect(), W = Math.round(lr.width * 1.06), r = Number(svg.dataset.r);
+                        const sag = Math.min(22, 8 + W * .008) + (r % 2) * 3, y0 = 6;
+                        const d = `M0 ${y0} Q${W / 2} ${y0 + 2 * sag} ${W} ${y0}`;
+                        svg.setAttribute('viewBox', `0 0 ${W} 60`); svg.setAttribute('width', W); svg.setAttribute('height', 60);
+                        svg.querySelector('.rope').setAttribute('d', d);
+                        svg.querySelector('.hi').setAttribute('d', `M0 ${y0 - 1} Q${W / 2} ${y0 - 1 + 2 * sag} ${W} ${y0 - 1}`);
+                        svg.querySelector('.sh').setAttribute('d', `M0 ${y0 + 14} Q${W / 2} ${y0 + 14 + 2 * sag} ${W} ${y0 + 14}`);
+                        const left = lr.left - lr.width * .03;
+                        line.querySelectorAll('.gv-print').forEach(p => {
+                            const pr = p.offsetLeft + p.offsetWidth / 2 + line.offsetLeft - line.offsetLeft; // centre inside the line
+                            const t = Math.min(1, Math.max(0, (lr.left + pr - left) / W));
+                            p.style.setProperty('--drop', (4 * sag * t * (1 - t)).toFixed(1) + 'px');
+                        });
+                    });
+                }
                 drawLines();
-                let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (perRow() !== current && document.body.contains(linesEl)) drawLines(); }, 200); });
+                let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (!document.body.contains(linesEl)) return; perRow() !== current ? drawLines() : layoutRopes(); }, 200); });
 
                 // tray print develops once its photo is loaded
                 const trayImg = main.querySelector('.gv-dr-tray-print img');
