@@ -2302,3 +2302,40 @@ svg.gv-lb-clip::after { content: none; }
 .gv-popout .gv-idc-card { display: block !important; border-radius: 9px; }
 .gv-popout .gv-lb-sheet { display: block; overflow: hidden !important; }
 .gv-popout-item > * { width: 100% !important; height: 100% !important; margin: 0 !important; transform: none !important; box-shadow: none !important; }
+
+/* ================= About: a real 3D lab notebook =================
+   a block of pages with visible paper edges (top, right, bottom) on a hard red board, wire rings through punched
+   holes and a curled corner. "Read more" turns the top page on its spine, then the notebook comes out of the screen. */
+.gv-nb { --T: 14px; position: relative; display: flex; transform-style: preserve-3d; filter: none !important; }
+.gv-nb-block { position: relative; flex: 1; transform-style: preserve-3d; }
+.gv-nb-cover { position: absolute; inset: -4px -6px -6px -4px; border-radius: 3px 6px 6px 3px; transform: translateZ(calc(var(--T) * -1));
+    background: linear-gradient(135deg, #8d2533, #5e1622); box-shadow: 0 30px 44px rgba(0,0,0,.6), 0 8px 14px rgba(0,0,0,.4); }
+.gv-nb-edge { position: absolute; background: repeating-linear-gradient(var(--dir, 90deg), #f4efe1 0 1px, #d8d0bb 1px 2px); }
+.gv-nb-edge.is-r { --dir: 90deg; top: 0; bottom: 0; right: 0; width: var(--T); transform-origin: 100% 50%; transform: rotateY(-90deg); filter: brightness(.86); }
+.gv-nb-edge.is-b { --dir: 180deg; left: 0; right: 0; bottom: 0; height: var(--T); transform-origin: 50% 100%; transform: rotateX(90deg); filter: brightness(.78); }
+.gv-nb-edge.is-t { --dir: 180deg; left: 0; right: 0; top: 0; height: var(--T); transform-origin: 50% 0; transform: rotateX(-90deg); filter: brightness(.95); }
+/* the page under the top one (seen when it turns) */
+.gv-nb-under { position: absolute; inset: 0; transform: translateZ(-1px); border-radius: 0 4px 4px 0;
+    background: linear-gradient(90deg, transparent 42px, rgba(220,60,60,.55) 42px 44px, transparent 44px), repeating-linear-gradient(180deg, #fbf8ef 0 33px, #b9cbe6 33px 34px); background-color: #fbf8ef; }
+.gv-nb-under span { position: absolute; left: 58px; top: 38px; font: 700 26px/34px 'Caveat', cursive; color: #1d3a86; }
+/* the top page: a front and a back face that turns on the spine */
+.gv-nb-page { position: relative; padding: 0 !important; background: none !important; box-shadow: none !important; transform-style: preserve-3d; transform-origin: 0 50%;
+    transition: transform .8s cubic-bezier(.45,.05,.35,1); }
+.gv-nb-front { position: relative; padding: 30px 30px 24px 58px; border-radius: 0 4px 4px 0; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+    background: linear-gradient(90deg, transparent 42px, rgba(220,60,60,.55) 42px 44px, transparent 44px), repeating-linear-gradient(180deg, #fbf8ef 0 33px, #b9cbe6 33px 34px); background-color: #fbf8ef;
+    box-shadow: inset 10px 0 14px -10px rgba(0,0,0,.25); }
+.gv-nb-front::before { content: ''; position: absolute; left: 12px; top: 0; bottom: 0; width: 12px; pointer-events: none;
+    background: radial-gradient(circle at 6px 50%, #2a2e35 0 3.5px, rgba(0,0,0,.25) 4px, transparent 5px) 0 18px / 12px calc((100% - 36px) / 6.2) repeat-y; }
+.gv-nb-pageback { position: absolute; inset: 0; border-radius: 4px 0 0 4px; transform: rotateY(180deg); backface-visibility: hidden; -webkit-backface-visibility: hidden;
+    background: repeating-linear-gradient(180deg, #f6f2e6 0 33px, #c8d4e6 33px 34px); box-shadow: inset -12px 0 18px -10px rgba(0,0,0,.25); }
+.gv-nb.is-turning .gv-nb-page { transform: rotateY(-172deg); }
+.gv-nb.is-turning .gv-nb-curl { opacity: 0; }
+/* curled bottom corner, which lifts a little more on hover */
+.gv-nb-curl { position: absolute; right: 0; bottom: 0; width: 46px; height: 46px; pointer-events: none; transition: width .3s, height .3s, opacity .2s;
+    background: linear-gradient(315deg, rgba(0,0,0,0) 46%, rgba(0,0,0,.18) 50%, #f1ecdd 52%, #fffdf6 66%, #e9e2cf 100%); border-radius: 0 0 4px 0;
+    box-shadow: -4px -4px 8px -6px rgba(0,0,0,.4); clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+.gv-nb:hover .gv-nb-curl { width: 64px; height: 64px; }
+/* wire rings sit over the punched holes */
+.gv-nb-rings { position: relative; z-index: 2; transform: translateZ(2px); }
+@media (prefers-reduced-motion: reduce) { .gv-nb-page { transition: none; } }
+.gv-popout-item > * { opacity: 1 !important; visibility: visible !important; transition: none !important; }
