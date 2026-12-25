@@ -57,7 +57,6 @@
                 <header class="gv-lineup">
                     <div class="gv-lineup-title" aria-hidden="true"><span>${esc(title)}</span></div>
                     <div class="gv-lineup-head">
-                        <p class="gv-lineup-kicker">29<sup>th</sup> Genvision · BIOVINCI</p>
                         <h1>${esc(title)}</h1>
                         ${sub ? `<p class="gv-lineup-sub">${esc(sub)}</p>` : ''}
                     </div>
@@ -75,8 +74,6 @@
                     <div class="gv-bc-slides">${order.map(slide).join('')}</div>
                     <div class="gv-bc-wipe" aria-hidden="true"><i></i><i></i><i></i></div>
                     <div class="gv-bc-foot">
-                        <span class="gv-bc-live" aria-hidden="true">Live · Genvision 2027</span>
-                        <span class="gv-bc-now" aria-live="polite"></span>
                         ${many ? `<span class="gv-bc-ctrl">
                             <button type="button" class="gv-bc-prev" aria-label="Previous speaker">←</button>
                             <button type="button" class="gv-bc-next" aria-label="Next speaker">→</button>
@@ -91,7 +88,6 @@
         const screen = main.querySelector('.gv-bc-screen');
         if (!screen) return;
         const slides = [...screen.querySelectorAll('.gv-bc-slide')], people = [...main.querySelectorAll('.gv-lineup-person')];
-        const now = screen.querySelector('.gv-bc-now');
         const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         let cur = -1;
         const show = (i, how) => {
@@ -100,7 +96,6 @@
             cur = i;
             slides.forEach((el, k) => { el.classList.toggle('is-on', k === i); el.setAttribute('aria-hidden', k === i ? 'false' : 'true'); });
             people.forEach(p => p.classList.toggle('is-picked', Number(p.dataset.i) === i));
-            if (now) now.textContent = slides[i].querySelector('.gv-bc-photo img')?.alt || '';
             // replay the wipe
             screen.classList.remove('is-wipe'); void screen.offsetWidth; screen.classList.add('is-wipe');
             if (how === 'user') try { history.replaceState(null, '', '#' + slides[i].id); } catch { /* ignore */ }
