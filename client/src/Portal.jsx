@@ -751,7 +751,7 @@ function Portal({ onClose }) {
                 <strong className="gv-access-name">{cardId ? 'Participant' : 'Your ID card'}</strong>
                 <small>Login ID</small>
                 <code className="gv-access-id">{cardId || '— — — — — —'}</code>
-                <div className="gv-access-row"><i className="gv-access-chip" /><i className="gv-access-barcode" /></div>
+                <div className="gv-access-row"><i className="gv-access-chip" /></div>
                 <div className="gv-access-foot">9–10 January 2027 · IIT Bombay</div>
               </div>
               <i className="gv-access-frame" /><i className="gv-access-beam" />
