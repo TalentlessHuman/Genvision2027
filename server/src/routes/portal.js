@@ -202,6 +202,39 @@ const teamProgress = user => Promise.all((user?.eventTeams || []).map(async entr
   return result;
 }));
 
+// Questions an event asks at sign-up (set in the main site admin, Events → Registration questionnaire).
+const QUESTION_TYPES = ['text', 'textarea', 'email', 'number', 'select', 'radio'];
+const ANSWER_LIMITS = { text: 300, textarea: 4000, email: 200, number: 40, select: 200, radio: 200 };
+const cleanQuestionnaire = list => (Array.isArray(list) ? list : [])
+  .filter(q => String(q?.question || '').trim())
+  .slice(0, 12)
+  .map(q => ({
+    question: String(q.question).trim().slice(0, 300),
+    type: QUESTION_TYPES.includes(q.type) ? q.type : 'text',
+    required: q.required !== false,
+    options: String(q.options || '').split(/\n|,/).map(o => o.trim()).filter(Boolean).slice(0, 30)
+  }));
+// Checks a participant's answers against the event's questions; returns { answers } or { error }.
+function checkAnswers(event, raw) {
+  const given = Array.isArray(raw) ? raw : [];
+  const answers = [];
+  for (const [i, q] of event.questionnaire.entries()) {
+    const value = String(given[i] ?? '').trim();
+    const label = `"${q.question}"`;
+    if (!value) {
+      if (q.required) return { error: `Please answer ${label}.` };
+      answers.push({ question: q.question, answer: '' });
+      continue;
+    }
+    if (value.length > ANSWER_LIMITS[q.type]) return { error: `Your answer to ${label} is too long (up to ${ANSWER_LIMITS[q.type]} characters).` };
+    if (q.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return { error: `Enter a valid email address for ${label}.` };
+    if (q.type === 'number' && !Number.isFinite(Number(value))) return { error: `Enter a number for ${label}.` };
+    if (['select', 'radio'].includes(q.type) && q.options.length && !q.options.includes(value)) return { error: `Choose one of the options for ${label}.` };
+    answers.push({ question: q.question, answer: value });
+  }
+  return { answers };
+}
+
 async function siteEvents(portalConfig, doc) {
   const c = portalConfig || await config();
   doc ??= await SiteContent.findOne({ key: 'main' }).lean();
@@ -209,7 +242,7 @@ async function siteEvents(portalConfig, doc) {
   const events = new Map();
   const previousNames = doc?.content?.events?.retired || {};
   for (const event of c.events) {
-    events.set(event.name, { id: event.name, name: event.name, active: event.active, minGroupSize: 1, maxGroupSize: 1, eligibility: '' });
+    events.set(event.name, { id: event.name, name: event.name, active: event.active, minGroupSize: 1, maxGroupSize: 1, eligibility: '', questionnaire: [] });
   }
   for (const [id, name] of Object.entries(previousNames)) {
     events.delete(id);
@@ -223,7 +256,8 @@ async function siteEvents(portalConfig, doc) {
       active: event.active !== false,
       minGroupSize: Math.min(groupSize(event.minGroupSize), groupSize(event.maxGroupSize)),
       maxGroupSize: groupSize(event.maxGroupSize),
-      eligibility: String(event.eligibility || '').trim()
+      eligibility: String(event.eligibility || '').trim(),
+      questionnaire: cleanQuestionnaire(event.questionnaire)
     });
   }
   // Seat limit per event (students, not teams), set in the registration admin; 0 means no limit.
@@ -234,7 +268,7 @@ async function siteEvents(portalConfig, doc) {
   return [...events.values()];
 }
 
-const publicUser=r=>({registrationId:r.registrationId,name:r.name,email:r.email,phone:r.phone,whatsapp:r.whatsapp,gender:r.gender,institute:r.institute,collegeCategory:r.collegeCategory,degree:r.degree,branch:r.branch,paymentStatus:r.paymentStatus,paymentMethod:r.paymentMethod,amount:r.amount,paidAt:r.paidAt,receiptNumber:r.receiptNumber,accommodationRequested:r.accommodationRequested,accommodationStatus:r.accommodationStatus,accommodationLocation:r.accommodationLocation,accommodationCancelReason:r.accommodationStatus==='cancelled'?(r.accommodationCancelReason||''):'',paymentDetailsComplete:Boolean(r.collegeIdMime),events:r.events||[],eventTeams:r.eventTeams||[],createdAt:r.createdAt});
+const publicUser=r=>({registrationId:r.registrationId,name:r.name,email:r.email,phone:r.phone,whatsapp:r.whatsapp,gender:r.gender,institute:r.institute,collegeCategory:r.collegeCategory,degree:r.degree,branch:r.branch,paymentStatus:r.paymentStatus,paymentMethod:r.paymentMethod,amount:r.amount,paidAt:r.paidAt,receiptNumber:r.receiptNumber,accommodationRequested:r.accommodationRequested,accommodationStatus:r.accommodationStatus,accommodationLocation:r.accommodationLocation,accommodationCancelReason:r.accommodationStatus==='cancelled'?(r.accommodationCancelReason||''):'',paymentDetailsComplete:Boolean(r.collegeIdMime),events:r.events||[],eventTeams:r.eventTeams||[],eventAnswers:(r.eventAnswers||[]).map(({eventId,answers,submittedAt})=>({eventId,answers,submittedAt})),createdAt:r.createdAt});
 // Admins can close accommodation requests: nobody can newly ask for a room. Students who already asked keep their place
 // in line (unpaid requests are still checked when they pay; paid ones stay Pending or Waitlisted).
 const accommodationClosedText = c => String(c?.accommodationClosedMessage || '').trim() || 'Accommodation requests are closed. We are not accepting new accommodation requests.';
@@ -788,6 +822,9 @@ router.post('/events/register', requireParticipant, async (req, res, next) => {
         if (event.seats && !joiningTeam && !applicant?.events?.includes(event.id) && await eventSeatsUsed(event, session) >= event.seats) {
           return { status: 409, message: eventFullMessage(event), eventFull: true };
         }
+        // Events with sign-up questions: answers are required (except when asking to join an existing team).
+        const checked = event.questionnaire?.length && req.body?.mode !== 'join' ? checkAnswers(event, req.body?.answers) : null;
+        if (checked?.error) return { status: 400, message: checked.error };
         // Team entries: one member creates the team and chooses its size; the others join it by name.
         // Team names are unique per event, so two groups can never be merged by picking the same name.
         let team = null;
@@ -827,12 +864,15 @@ router.post('/events/register', requireParticipant, async (req, res, next) => {
           { _id: req.participantId, ...activeAccounts, paymentStatus: 'paid' },
           team?.status === 'pending'
             ? { $pull: { events: event.id, eventTeams: { eventId: event.id } } }
-            : { $addToSet: { events: event.id }, $pull: { eventTeams: { eventId: event.id } } },
+            : { $addToSet: { events: event.id }, $pull: { eventTeams: { eventId: event.id }, eventAnswers: { eventId: event.id } } },
           { new: true, session }
         );
         if (user && team) user = await Registration.findByIdAndUpdate(user._id, { $push: { eventTeams: team } }, { new: true, session });
+        if (user && checked?.answers) {
+          user = await Registration.findByIdAndUpdate(user._id, { $push: { eventAnswers: { eventId: event.id, answers: checked.answers, submittedAt: new Date() } } }, { new: true, session });
+        }
         return user
-          ? { events: user.events, eventTeams: user.eventTeams || [] }
+          ? { events: user.events, eventTeams: user.eventTeams || [], eventAnswers: user.eventAnswers || [] }
           : { status: 403, message: 'Payment is required before registering for any event.' };
       });
     } finally {
@@ -906,10 +946,10 @@ router.delete('/events/register', requireParticipant, async (req, res, next) => 
     const { eventId } = req.body || {};
     if (typeof eventId !== 'string' || !eventId.trim()) return res.status(400).json({ message: 'Select an event.' });
     const user = await Registration.findOneAndUpdate(
-      { _id: req.participantId, ...activeAccounts }, { $pull: { events: eventId, eventTeams: { eventId } } }, { new: true }
+      { _id: req.participantId, ...activeAccounts }, { $pull: { events: eventId, eventTeams: { eventId }, eventAnswers: { eventId } } }, { new: true }
     );
     if (!user) return res.status(404).json({ message: 'Participant account not found.' });
-    res.json({ events: user.events, eventTeams: await teamProgress(user) });
+    res.json({ events: user.events, eventTeams: await teamProgress(user), eventAnswers: user.eventAnswers || [] });
   } catch (error) {
     next(error);
   }
@@ -1041,7 +1081,7 @@ router.get('/external/participants', requireBridge, async (_req, res, next) => {
   try {
     const [rows, events] = await Promise.all([
       Registration.find(activeAccounts)
-        .select('registrationId name email phone whatsapp gender institute degree branch teamName teamNameKey customAnswers.participationType createdAt emailDeliveryStatus events eventTeams paymentStatus paymentMethod amount paidAt receiptNumber razorpayOrderId razorpayPaymentId accommodationRequested accommodationStatus accommodationLocation accommodationCancelReason collegeIdMime')
+        .select('registrationId name email phone whatsapp gender institute degree branch teamName teamNameKey customAnswers.participationType createdAt emailDeliveryStatus events eventTeams paymentStatus paymentMethod amount paidAt receiptNumber razorpayOrderId razorpayPaymentId accommodationRequested accommodationStatus accommodationLocation accommodationCancelReason collegeIdMime eventAnswers')
         .sort({ createdAt: -1 }).lean(),
       siteEvents()
     ]);
@@ -1062,6 +1102,7 @@ router.get('/external/participants', requireBridge, async (_req, res, next) => {
         collegeId: row.collegeIdMime ? { type: row.collegeIdMime } : null,
         payment: { method: row.paymentMethod || '', transactionId: row.razorpayPaymentId || '', orderId: row.razorpayOrderId || '', amount: row.amount || null, paidAt: row.paidAt || null, receipt: row.receiptNumber || '' },
         eventTeams: (row.eventTeams || []).map(({ eventId, teamName, teamKey, teamSize, role, status }) => ({ eventId, teamName, teamKey, teamSize, role, status })),
+        eventAnswers: (row.eventAnswers || []).map(({ eventId, answers, submittedAt }) => ({ eventId, answers: (answers || []).map(({ question, answer }) => ({ question, answer })), submittedAt })),
         fullName: row.name, email: row.email, mobile: row.phone, whatsapp: row.whatsapp,
         gender: row.gender, college: row.institute, degree: row.degree, branch: row.branch,
         teamName: row.teamName, teamNameKey: row.teamNameKey || normalizeTeam(row.teamName),
