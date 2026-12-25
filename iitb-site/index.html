@@ -32,7 +32,7 @@
 </head>
 <body data-page="home">
     <div id="gv-boot" role="status" aria-label="Loading Genvision 2027"><div><div class="lens"><img src="https://res.cloudinary.com/nlzahcrj/image/upload/w_200/v1796513057/genvision2027/hpmilqzmw0ipouybpvds.png" alt=""></div><p class="msg">Focusing the microscope</p></div></div>
-    <script>try { if ((performance.getEntriesByType('navigation')[0] || {}).type === 'back_forward') document.getElementById('gv-boot').remove(); } catch (e) {} /* coming back: no loading screen */
+    <script>try { if ((performance.getEntriesByType('navigation')[0] || {}).type === 'back_forward' || sessionStorage.getItem('gvNavFx') === 'home') document.getElementById('gv-boot').remove(); } catch (e) {} /* coming back, or arriving through the Home transition: no loading screen */
     setTimeout(function () { var b = document.getElementById('gv-boot'); if (b) b.classList.add('is-focused', 'is-done'); }, 9000); /* never wait longer than this */</script>
     <div id="root">
         <div class="gv-loader" role="status" aria-label="Loading Genvision 2027"><img src="https://res.cloudinary.com/nlzahcrj/image/upload/w_320/v1796513057/genvision2027/hpmilqzmw0ipouybpvds.png" alt=""></div>
