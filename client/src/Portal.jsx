@@ -117,8 +117,29 @@ function Portal({ onClose }) {
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     e.preventDefault();
     setLeaving(true);
+    try { sessionStorage.setItem('gvPortalLeave', String(Date.now())); } catch { /* storage blocked */ }
     setTimeout(() => window.location.assign(registrationUrl.href), 2100);
   };
+  // Back button from the registration page: the admission form plays its exit backwards and leaves the desk
+  useEffect(() => {
+    const takeLeave = () => { try { const t = Number(sessionStorage.getItem('gvPortalLeave')); sessionStorage.removeItem('gvPortalLeave'); return t && Date.now() - t < 6 * 3600e3; } catch { return false; } };
+    const nav = performance.getEntriesByType?.('navigation')[0];
+    if (nav?.type === 'back_forward' && takeLeave()) setLeaving('back');
+    const onShow = ev => { if (ev.persisted && takeLeave()) { setLeaving(false); requestAnimationFrame(() => setLeaving('back')); } };
+    window.addEventListener('pageshow', onShow);
+    return () => window.removeEventListener('pageshow', onShow);
+  }, []);
+  useEffect(() => {
+    if (leaving !== 'back') return undefined;
+    const el = document.querySelector('.gv-leave');
+    if (!el?.getAnimations) { setLeaving(false); return undefined; }
+    const anims = el.getAnimations({ subtree: true });
+    const endOf = a => { const t = Number(a.effect?.getComputedTiming().endTime); return Number.isFinite(t) ? t : 0; };
+    const total = Math.max(0, ...anims.map(endOf));
+    anims.forEach(a => { try { a.effect.updateTiming({ fill: /both|backwards/.test(a.effect.getTiming().fill) ? 'both' : 'forwards' }); a.pause(); a.playbackRate = -1.35; a.play(); a.currentTime = total; } catch { /* skip */ } });
+    const t = setTimeout(() => setLeaving(false), total / 1.35 + 60);
+    return () => clearTimeout(t);
+  }, [leaving]);
 
   const forgot = async e => {
     e.preventDefault();
@@ -365,7 +386,7 @@ function Portal({ onClose }) {
   return (
     <main className={`gv-portal gv-portal-page${user ? '' : ' gv-portal-login'}`}>
         {leaving && (
-          <div className="gv-leave" aria-hidden="true">
+          <div className={`gv-leave${leaving === 'back' ? ' is-back' : ''}`} aria-hidden="true">
             <div className="gv-leave-board">
               <i className="clip" />
               <div className="sheet">
