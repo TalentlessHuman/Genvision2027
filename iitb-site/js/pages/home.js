@@ -259,27 +259,33 @@
                     <span class="gv-gel-pole is-pos" aria-hidden="true">+</span>
                 </div>
             </div>`;
-        // Events: a 6-well cell-culture plate, posters sitting in pink culture medium
-        const plate = list => {
-            const wells = list.slice(0, 6).map(e => {
-                const pic = text(e.poster) ? cloudImg(e.poster, 'w_360') : window.GV.cardImage(e);
-                const info = seats?.[e.portalId || e.name];
-                return `<a class="gv-well" href="${esc(eventHref(e))}"><span class="gv-well-dish">${pic ? `<img src="${esc(pic)}" alt="" loading="lazy">` : ''}</span><b>${esc(text(e.name))}</b><small>${info ? (info.full ? 'Seats full' : `${esc(String(info.seatsLeft))} seats left`) : esc(text(e.eligibility))}</small></a>`;
-            });
-            while (wells.length < (list.length > 3 ? 6 : 3)) wells.push('<span class="gv-well is-empty" aria-hidden="true"><span class="gv-well-dish"></span></span>');
-            return `
-            <div class="gv-plate">
-                <div class="gv-plate-cols" aria-hidden="true"><i>1</i><i>2</i><i>3</i></div>
-                <div class="gv-plate-body"><div class="gv-plate-rows" aria-hidden="true"><i>A</i>${wells.length > 3 ? '<i>B</i>' : ''}</div><div class="gv-plate-wells">${wells.join('')}</div></div>
+        // Events: posters clipped to a glowing lab light box
+        const lightbox = list => `
+            <div class="gv-lb">
+                <div class="gv-lb-panel" style="--cols:${Math.min(list.length, 4) === 4 ? 2 : Math.min(list.length, 3)}">${list.slice(0, 4).map((e, i) => {
+                    const pic = text(e.poster) ? cloudImg(e.poster, 'w_420') : window.GV.cardImage(e);
+                    const info = seats?.[e.portalId || e.name];
+                    return `<a class="gv-lb-film" href="${esc(eventHref(e))}" style="--r:${[-1.2, .8, -.5, 1.1][i % 4]}deg"><i class="gv-lb-clip" aria-hidden="true"></i><span class="gv-lb-sheet">${pic ? `<img src="${esc(pic)}" alt="${esc(text(e.name))}" loading="lazy">` : `<b>${esc(text(e.name))}</b>`}</span><em>${esc(text(e.name))}<small>${info ? (info.full ? 'Seats full' : `${esc(String(info.seatsLeft))} seats left`) : esc(text(e.eligibility))}</small></em></a>`;
+                }).join('')}</div>
+                <i class="gv-lb-switch" aria-hidden="true"></i>
             </div>
             <a class="gv-hx-link" href="events.html">${esc(h.eventsLink || 'View all events')} →</a>`;
-        };
-        // Speakers: a centrifuge rotor, one speaker in each tube slot
-        const rotor = list => `
-            <div class="gv-rotor" style="--n:${list.length}">
-                <div class="gv-rotor-spin">${list.map((sp, i) => `<a class="gv-rotor-slot" style="--i:${i}" href="${esc(speakerHref(slugs[i]))}" title="${esc(sp.name)}"><span class="gv-rotor-tube">${sp.img ? `<img src="${esc(cloudImg(img(sp.img), 'w_300'))}" alt="${esc(sp.name)}" loading="lazy">` : `<b>${esc(sp.name)}</b>`}</span><em>${esc(sp.name)}</em></a>`).join('')}</div>
-                <div class="gv-rotor-hub" aria-hidden="true"><b>${list.length}×</b><small>14 000 rpm</small></div>
-            </div>
+        // Speakers: lab access badges hanging from lanyards
+        const badges = list => `
+            <div class="gv-badges">${list.map((sp, i) => {
+                const words = text(sp.name).replace(/^(dr|prof|mr|ms|mrs)\.?\s+/i, '').split(/\s+/);
+                const code = `SPK-${String(i + 1).padStart(2, '0')}${(words[0]?.[0] || '').toUpperCase()}${(words[words.length - 1]?.[0] || '').toUpperCase()}`;
+                return `<a class="gv-badge" href="${esc(speakerHref(slugs[i]))}" style="--d:${(i * .37 % 1.6).toFixed(2)}s">
+                    <i class="gv-badge-strap" aria-hidden="true"></i><i class="gv-badge-clip" aria-hidden="true"></i>
+                    <span class="gv-badge-card">
+                        <span class="gv-badge-head">GENVISION 2027<small>SPEAKER</small></span>
+                        <span class="gv-badge-photo">${sp.img ? `<img src="${esc(cloudImg(img(sp.img), 'w_300'))}" alt="" loading="lazy">` : ''}</span>
+                        <b>${esc(sp.name)}</b>
+                        ${text(sp.role) || text(sp.org) ? `<span class="gv-badge-role">${esc(text(sp.role) || text(sp.org))}</span>` : ''}
+                        <span class="gv-badge-foot"><i aria-hidden="true"></i><small>${code} · ALL LABS</small></span>
+                    </span>
+                </a>`;
+            }).join('')}</div>
             <a class="gv-hx-link" href="speakers.html">Meet all speakers →</a>`;
         // Dates: a PCR thermal cycler running the Genvision programme
         const steps = [['95 °C', 'Denature'], ['60 °C', 'Anneal'], ['72 °C', 'Extend']];
@@ -295,8 +301,8 @@
         const helixNodes = [
             node('l', aboutTitle || 'About', 'gv-nb', notebook()),
             announcements.length ? node('r', h.announcementsTitle || 'Announcements', 'gv-uvbox', gel(announcements)) : '',
-            featured.length ? node('l', h.featuredTitle || 'Events', 'gv-platebox', plate(featured)) : '',
-            speakers.length ? node('r', 'Speakers', 'gv-rotorbox', rotor(speakers)) : '',
+            featured.length ? node('l', h.featuredTitle || 'Events', 'gv-lbbox', lightbox(featured)) : '',
+            speakers.length ? node('r', 'Speakers', 'gv-badgebox', badges(speakers)) : '',
             dates.length ? node('l', 'Mark the dates', 'gv-pcrbox', cycler(dates)) : ''
         ].filter(Boolean);
         const helix = `
