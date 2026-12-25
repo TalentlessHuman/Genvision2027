@@ -1572,3 +1572,67 @@ button.gv-lightbox-frame { border: 0; font: inherit; color: inherit; cursor: zoo
   #root .gv-chat-quick { padding: 6px 12px 10px; }
 }
 @media (prefers-reduced-motion: reduce) { #root .gv-bubble, #root .gv-chat-quick button { animation: none; } }
+
+/* ===== Navbar: frosted glass microscope slide (switch back with NAV_STYLE = 'classic' in js/common.js) ===== */
+#root > .botanical-header.gv-slide-nav { background: transparent !important; border: 0 !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+  padding: 12px clamp(10px, 2vw, 24px) 0; transition: padding .3s ease; }
+#root > .gv-slide-nav .nav { position: relative; overflow: hidden; max-width: 1380px; min-height: 70px; padding: 0 16px 0 0 !important; border-radius: 4px;
+  background: linear-gradient(180deg, rgba(200, 238, 255, .11), rgba(120, 200, 235, .04) 60%, rgba(200, 238, 255, .07)), rgba(5, 14, 30, .58);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 14px 36px rgba(0, 0, 0, .38), 0 0 40px rgba(92, 225, 230, .06);
+  transition: min-height .3s ease, background .3s ease; }
+#root > .gv-slide-nav .nav::before { content: ''; position: absolute; inset: 0; pointer-events: none; /* light catching the glass */
+  background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, .07) 38%, transparent 46%, transparent 70%, rgba(255, 255, 255, .04) 75%, transparent 80%); }
+/* the frosted label end of the slide, where the logo sits */
+#root > .gv-slide-nav .brand { position: relative; z-index: 1; align-self: stretch; display: flex; align-items: center; gap: 12px; padding: 0 24px 0 16px;
+  background: repeating-linear-gradient(135deg, rgba(255, 255, 255, .045) 0 1px, transparent 1px 4px), rgba(235, 246, 255, .12);
+  box-shadow: 10px 0 22px -12px rgba(0, 0, 0, .45); }
+#root > .gv-slide-nav .brand img { width: 44px !important; height: 44px !important; border-radius: 0 !important; transition: width .3s, height .3s; }
+#root > .gv-slide-nav .brand span { font-size: 24px !important; }
+/* faint cover slip over the links */
+#root > .gv-slide-nav .gv-slide-edge { position: absolute; left: 50%; top: 14%; bottom: 14%; width: min(46%, 640px); transform: translateX(-42%); pointer-events: none;
+  background: radial-gradient(ellipse at 50% 50%, rgba(140, 220, 255, .06), transparent 70%); }
+#root > .gv-slide-nav .desktop-nav, #root > .gv-slide-nav .nav-actions { position: relative; z-index: 1; }
+#root > .gv-slide-nav .desktop-nav :is(a, button) { color: rgba(246, 241, 227, .82) !important; padding: 12px 2px 14px; transition: color .2s, text-shadow .2s; }
+#root > .gv-slide-nav .desktop-nav :is(a, button):hover { color: #fff !important; }
+#root > .gv-slide-nav .desktop-nav :is(a, button).active { color: #fff !important; text-shadow: 0 0 12px rgba(92, 225, 230, .55); }
+/* current page: a tiny glowing base pair instead of an underline */
+#root > .gv-slide-nav .desktop-nav :is(a, button)::after { left: 50% !important; right: auto !important; width: 24px; height: 6px; bottom: 3px; border-radius: 0;
+  background: radial-gradient(circle at 3px 50%, #5ce1e6 2.4px, transparent 3px), radial-gradient(circle at calc(100% - 3px) 50%, #f29f84 2.4px, transparent 3px),
+    linear-gradient(90deg, #5ce1e6, #f29f84) center / 14px 1.6px no-repeat !important;
+  opacity: 0; transform: translateX(-50%) scaleX(.3); transition: opacity .25s, transform .3s cubic-bezier(.2, .9, .3, 1.3); }
+#root > .gv-slide-nav .desktop-nav :is(a, button):hover::after { opacity: .5; transform: translateX(-50%) scaleX(.8); }
+#root > .gv-slide-nav .desktop-nav :is(a, button).active::after { opacity: 1; transform: translateX(-50%) scaleX(1); filter: drop-shadow(0 0 4px rgba(92, 225, 230, .9)); }
+#root > .gv-slide-nav .register-top { border-radius: 3px !important; border: 0 !important; padding: 11px 20px !important; box-shadow: 0 0 18px rgba(92, 225, 230, .28) !important; }
+#root > .gv-slide-nav .icon-btn { border: 0 !important; border-radius: 3px !important; background: rgba(255, 255, 255, .09) !important; }
+/* scrolled: a slimmer slide */
+#root > .botanical-header.gv-slide-nav.is-scrolled { padding-top: 6px; }
+#root > .gv-slide-nav.is-scrolled .nav { min-height: 56px; background: linear-gradient(180deg, rgba(200, 238, 255, .1), rgba(120, 200, 235, .04)), rgba(5, 14, 30, .8); }
+#root > .gv-slide-nav.is-scrolled .brand img { width: 36px !important; height: 36px !important; }
+@media (max-width: 1180px) { #root > .gv-slide-nav .brand span { font-size: 20px !important; } #root > .gv-slide-nav .gv-slide-edge { display: none; } }
+@media (max-width: 480px) {
+  #root > .botanical-header.gv-slide-nav { padding: 8px 8px 0; }
+  #root > .gv-slide-nav .nav { min-height: 58px; padding: 0 8px 0 0 !important; gap: 8px; }
+  #root > .gv-slide-nav .brand { padding: 0 12px 0 10px; gap: 8px; }
+  #root > .gv-slide-nav .brand img { width: 34px !important; height: 34px !important; }
+  #root > .gv-slide-nav .brand span { font-size: 16px !important; }
+  #root > .gv-slide-nav .register-top { padding: 8px 11px !important; font-size: .76rem !important; }
+  #root > .gv-slide-nav .icon-btn { width: 38px; height: 38px; }
+}
+/* phone menu: a glass slide sliding in */
+.gv-slide-menu .backdrop { background: rgba(2, 8, 18, .55); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.gv-slide-menu .side-menu { top: 10px; right: 10px; bottom: 10px; width: min(330px, calc(100vw - 20px)); border: 0 !important; border-radius: 6px; padding: 16px 14px;
+  background: linear-gradient(180deg, rgba(200, 238, 255, .1), rgba(120, 200, 235, .03)), rgba(5, 14, 30, .9) !important;
+  -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 20px 60px rgba(0, 0, 0, .5); animation: gvSlideIn .32s cubic-bezier(.2, .9, .3, 1) both; }
+@keyframes gvSlideIn { from { transform: translateX(30px); opacity: 0; } to { transform: none; opacity: 1; } }
+.gv-slide-menu .close-menu { border: 0 !important; border-radius: 3px !important; background: rgba(255, 255, 255, .09) !important; color: #f6f1e3 !important; }
+.gv-slide-menu .side-menu .menu-link { position: relative; background: transparent !important; border-radius: 3px; padding: 13px 16px 13px 46px; margin: 0 0 4px;
+  color: rgba(246, 241, 227, .85) !important; outline: none !important; transition: background .2s, color .2s; }
+.gv-slide-menu .side-menu .menu-link::before { content: ''; position: absolute; left: 14px; top: 50%; width: 20px; height: 6px; transform: translateY(-50%);
+  background: radial-gradient(circle at 3px 50%, #5ce1e6 2.3px, transparent 2.8px), radial-gradient(circle at calc(100% - 3px) 50%, #f29f84 2.3px, transparent 2.8px),
+    linear-gradient(90deg, #5ce1e6, #f29f84) center / 11px 1.5px no-repeat; opacity: .3; }
+.gv-slide-menu .side-menu .menu-link:hover { background: rgba(255, 255, 255, .06) !important; color: #fff !important; }
+.gv-slide-menu .side-menu .menu-link.active { background: rgba(92, 225, 230, .13) !important; color: #fff !important; }
+.gv-slide-menu .side-menu .menu-link.active::before { opacity: 1; filter: drop-shadow(0 0 4px rgba(92, 225, 230, .9)); }
+@media (prefers-reduced-motion: reduce) { .gv-slide-menu .side-menu { animation: none; } }
