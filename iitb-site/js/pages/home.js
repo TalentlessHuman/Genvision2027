@@ -268,9 +268,9 @@
         };
         let raf = 0;
         const all = () => { raf = 0; items.forEach(apply); };
+        if (!fine) { phoneMotion(main, items); return; }
         window.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(all); }, { passive: true });
         all();
-        if (!fine) return;
         items.forEach(el => {
             const card = el.closest('.gv-hx-node') || el;
             card.addEventListener('pointermove', e => {
@@ -281,6 +281,48 @@
             });
             card.addEventListener('pointerleave', () => { const st = state.get(el); st.px = st.py = 0; apply(el); });
         });
+    }
+
+    // Phones have no cursor, so the 3D pieces follow the phone itself: tilt the phone and the instruments and
+    // speaker cards turn with it (Android, and iPhones where motion access is on); otherwise they sway gently on
+    // their own and lean as they scroll past, so they never sit flat.
+    function phoneMotion(main, items) {
+        const cards = [...main.querySelectorAll('.gv-idc')];
+        const m = { x: 0, y: 0, gyro: false, base: null };
+        window.addEventListener('deviceorientation', e => {
+            if (e.beta == null || e.gamma == null) return;
+            if (!m.base) m.base = { b: e.beta, g: e.gamma };
+            m.base.b += (e.beta - m.base.b) * .01; m.base.g += (e.gamma - m.base.g) * .01; // drifts back to "level"
+            m.x = Math.max(-1, Math.min(1, (e.gamma - m.base.g) / 18));
+            m.y = Math.max(-1, Math.min(1, (e.beta - m.base.b) / 18));
+            m.gyro = true;
+        }, { passive: true });
+        cards.forEach(c => c.classList.add('is-tilt'));
+        items.forEach(el => el.classList.add('is-tilt'));
+        const t0 = performance.now(), vh = () => window.innerHeight;
+        let sx = 0, sy = 0;
+        const loop = now => {
+            const t = (now - t0) / 1000;
+            sx += (m.x - sx) * .12; sy += (m.y - sy) * .12; // smooth the sensor
+            items.forEach((el, i) => {
+                const b = el.getBoundingClientRect();
+                if (b.bottom < -50 || b.top > vh() + 50) return;
+                const scroll = Math.max(-1, Math.min(1, ((b.top + b.height / 2) - vh() / 2) / vh()));
+                const rx = 6 + scroll * 9 + (m.gyro ? sy * 10 : Math.sin(t * .7 + i * 1.3) * 3.5);
+                const ry = m.gyro ? sx * 16 : Math.sin(t * .5 + i * 2.1) * 9 + scroll * 4;
+                el.style.setProperty('--rx', `${rx.toFixed(2)}deg`);
+                el.style.setProperty('--ry', `${ry.toFixed(2)}deg`);
+            });
+            cards.forEach((c, i) => {
+                const ty = m.gyro ? sx * 24 + Math.sin(t * .9 + i) * 4 : Math.sin(t * .9 + i * 1.7) * 16;
+                const tx = m.gyro ? -sy * 12 : Math.cos(t * .7 + i * 1.3) * 6;
+                c.style.setProperty('--ty', `${ty.toFixed(1)}deg`);
+                c.style.setProperty('--tx', `${tx.toFixed(1)}deg`);
+                c.style.setProperty('--tz', `${(Math.sin(t * .9 + i * 1.7) * 1.6).toFixed(2)}deg`);
+            });
+            if (document.body.contains(main)) requestAnimationFrame(loop);
+        };
+        requestAnimationFrame(loop);
     }
 
     // ---------- Sponsor shelf: bottles built as real 3D glass cylinders ----------
@@ -479,7 +521,7 @@
                 <div class="gv-scope-lens" aria-hidden="true"><canvas></canvas>${labelSVG()}</div>
                 <i class="gv-scope-ring" aria-hidden="true"></i>
                 <div class="gv-scope-copy">
-                    <p class="gv-scope-kicker">${esc(h.presenter)} · <span>move the lens — nature solved it first</span></p>
+                    <p class="gv-scope-kicker">${esc(h.presenter)}</p>
                     <h1>${esc(h.title)} <em>${esc(h.year)}</em></h1>
                     <p class="gv-scope-theme">BIOVINCI · ${esc(h.tagline)}</p>
                     ${when ? `<p class="gv-scope-when"><span>${icon('CalendarDays', 17)} ${esc(when)}</span>${h.location ? `<span>${icon('MapPin', 17)} ${esc(h.location)}</span>` : ''}</p>` : ''}
@@ -490,18 +532,10 @@
                 </div>
             </section>`;
 
-        const launch = `
+        const launch = hasCountdown ? `
             <section class="gv-launch">
-                <div class="gv-launch-inner">
-                    <div>
-                        <p class="gv-launch-kicker">T-minus · launch sequence</p>
-                        ${hasCountdown ? flipClock() : ''}
-                    </div>
-                    <div class="gv-theme">
-                        <ol>${themeWords.map((w, i) => `<li style="--i:${i}"><b>${esc(w)}</b><span>${themeLines[i] || ''}</span></li>`).join('')}</ol>
-                    </div>
-                </div>
-            </section>`;
+                <div class="gv-launch-inner is-solo">${flipClock()}</div>
+            </section>` : '';
 
         // Each section is a lab instrument; the helix unzips to release it as it reaches the middle of the screen.
         const node = (side, section, cls, body) => `
@@ -564,7 +598,7 @@
                         <span class="gv-idc-photo">${sp.img ? `<img src="${esc(cloudImg(img(sp.img), 'w_300'))}" alt="" loading="lazy">` : `<b>${esc((words[0]?.[0] || '') + (words[words.length - 1]?.[0] || ''))}</b>`}</span>
                         <b class="gv-idc-name">${esc(sp.name)}</b>
                         <span class="gv-idc-org">${esc(text(sp.role) || text(sp.org))}</span>
-                        <span class="gv-idc-foot"><i class="gv-idc-bar" aria-hidden="true"></i><small>${code}${day ? ` · ${esc(day)}` : ''}</small></span>
+                        <span class="gv-idc-foot"><small>${code}${day ? ` · ${esc(day)}` : ''}</small></span>
                         <i class="gv-idc-holo" aria-hidden="true"></i>
                         </span>
                         ${LANYARD_CLIP}
@@ -578,7 +612,7 @@
         const cycler = list => `
             <div class="gv-pcr">
                 <div class="gv-pcr-screen">
-                    <div class="gv-pcr-head"><span>PROGRAM · GENVISION-27</span>${daysLeft !== null ? `<span>T−${daysLeft} d</span>` : ''}</div>
+                    <div class="gv-pcr-head"><span>GENVISION-27</span></div>
                     <ol>${list.map((dt, i) => `<li><b>${esc(dt.day)} ${esc(dt.month)}</b><span>${esc(dt.label)}${text(dt.description) ? ` · ${esc(dt.description)}` : ''}</span><em>${steps[i % 3][0]}<small>${steps[i % 3][1]}</small></em></li>`).join('')}</ol>
                 </div>
                 <div class="gv-pcr-keys"><i aria-hidden="true"></i><i aria-hidden="true"></i><a class="gv-pcr-run" href="${esc(REGISTRATION_URL)}">▶ ${register}</a></div>
@@ -587,7 +621,7 @@
             announcements.length ? node('l', h.announcementsTitle || 'Announcements', 'gv-uvbox', gel(announcements)) : '',
             node('r', aboutTitle || 'About', 'gv-nb', notebook()),
             featured.length ? node('l', h.featuredTitle || 'Events', 'gv-lbbox', lightbox(featured)) : '',
-            speakers.length ? node('r', 'Speakers', 'gv-badgebox', badges(speakers)) : '',
+            speakers.length ? node('r', 'Speakers', 'gv-badgebox', badges(speakers.slice(0, 3))) : '',
             dates.length ? node('l', 'Mark the dates', 'gv-pcrbox', cycler(dates)) : ''
         ].filter(Boolean);
         const helix = `

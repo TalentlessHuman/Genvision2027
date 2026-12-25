@@ -28,7 +28,10 @@
             if (!names.length) add('Team', person);
             names.forEach(name => add(name, person));
         }
-        return [...groups.values()].filter(group => group.people.length).map(group => ({ ...group, people: group.people.sort(byTeam) }));
+        // after the Overall Coordinators: Technical team, then Events, then Finance, then the rest as listed
+        const lead = key => key === 'oc' ? 0 : /tech/.test(key) ? 1 : /^event/.test(key) ? 2 : /financ/.test(key) ? 3 : 4;
+        return [...groups.values()].filter(group => group.people.length).map((group, i) => ({ ...group, i, people: group.people.sort(byTeam) }))
+            .sort((a, b) => lead(a.key) - lead(b.key) || a.i - b.i);
     }
 
     // seeded random, so each constellation keeps its shape between visits

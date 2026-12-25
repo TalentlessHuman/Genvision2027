@@ -140,7 +140,6 @@
                         <div class="mt-key" role="group" aria-label="Key: tap to show only one kind">
                             <b>Key</b>
                             ${KINDS.map(([k, label]) => `<button type="button" class="k-${k}" data-filter="${k}" aria-pressed="false"><span class="mt-sym">${SYM[k]}</span>${label}</button>`).join('')}
-                            <span class="mt-key-major"><i></i>Key session</span>
                         </div>
                     </div>
                     <div class="mt-map">${days.map(line).join('')}</div>

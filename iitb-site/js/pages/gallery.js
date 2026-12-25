@@ -23,7 +23,7 @@
             <section class="gv-dr">
                 <div class="gv-dr-lamp" aria-hidden="true"><i></i></div>
                 <header class="gv-dr-head">
-                    <h1>${esc(g.title || 'Gallery')}</h1>
+                    <h1>${esc(g.title || 'Moments from past editions')}</h1>
                     ${g.sub ? `<p>${esc(g.sub)}</p>` : ''}
                 </header>
                 ${items.length ? `
@@ -46,7 +46,7 @@
 
         return {
             html,
-            title: g.title || 'Gallery',
+            title: 'Gallery',
             after(main) {
                 if (!items.length) return;
                 const linesEl = main.querySelector('.gv-dr-lines');
