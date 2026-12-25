@@ -99,31 +99,25 @@
             try { const c = JSON.parse(localStorage.getItem('gv_static_content') || 'null'); sub = (c?.schedule?.sub ?? sub).trim(); days = Math.max(1, Math.min(3, (c?.schedule?.days || []).length || days)); } catch { /* defaults */ }
             const vw = window.innerWidth, vh = window.innerHeight, phone = vw <= 560;
             const box = navSheetBox();
-            const carW = phone ? 190 : 300, carH = phone ? 46 : 66, cars = phone ? 2 : 3, L = carW * cars + (cars - 1) * 6;
-            const trackY = Math.min(vh - carH - 30, box.top + (phone ? 270 : 200));
-            const car = (i, last) => {
-                const x = i * (carW + 6), nose = i === 0;
-                const wins = Array.from({ length: phone ? 4 : 6 }, (_, k) => `<rect x="${x + (nose ? carW * .2 : carW * .08) + k * (carW * (nose ? .12 : .145))}" y="${carH * .22}" width="${carW * .09}" height="${carH * .3}" rx="3" fill="url(#gvWin)"/>`).join('');
-                const body = nose
-                    ? `<path d="M${x + carW * .14} 4 H${x + carW - 4} Q${x + carW} 4 ${x + carW} 8 V${carH - 10} H${x + 4} Q${x} ${carH - 10} ${x} ${carH - 16} V${carH * .5} Q${x + 2} ${carH * .14} ${x + carW * .14} 4 Z" fill="url(#gvBody)"/>
-                       <path d="M${x + 6} ${carH * .26} Q${x + 10} ${carH * .12} ${x + carW * .14} ${carH * .12} H${x + carW * .17} V${carH * .5} H${x + 4} Z" fill="#14202c"/>
-                       <circle cx="${x + 9}" cy="${carH * .66}" r="3" fill="#fff8c4"/>`
-                    : `<rect x="${x}" y="4" width="${carW}" height="${carH - 14}" rx="5" fill="url(#gvBody)"/>`;
-                return `${body}${wins}
-                    <rect x="${x + (nose ? 2 : 0)}" y="${carH * .62}" width="${carW - (nose ? 2 : 0)}" height="${carH * .1}" fill="#00879a"/>
-                    <rect x="${x + (nose ? 2 : 0)}" y="${carH * .72}" width="${carW - (nose ? 2 : 0)}" height="${carH * .04}" fill="#7a3e9d"/>
-                    <rect x="${x + carW * .46}" y="${carH * .16}" width="${carW * .1}" height="${carH * .66}" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="1"/>
-                    <circle cx="${x + carW * .18}" cy="${carH - 6}" r="${phone ? 4 : 6}" fill="#22262c"/><circle cx="${x + carW * .82}" cy="${carH - 6}" r="${phone ? 4 : 6}" fill="#22262c"/>`;
-            };
-            const train = `<svg class="gv-fx-train" width="${L}" height="${carH}" viewBox="0 0 ${L} ${carH}" style="top:${trackY}px">
-                <defs><linearGradient id="gvBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#e3e7ec"/><stop offset="1" stop-color="#b7bec7"/></linearGradient>
-                <linearGradient id="gvWin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset="1" stop-color="#f2b955"/></linearGradient></defs>
-                ${Array.from({ length: cars }, (_, i) => car(i, i === cars - 1)).join('')}</svg>`;
+            // the train: rendered metro cars (assets/fx, 40px per metre) on a rendered track, shown at k of that size
+            const k = phone ? .4 : .68, cars = phone ? 2 : 3, R = NAV_TRAIN;
+            const parts = []; let x = 0;
+            for (let i = 0; i < cars; i++) {
+                const m = i ? R.mid : R.head;
+                if (i) x += (parts[i - 1].m.body_x1 + 18 - m.body_x0) * k;
+                parts.push({ x, m, src: i ? 'train-mid' : 'train-head' });
+            }
+            const L = Math.round(x + parts[cars - 1].m.w * k), carH = Math.round(R.head.h * k);
+            const trackY = Math.min(vh - carH - 40, box.top + (phone ? 250 : 190));
+            const train = `<div class="gv-fx-train" style="top:${trackY}px;width:${L}px;height:${carH}px">
+                <i class="gv-fx-lamp-beam" style="top:${Math.round(122 * k)}px;height:${Math.round(300 * k)}px;margin-top:-${Math.round(150 * k)}px"></i>
+                ${parts.map(p => `<img src="${navFxAsset(p.src)}" alt="" style="left:${Math.round(p.x)}px;width:${Math.round(p.m.w * k)}px;height:${carH}px">`).join('')}</div>`;
+            const railTop = Math.round(trackY + (R.head.rail - R.track.rail) * k);
             stage.innerHTML = `<i class="gv-navfx-flash is-schedule"></i>
                 <div class="gv-fx-sheet" style="top:${box.top}px;left:${box.left}px;width:${box.width}px">
                     <h1>Mind the timeline</h1>${sub ? `<p>${esc(sub)}</p>` : ''}<span class="gv-fx-lines">${Array.from({ length: days }, (_, i) => `<i class="l${i % 3}"></i>`).join('')}</span>
                 </div>
-                <i class="gv-fx-rail" style="top:${trackY + carH}px"></i>${train}`;
+                <i class="gv-fx-rail" style="top:${railTop}px;height:${Math.round(R.track.h * k)}px;background-image:url('${navFxAsset('train-track')}');background-size:${Math.round(R.track.w * k)}px 100%"></i>${train}`;
             const sheet = stage.querySelector('.gv-fx-sheet'), svg = stage.querySelector('.gv-fx-train');
             stage.querySelector('.gv-navfx-flash').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'ease-in', fill: 'forwards' });
             stage.querySelector('.gv-fx-rail').animate([{ opacity: 0, transform: 'scaleX(0)' }, { opacity: 1, transform: 'scaleX(1)' }], { duration: 320, delay: 120, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'both' });
@@ -292,6 +286,15 @@
             let title = 'Stay & food nearby';
             try { const c = JSON.parse(localStorage.getItem('gv_static_content') || 'null'); title = (c?.nearby?.title || title).trim(); } catch { /* default */ }
             const box = navStayBox(), T = lite ? .85 : 1;
+            // real 3D doors, lock and key when that module has loaded (it loads while the page is idle)
+            if (window.__gvDoors3d) try {
+                stage.innerHTML = `<i class="gv-navfx-flash is-nearby"></i><div class="gv-fx-sfhead" style="top:${box.top}px;left:${box.left}px;width:${box.width}px"><h1>${esc(title)}</h1></div>`;
+                const ms = window.__gvDoors3d.playDoors(stage, { lite, T: lite ? .92 : 1 });
+                const S = ms / 2300;
+                stage.querySelector('.gv-navfx-flash').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 10, delay: 330 * S, fill: 'both' });
+                stage.querySelector('.gv-fx-sfhead h1').animate([{ opacity: 0, transform: 'translateY(16px)', filter: 'blur(4px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 480 * S, delay: 1820 * S, easing: 'ease-out', fill: 'both' });
+                return ms;
+            } catch { stage.innerHTML = ''; }
             const key = `<svg class="gv-fx-key" viewBox="0 0 160 40" aria-hidden="true"><defs><linearGradient id="gvBrass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a6"/><stop offset=".45" stop-color="#d9a441"/><stop offset="1" stop-color="#8a5a14"/></linearGradient></defs>
                 <g transform="translate(160 0) scale(-1 1)"><circle cx="22" cy="20" r="17" fill="none" stroke="url(#gvBrass)" stroke-width="7"/><circle cx="22" cy="20" r="6" fill="url(#gvBrass)" opacity=".5"/>
                 <rect x="38" y="16" width="104" height="8" rx="3" fill="url(#gvBrass)"/><path d="M118 24 h8 v10 h-8 z M132 24 h8 v7 h-8 z" fill="url(#gvBrass)"/></g></svg>`; // tip on the left, ring on the right
@@ -365,6 +368,9 @@
         const top = phone ? 74 : 98;
         return { left: Math.round((w - width) / 2), top, width: Math.round(width), height: Math.round(h - top - (phone ? 22 : 26)) };
     }
+    // rendered transition pictures (assets/fx): sizes in render pixels, rails measured from the top
+    const NAV_TRAIN = { head: { w: 901, h: 194, rail: 188.2, body_x0: 86, body_x1: 885.8 }, mid: { w: 817, h: 194, rail: 188.2, body_x0: 2, body_x1: 801.8 }, track: { w: 168, h: 48, rail: 20.6 } };
+    const navFxAsset = name => new URL(`assets/fx-${name}.webp`, document.baseURI).href;
     function navStayBox() { // where the Stay & Food title sits (remembered from the last visit at this width, else estimated)
         try { const m = JSON.parse(localStorage.getItem('gvStayBox') || 'null'); if (m && Math.abs(m.w - window.innerWidth) < 40) return m; } catch { /* estimate */ }
         const w = window.innerWidth, phone = w <= 560, pad = phone ? 12 : Math.max(14, Math.min(64, w * .05)), width = Math.min(1100, w - 2 * pad);
@@ -426,6 +432,15 @@
             runNavFx(key, a.href);
         });
         window.addEventListener('pageshow', ev => { if (ev.persisted) document.querySelectorAll('.gv-navfx, .gv-navfx-in').forEach(n => n.remove()); });
+        // while the page is idle, fetch what the transitions show: the rendered train, and the 3D doors (WebGL only)
+        const preload = () => {
+            if (navReduced()) return;
+            ['train-head', 'train-mid', 'train-track'].forEach(n => { const im = new Image(); im.src = navFxAsset(n); });
+            let gl = false; try { gl = !!document.createElement('canvas').getContext('webgl2'); } catch { /* no WebGL */ }
+            if (gl && !document.body.matches('[data-page="nearby"]')) import(new URL('js/pages/doors3d.js', document.baseURI).href).then(m => { window.__gvDoors3d = m; }).catch(() => {});
+        };
+        const idle = window.requestIdleCallback || (f => setTimeout(f, 1200));
+        if (document.readyState === 'complete') idle(preload, { timeout: 4000 }); else window.addEventListener('load', () => idle(preload, { timeout: 4000 }), { once: true });
     }
 
     // ---------- small helpers ----------
