@@ -74,11 +74,11 @@
                 <div class="gv-const-field">
                 <svg class="gv-const-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${edges.map(([a, b]) => `<line x1="${pts[a][0].toFixed(1)}" y1="${pts[a][1].toFixed(1)}" x2="${pts[b][0].toFixed(1)}" y2="${pts[b][1].toFixed(1)}"/>`).join('')}</svg>
                 ${g.people.map((p, i) => {
-                    const rank = D.teamRank(p.role), size = [26, 18, 12, 12][rank];
+                    const rank = D.teamRank(p.role), size = [28, 22, 10, 10][rank];
                     const below = pts[i][1] < 38; // near the top: open the portrait downwards
                     return `
                     <button type="button" class="gv-star r${rank}${below ? ' is-below' : ''}${pts[i][0] > 70 ? ' is-left' : pts[i][0] < 30 ? ' is-right' : ''}" style="left:${pts[i][0].toFixed(1)}%;top:${pts[i][1].toFixed(1)}%;--s:${size}px;--d:${(i * .53 % 3).toFixed(2)}s" aria-label="${esc(p.name.trim())}, ${esc(roleLine(p))}">
-                        <i class="gv-star-core" aria-hidden="true"></i>
+                        ${rank === 1 ? '<i class="gv-star-halo" aria-hidden="true"></i>' : ''}<i class="gv-star-core" aria-hidden="true"></i>${rank <= 1 ? '<i class="gv-star-diag" aria-hidden="true"></i>' : ''}
                         <span class="gv-star-card" aria-hidden="true">
                             ${face(p) ? `<img src="${esc(face(p))}" alt="" loading="lazy">` : `<em>${esc(D.initials(p.name))}</em>`}
                             <b>${esc(p.name.trim())}</b><small>${esc(roleLine(p) || g.title)}</small>
@@ -96,6 +96,7 @@
                 <header class="gv-sky-head">
                     <h1>${esc(data.team.title || 'Our Team')}</h1>
                     <p>${total} stars · ${groups.length} constellations · hover or tap a star</p>
+                    <ul class="gv-sky-key" aria-label="Star key"><li class="k0"><i></i>Overall Coordinators</li><li class="k1"><i></i>Managers</li><li class="k2"><i></i>Coordinators</li></ul>
                     <a class="gv-sky-switch" href="team-cards.html">See the team as trading cards →</a>
                 </header>
                 ${total ? `<div class="gv-sky-map">${groups.map(constellation).join('')}</div>`
