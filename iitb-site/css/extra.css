@@ -2341,7 +2341,9 @@ svg.gv-lb-clip::after { content: none; }
 .gv-popout-item > * { opacity: 1 !important; visibility: visible !important; transition: none !important; }
 
 /* "View all feedback": the quote carousel goes to warp speed and the screen zooms into it */
-html.gv-warping, html.gv-warping body { overflow: hidden !important; }
+/* clip the zoomed page sideways only: hiding all overflow made phones jump to the top */
+html.gv-warping body { overflow-x: clip !important; }
+html.gv-warping main { will-change: transform; }
 .gv-home-voices.is-warp { position: relative; z-index: 50; will-change: transform; }
 .gv-home-voices.is-warp .gv-lanes { filter: url(#gvWarpBlur) brightness(calc(1 + var(--warp, 0) * .8)); }
 .gv-home-voices.is-warp .gv-lanes::after { content: ''; position: absolute; inset: -20% 0; pointer-events: none; opacity: calc(var(--warp, 0) * 1.2); mix-blend-mode: screen;
@@ -2351,3 +2353,8 @@ html.gv-warping, html.gv-warping body { overflow: hidden !important; }
 @keyframes gvWarpStreak { from { background-position: 0 0; } to { background-position: 0 37px; } }
 .gv-warp-flash { position: fixed; inset: 0; z-index: 10001; pointer-events: none; opacity: 0;
     background: radial-gradient(ellipse at 50% 50%, #ffffff 0%, #bff6f8 30%, #5ce1e6 60%, #02060f 100%); }
+
+/* phones: the quotes fade into the speed lines instead of using the blur filter */
+.gv-home-voices.is-warp.is-lite .gv-lanes { filter: none !important; }
+.gv-home-voices.is-warp.is-lite .gv-lane-item { opacity: calc(1 - var(--warp, 0) * .85); }
+.gv-home-voices.is-warp.is-lite .gv-lanes::after { opacity: calc(var(--warp, 0) * 1.5); }
