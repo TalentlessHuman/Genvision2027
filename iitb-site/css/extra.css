@@ -2437,3 +2437,21 @@ html.gv-warping main { will-change: transform; }
 .gv-fx-voicetitle { position: absolute; margin: 0; text-align: center !important; font: 400 clamp(40px, 6.4vw, 92px)/.95 'Anton', 'Oswald', sans-serif; letter-spacing: .03em; text-transform: uppercase; color: #fff; text-shadow: 0 0 40px rgba(92,225,230,.35); }
 .gv-fx-voicetitle .w { display: inline-block; white-space: nowrap; }
 .gv-fx-voicetitle .c { display: inline-block; opacity: 0; }
+
+/* Stay & Food: wooden doors, a brass key, the doors swing open */
+.gv-navfx-flash.is-nearby, .gv-navfx-in.is-nearby { background: radial-gradient(ellipse 50% 40% at 20% 20%, rgba(255,190,110,.2), transparent 70%), radial-gradient(ellipse 40% 35% at 85% 35%, rgba(255,170,90,.14), transparent 70%), linear-gradient(180deg, #1d140e, #120c08); }
+.gv-fx-doors { position: absolute; inset: 0; perspective: 1400px; }
+.gv-fx-door { position: absolute; top: 0; bottom: 0; width: 50%; backface-visibility: hidden;
+    background: repeating-linear-gradient(90deg, rgba(0,0,0,.08) 0 2px, transparent 2px 9px, rgba(255,255,255,.03) 9px 11px, transparent 11px 23px), linear-gradient(90deg, #5a3519, #6e4320 40%, #5f391b 70%, #4c2c14);
+    box-shadow: inset 0 0 0 14px rgba(0,0,0,.18), inset 0 0 0 16px rgba(255,220,170,.08), inset 0 0 80px rgba(0,0,0,.45); }
+.gv-fx-door::before, .gv-fx-door::after { content: ''; position: absolute; left: 12%; right: 12%; border-radius: 3px; box-shadow: inset 0 0 0 3px rgba(0,0,0,.25), inset 0 0 0 5px rgba(255,220,170,.07), inset 0 0 30px rgba(0,0,0,.35); }
+.gv-fx-door::before { top: 8%; height: 38%; } .gv-fx-door::after { bottom: 8%; height: 38%; }
+.gv-fx-door.l { left: 0; transform-origin: 0 50%; } .gv-fx-door.r { right: 0; transform-origin: 100% 50%; }
+.gv-fx-door .knob { position: absolute; top: 50%; width: 16px; height: 16px; margin-top: -8px; border-radius: 50%; z-index: 2; background: radial-gradient(circle at 35% 30%, #fff3c4, #d9a441 50%, #7a4c0c); box-shadow: 0 3px 6px rgba(0,0,0,.5); }
+.gv-fx-door.l .knob { right: 34px; } .gv-fx-door.r .knob { left: 34px; }
+.gv-fx-lock { position: absolute; left: 50%; top: 50%; width: 44px; height: 92px; transform: translate(-50%, -50%); z-index: 3; border-radius: 22px;
+    background: radial-gradient(ellipse at 40% 25%, #fff0b8, #d9a441 45%, #8a5a14); box-shadow: 0 6px 14px rgba(0,0,0,.55), inset 0 0 0 2px rgba(255,255,255,.25); }
+.gv-fx-lock .hole { position: absolute; left: 50%; top: 42%; width: 10px; height: 22px; transform: translateX(-50%); background: radial-gradient(circle at 50% 30%, #1a0e04 0 4px, transparent 4.5px), linear-gradient(#1a0e04, #1a0e04) 50% 9px / 4px 13px no-repeat; }
+.gv-fx-key { position: absolute; left: 50%; top: 50%; width: 120px; height: 30px; margin-left: 0; z-index: 4; transform-origin: 0 50%; filter: drop-shadow(0 4px 4px rgba(0,0,0,.5)); }
+.gv-fx-sfhead { position: absolute; text-align: left; }
+.gv-fx-sfhead h1 { margin: 0; font: 400 clamp(46px, 7vw, 84px)/1.05 'Playfair Display', 'IM Fell English', Georgia, serif; color: #f6e6c8; text-align: left; letter-spacing: -.01em; text-shadow: 0 0 30px rgba(255,190,110,.25); }
