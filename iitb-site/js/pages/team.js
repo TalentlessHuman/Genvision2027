@@ -78,7 +78,7 @@
                     const below = pts[i][1] < 38; // near the top: open the portrait downwards
                     return `
                     <button type="button" class="gv-star r${rank}${below ? ' is-below' : ''}${pts[i][0] > 70 ? ' is-left' : pts[i][0] < 30 ? ' is-right' : ''}" style="left:${pts[i][0].toFixed(1)}%;top:${pts[i][1].toFixed(1)}%;--s:${size}px;--d:${(i * .53 % 3).toFixed(2)}s" aria-label="${esc(p.name.trim())}, ${esc(roleLine(p))}">
-                        ${rank === 1 ? '<i class="gv-star-halo" aria-hidden="true"></i>' : ''}<i class="gv-star-core" aria-hidden="true"></i>${rank <= 1 ? '<i class="gv-star-diag" aria-hidden="true"></i>' : ''}
+                        ${rank <= 1 ? '<i class="gv-star-halo" aria-hidden="true"></i>' : ''}<i class="gv-star-core" aria-hidden="true"></i>${rank <= 1 ? '<i class="gv-star-diag" aria-hidden="true"></i>' : ''}
                         <span class="gv-star-card" aria-hidden="true">
                             ${face(p) ? `<img src="${esc(face(p))}" alt="" loading="lazy">` : `<em>${esc(D.initials(p.name))}</em>`}
                             <b>${esc(p.name.trim())}</b><small>${esc(roleLine(p) || g.title)}</small>
