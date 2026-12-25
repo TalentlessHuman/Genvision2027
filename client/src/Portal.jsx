@@ -42,7 +42,8 @@ function Portal({ onClose }) {
   // Login screen: the ID card shows the login ID as it's typed; the scanner reads it on "Scan & enter"
   const [cardId, setCardId] = useState('');
   const [scan, setScan] = useState('idle'); // idle | scanning | granted | denied
-  const [doors, setDoors] = useState(null); // after a good scan the lab doors close over the login, then open onto the dashboard
+  const [doors, setDoors] = useState(null);
+  const [leaving, setLeaving] = useState(false); // "Register now": the admission form slides onto the desk before the registration page opens // after a good scan the lab doors close over the login, then open onto the dashboard
   const [changingEvent, setChangingEvent] = useState(false);
   const [editingDetails, setEditingDetails] = useState(false);
   const [detailsMsg, setDetailsMsg] = useState(null);
@@ -112,6 +113,12 @@ function Portal({ onClose }) {
   const selectedEvent = config?.events.find(event => event.id === selectedEventId);
   const registrationUrl = new URL(REGISTRATION_URL, window.location.origin);
   if (selectedEvent) registrationUrl.searchParams.set('event', selectedEvent.id);
+  const goRegister = e => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    e.preventDefault();
+    setLeaving(true);
+    setTimeout(() => window.location.assign(registrationUrl.href), 2100);
+  };
 
   const forgot = async e => {
     e.preventDefault();
@@ -357,6 +364,19 @@ function Portal({ onClose }) {
 
   return (
     <main className={`gv-portal gv-portal-page${user ? '' : ' gv-portal-login'}`}>
+        {leaving && (
+          <div className="gv-leave" aria-hidden="true">
+            <div className="gv-leave-board">
+              <i className="clip" />
+              <div className="sheet">
+                <div className="lh"><i className="logo" /><div><small>Indian Institute of Technology Bombay · BSBE</small><strong>Participant admission form</strong><span>Genvision 2027 · 9–10 January 2027</span></div></div>
+                <p className="sec">Section A · Participant details</p>
+                {[1, 2, 3, 4, 5, 6].map(i => <div className="fld" key={i}><b>0{i}.</b><i />{i === 1 && <em>Your name here</em>}</div>)}
+              </div>
+              <i className="pen" />
+            </div>
+          </div>
+        )}
         {doors && (
           <div className={`gv-labdoors is-${doors}`} aria-hidden="true">
             <i className="gv-labdoor l"><span>BSBE Lab</span><small>Authorised entry only</small></i>
@@ -801,7 +821,7 @@ function Portal({ onClose }) {
             )}
               </div>
               <p className="gv-portal-switch">
-                New to Genvision 2027? <a className="gv-portal-register-link" href={registrationUrl.href}>Register now</a>
+                New to Genvision 2027? <a className="gv-portal-register-link" href={registrationUrl.href} onClick={goRegister}>Register now</a>
               </p>
             </div>
           </div>
