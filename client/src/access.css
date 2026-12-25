@@ -1,0 +1,129 @@
+/* Participant login as a lab access point: a lanyard ID card that fills in as you type your login ID, beside a
+   brushed-steel access terminal on the lab corridor wall. "Scan & enter" sweeps a scanner beam over the card;
+   the status light turns green (access granted) or red (access denied). */
+html:has(.gv-portal-login .gv-access) {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    repeating-linear-gradient(90deg, transparent 0 239px, rgba(0,0,0,.38) 239px 240px, rgba(255,255,255,.05) 240px 241px),
+    linear-gradient(180deg, transparent 0 84%, rgba(0,0,0,.45) 84%, rgba(255,255,255,.06) 84.2%, transparent 84.6%),
+    radial-gradient(ellipse 45% 40% at 70% 18%, rgba(255,226,170,.16), transparent 70%),
+    radial-gradient(ellipse 40% 50% at 18% 60%, rgba(0,151,178,.16), transparent 70%),
+    radial-gradient(ellipse 120% 90% at 50% 40%, transparent 50%, rgba(0,0,0,.6) 100%),
+    linear-gradient(180deg, #1a2a31 0%, #13222a 60%, #0c171d 100%) fixed;
+  background-color: #10202a;
+  min-height: 100%;
+}
+#root .gv-portal.gv-portal-page.gv-portal-login:has(.gv-access) {
+  width: min(1020px, calc(100% - 32px)); margin: max(20px, calc(50dvh - 330px)) auto 40px; padding: 0;
+  background: transparent; box-shadow: none; color: #eef3f5; border-radius: 0;
+}
+#root .gv-portal-login:has(.gv-access) > header { border: 0; margin-bottom: 26px; }
+#root .gv-portal-login:has(.gv-access) > header small { color: #5ce1e6; letter-spacing: .14em; text-transform: uppercase; }
+#root .gv-portal-login:has(.gv-access) > header h2 { color: #ffffff; font-size: clamp(26px, 4vw, 38px); }
+#root .gv-portal-login:has(.gv-access) > header button { border-radius: 3px; background: rgba(255,255,255,.08); color: #eef3f5; border: 0; box-shadow: inset 0 0 0 1px rgba(255,255,255,.22); }
+@media (min-width: 761px) { #root .gv-portal-login:has(.gv-access) > header { margin-left: calc(300px + clamp(30px, 6vw, 72px)); } }
+
+.gv-access { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: clamp(30px, 6vw, 72px); align-items: center; }
+
+/* ---- the ID card on its lanyard ---- */
+.gv-access-card { position: relative; width: 250px; height: 390px; margin: 70px auto 0; transform-origin: 50% -70px; animation: gv-access-sway 5s ease-in-out infinite; }
+@keyframes gv-access-sway { 0%, 100% { transform: rotate(-1.4deg); } 50% { transform: rotate(1.4deg); } }
+.gv-access-strap { position: absolute; left: 50%; bottom: 100%; width: 34px; height: 260px; margin-left: -17px;
+  background: repeating-linear-gradient(0deg, rgba(255,255,255,.07) 0 2px, transparent 2px 5px), linear-gradient(90deg, #005f70, #0097b2 40%, #00788c 70%, #00586a);
+  -webkit-mask: linear-gradient(to top, #000 70%, transparent); mask: linear-gradient(to top, #000 70%, transparent); }
+.gv-access-strap::after { content: 'GENVISION 2027 · GENVISION 2027 · GENVISION 2027'; position: absolute; left: 50%; top: 10px; transform: translateX(-50%) rotate(90deg); transform-origin: 0 0; translate: 8px 0;
+  white-space: nowrap; font: 700 10px/1 'DM Sans', sans-serif; letter-spacing: .2em; color: rgba(255,255,255,.85); }
+.gv-access-clip { position: absolute; left: 50%; top: -34px; width: 40px; height: 44px; margin-left: -20px; z-index: 2; border-radius: 4px 4px 8px 8px;
+  background: radial-gradient(ellipse 30% 22% at 50% 70%, #1a2a31 0 60%, transparent 64%), linear-gradient(180deg, #f2f4f6, #9aa3ab 45%, #d9dde1 70%, #8b939b);
+  box-shadow: 0 3px 4px rgba(0,0,0,.4); }
+.gv-access-face { position: absolute; inset: 0; overflow: hidden; border-radius: 12px; display: grid; justify-items: center; align-content: start; padding: 0 0 14px; color: #17202a;
+  background: radial-gradient(ellipse 120% 60% at 20% 0%, rgba(255,255,255,.95), transparent 60%), linear-gradient(170deg, #ffffff, #eef2f4 60%, #e2e8ec);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.7), 0 2px 2px rgba(0,0,0,.25), 0 22px 40px -10px rgba(0,0,0,.65); }
+.gv-access-face::before { content: ''; position: absolute; left: 50%; top: 12px; width: 46px; height: 9px; margin-left: -23px; border-radius: 5px; background: #1a2a31; box-shadow: inset 0 2px 3px rgba(0,0,0,.6); }
+.gv-access-face::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.55) 45%, transparent 55%); mix-blend-mode: soft-light; }
+.gv-access-band { width: 100%; margin-top: 30px; padding: 10px 16px; display: flex; justify-content: space-between; align-items: baseline;
+  background: linear-gradient(90deg, #003c87, #0097b2); color: #fff; }
+.gv-access-band b { font: 800 14px/1 'DM Sans', sans-serif; letter-spacing: .06em; text-transform: uppercase; }
+.gv-access-band span { font: 700 10px/1 'DM Sans', sans-serif; letter-spacing: .18em; text-transform: uppercase; opacity: .9; }
+.gv-access-photo { width: 96px; height: 112px; margin: 18px 0 10px; border-radius: 4px; display: grid; place-items: end center; overflow: hidden;
+  background: linear-gradient(180deg, #d3dde3, #b9c7cf); box-shadow: inset 0 0 0 2px #fff, 0 0 0 1px #c5d0d6; }
+.gv-access-photo svg { width: 84px; height: 84px; fill: #8ea2ad; }
+.gv-access-name { font: 800 18px/1.2 'DM Sans', sans-serif; color: #17202a; }
+.gv-access-face small { margin-top: 10px; font: 700 9.5px/1 'DM Sans', sans-serif; letter-spacing: .18em; text-transform: uppercase; color: #6a7782; }
+.gv-access-id { margin-top: 5px; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 21px/1.1 'Courier Prime', 'DM Mono', 'Courier New', monospace; letter-spacing: .12em; color: #003c87; }
+.gv-access-row { display: flex; align-items: center; gap: 14px; margin-top: 16px; }
+.gv-access-chip { width: 34px; height: 26px; border-radius: 5px; background: linear-gradient(135deg, #f7e2a0, #c9a24a 50%, #f1d88a); box-shadow: inset 0 0 0 1px rgba(120,90,20,.45), inset 0 0 0 5px rgba(255,240,200,.25); }
+.gv-access-barcode { width: 118px; height: 28px; background: repeating-linear-gradient(90deg, #17202a 0 2px, transparent 2px 4px, #17202a 4px 5px, transparent 5px 8px, #17202a 8px 11px, transparent 11px 12px); }
+.gv-access-foot { position: absolute; left: 0; right: 0; bottom: 0; padding: 9px; text-align: center; font: 700 9.5px/1 'DM Sans', sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #fff; background: #17202a; }
+
+/* scanner: corner brackets round the card and a sweeping beam */
+.gv-access-frame { position: absolute; inset: -14px; pointer-events: none; opacity: 0; transition: opacity .25s;
+  background:
+    linear-gradient(#5ce1e6, #5ce1e6) 0 0 / 26px 3px, linear-gradient(#5ce1e6, #5ce1e6) 0 0 / 3px 26px,
+    linear-gradient(#5ce1e6, #5ce1e6) 100% 0 / 26px 3px, linear-gradient(#5ce1e6, #5ce1e6) 100% 0 / 3px 26px,
+    linear-gradient(#5ce1e6, #5ce1e6) 0 100% / 26px 3px, linear-gradient(#5ce1e6, #5ce1e6) 0 100% / 3px 26px,
+    linear-gradient(#5ce1e6, #5ce1e6) 100% 100% / 26px 3px, linear-gradient(#5ce1e6, #5ce1e6) 100% 100% / 3px 26px;
+  background-repeat: no-repeat; filter: drop-shadow(0 0 6px #5ce1e6); }
+.gv-access-beam { position: absolute; left: -24px; right: -24px; top: 0; height: 3px; opacity: 0; pointer-events: none; border-radius: 2px;
+  background: linear-gradient(90deg, transparent, #9dfff0 15%, #ffffff 50%, #9dfff0 85%, transparent); box-shadow: 0 0 14px 3px rgba(92,225,230,.8), 0 0 60px 10px rgba(92,225,230,.35); }
+.gv-access[data-scan="scanning"] .gv-access-card { animation-play-state: paused; }
+.gv-access[data-scan="scanning"] .gv-access-frame, .gv-access[data-scan="granted"] .gv-access-frame, .gv-access[data-scan="denied"] .gv-access-frame { opacity: 1; }
+.gv-access[data-scan="scanning"] .gv-access-beam { opacity: 1; animation: gv-access-beam .9s ease-in-out infinite alternate; }
+@keyframes gv-access-beam { from { top: 0; } to { top: 100%; } }
+.gv-access[data-scan="granted"] .gv-access-frame { filter: drop-shadow(0 0 8px #3ddc84); background-image: linear-gradient(#3ddc84, #3ddc84), linear-gradient(#3ddc84, #3ddc84), linear-gradient(#3ddc84, #3ddc84), linear-gradient(#3ddc84, #3ddc84), linear-gradient(#3ddc84, #3ddc84), linear-gradient(#3ddc84, #3ddc84), linear-gradient(#3ddc84, #3ddc84), linear-gradient(#3ddc84, #3ddc84); }
+.gv-access[data-scan="granted"] .gv-access-face { box-shadow: inset 0 0 0 1px rgba(255,255,255,.7), 0 0 0 3px rgba(61,220,132,.7), 0 0 40px rgba(61,220,132,.45), 0 22px 40px -10px rgba(0,0,0,.65); }
+.gv-access[data-scan="denied"] .gv-access-frame { filter: drop-shadow(0 0 8px #ff4d5e); background-image: linear-gradient(#ff4d5e, #ff4d5e), linear-gradient(#ff4d5e, #ff4d5e), linear-gradient(#ff4d5e, #ff4d5e), linear-gradient(#ff4d5e, #ff4d5e), linear-gradient(#ff4d5e, #ff4d5e), linear-gradient(#ff4d5e, #ff4d5e), linear-gradient(#ff4d5e, #ff4d5e), linear-gradient(#ff4d5e, #ff4d5e); }
+.gv-access[data-scan="denied"] .gv-access-card { animation: gv-access-shake .45s ease; }
+@keyframes gv-access-shake { 0%, 100% { transform: none; } 20% { transform: translateX(-9px) rotate(-1deg); } 40% { transform: translateX(8px) rotate(1deg); } 60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } }
+
+/* ---- the access terminal: brushed steel with a dark glass screen ---- */
+.gv-access-panel { position: relative; padding: 26px 26px 22px; border-radius: 14px; color: #eef3f5;
+  background: repeating-linear-gradient(90deg, rgba(255,255,255,.035) 0 1px, transparent 1px 3px), linear-gradient(160deg, #c9d0d6 0%, #9aa4ac 30%, #b8c0c6 55%, #7f8a93 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.7), inset 0 -2px 0 rgba(0,0,0,.25), 0 2px 2px rgba(0,0,0,.35), 0 30px 60px -12px rgba(0,0,0,.7); }
+.gv-access-screw { position: absolute; width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #f4f6f8, #8a949c 60%, #5f6870); box-shadow: inset 0 0 0 1px rgba(0,0,0,.25); }
+.gv-access-screw::after { content: ''; position: absolute; left: 2px; right: 2px; top: 5px; height: 2px; background: rgba(40,48,54,.7); transform: rotate(35deg); }
+.gv-access-screw.s1 { left: 10px; top: 10px; } .gv-access-screw.s2 { right: 10px; top: 10px; } .gv-access-screw.s3 { left: 10px; bottom: 10px; } .gv-access-screw.s4 { right: 10px; bottom: 10px; }
+.gv-access-head { display: flex; align-items: center; gap: 14px; margin: 0 6px 16px; color: #1c262d; }
+.gv-access-head small { display: block; font: 800 10.5px/1 'DM Sans', sans-serif; letter-spacing: .2em; text-transform: uppercase; color: #3a4750; }
+.gv-access-head b { display: block; margin-top: 4px; font: 800 19px/1.2 'DM Sans', sans-serif; color: #10181e; text-shadow: 0 1px 0 rgba(255,255,255,.5); }
+.gv-access-led { flex: none; width: 16px; height: 16px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffb3b8, #ff3347 45%, #8a0f1c); box-shadow: 0 0 0 3px #4a545b, 0 0 12px 2px rgba(255,51,71,.6); }
+.gv-access[data-scan="scanning"] .gv-access-led { background: radial-gradient(circle at 35% 30%, #ffe8a8, #ffb020 45%, #8a5a00); box-shadow: 0 0 0 3px #4a545b, 0 0 14px 3px rgba(255,176,32,.7); animation: gv-access-blink .3s steps(2) infinite; }
+.gv-access[data-scan="granted"] .gv-access-led { background: radial-gradient(circle at 35% 30%, #c8ffd9, #2fdc72 45%, #0a6a30); box-shadow: 0 0 0 3px #4a545b, 0 0 16px 4px rgba(47,220,114,.8); }
+.gv-access[data-scan="denied"] .gv-access-led { animation: gv-access-blink .18s steps(2) 6; }
+@keyframes gv-access-blink { 50% { opacity: .35; } }
+.gv-access-screen { padding: 22px 24px 20px; border-radius: 8px; background: radial-gradient(ellipse 80% 60% at 30% 0%, rgba(92,225,230,.10), transparent 60%), linear-gradient(170deg, #0b1a22, #061016);
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.6), inset 0 0 0 3px #39434a, inset 0 0 0 4px rgba(255,255,255,.15), inset 0 10px 30px rgba(0,0,0,.6); }
+.gv-access-screen > p { color: #c8d6dc; }
+#root .gv-portal-login .gv-access-screen .gv-portal-form { max-width: none; gap: 16px; }
+#root .gv-portal-login .gv-access-screen label { color: #8fe9ee; font: 700 11px/1.3 'DM Sans', sans-serif; letter-spacing: .14em; text-transform: uppercase; }
+#root .gv-portal-login .gv-access-screen input { height: 48px; margin-top: 6px; border: 0; border-radius: 3px; background: rgba(92,225,230,.06); color: #e9fbff;
+  box-shadow: inset 0 0 0 1px rgba(92,225,230,.28); font: 700 17px/1 'DM Mono', 'Courier Prime', monospace; letter-spacing: .06em; text-transform: none; }
+#root .gv-portal-login .gv-access-screen input::placeholder { color: #5d7680; font: 400 14px 'DM Sans', sans-serif; letter-spacing: 0; }
+#root .gv-portal-login .gv-access-screen input:focus { outline: none; background: rgba(92,225,230,.1); box-shadow: inset 0 0 0 1px #5ce1e6, 0 0 0 3px rgba(92,225,230,.18); }
+#root .gv-portal-login .gv-access-screen .gv-portal-muted { color: #9fb2ba; }
+#root .gv-portal-login .gv-access-screen .gv-portal-primary { height: 50px; border-radius: 3px; background: linear-gradient(180deg, #6ff0f3, #2cc6cf); color: #04141a;
+  font: 800 14px/1 'DM Sans', sans-serif; letter-spacing: .12em; text-transform: uppercase; box-shadow: 0 2px 0 #0f7f86, 0 0 22px rgba(92,225,230,.25); }
+#root .gv-portal-login .gv-access-screen .gv-portal-primary:hover:not(:disabled) { background: linear-gradient(180deg, #8ff6f8, #45d6de); color: #04141a; }
+#root .gv-portal-login .gv-access-screen .gv-portal-primary:disabled { opacity: 1; cursor: wait; background: linear-gradient(180deg, #ffd36a, #f0a91e); box-shadow: 0 2px 0 #9a6a00; }
+.gv-access[data-scan="granted"] .gv-access-screen .gv-portal-primary:disabled { background: linear-gradient(180deg, #7cf2a8, #2fdc72) !important; box-shadow: 0 2px 0 #0a7a38 !important; }
+#root .gv-portal-login .gv-access-screen .gv-portal-text-btn { color: #8fe9ee; }
+#root .gv-portal-login .gv-access-screen .gv-portal-message { border-radius: 3px; }
+#root .gv-portal-login .gv-access-panel .gv-portal-switch { margin: 16px 0 0; color: #1c262d; font-weight: 600; }
+#root .gv-portal-login .gv-access-panel .gv-portal-register-link { color: #003c87; }
+
+@media (max-width: 760px) {
+  .gv-access { grid-template-columns: 1fr; gap: 26px; }
+  .gv-access-card { width: 172px; height: 262px; margin-top: 52px; transform-origin: 50% -52px; }
+  .gv-access-strap { height: 46px; } .gv-access-strap::after { display: none; }
+  .gv-access-clip { top: -28px; width: 32px; height: 36px; margin-left: -16px; }
+  .gv-access-face::before { top: 9px; width: 36px; height: 7px; margin-left: -18px; }
+  .gv-access-band { margin-top: 22px; padding: 7px 10px; } .gv-access-band b { font-size: 11px; } .gv-access-band span { font-size: 8px; }
+  .gv-access-photo { width: 58px; height: 68px; margin: 10px 0 5px; } .gv-access-photo svg { width: 52px; height: 52px; }
+  .gv-access-name { font-size: 13px; } .gv-access-face small { margin-top: 6px; font-size: 8px; } .gv-access-id { font-size: 15px; max-width: 150px; }
+  .gv-access-row { margin-top: 8px; gap: 10px; } .gv-access-chip { width: 26px; height: 20px; } .gv-access-barcode { width: 80px; height: 18px; }
+  .gv-access-foot { font-size: 7.5px; padding: 7px 4px; letter-spacing: .1em; }
+  .gv-access-panel { padding: 22px 14px 18px; }
+  .gv-access-screen { padding: 18px 14px 16px; }
+  #root .gv-portal-login:has(.gv-access) > header { margin-bottom: 6px; }
+}
+@media (prefers-reduced-motion: reduce) { .gv-access-card { animation: none; } .gv-access[data-scan="scanning"] .gv-access-beam { animation: none; top: 50%; } }

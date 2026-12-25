@@ -39,6 +39,9 @@ function Portal({ onClose }) {
   const [user, setUser] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  // Login screen: the ID card shows the login ID as it's typed; the scanner reads it on "Scan & enter"
+  const [cardId, setCardId] = useState('');
+  const [scan, setScan] = useState('idle'); // idle | scanning | granted | denied
   const [changingEvent, setChangingEvent] = useState(false);
   const [editingDetails, setEditingDetails] = useState(false);
   const [detailsMsg, setDetailsMsg] = useState(null);
@@ -150,6 +153,9 @@ function Portal({ onClose }) {
     e.preventDefault();
     setBusy(true);
     setError('');
+    setScan('scanning');
+    const started = Date.now();
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     try {
       const f = new FormData(e.currentTarget);
       const r = await api.post('/portal/login', {
@@ -157,10 +163,14 @@ function Portal({ onClose }) {
         password: f.get('password')
       });
       localStorage.setItem('gv_participant_token', r.data.token);
-      setUser(r.data.user);
+      // let the scan finish and show "Access granted" for a moment before the dashboard opens
+      const open = () => { setUser(r.data.user); setScan('idle'); setBusy(false); };
+      if (reduced) { open(); return; }
+      setTimeout(() => { setScan('granted'); setTimeout(open, 700); }, Math.max(0, 900 - (Date.now() - started)));
     } catch (err) {
       setError(err.response?.data?.message || 'Login failed.');
-    } finally {
+      setScan('denied');
+      setTimeout(() => setScan(s => (s === 'denied' ? 'idle' : s)), 1600);
       setBusy(false);
     }
   };
@@ -348,7 +358,7 @@ function Portal({ onClose }) {
           <button onClick={onClose}>Back to site</button>
         </header>
 
-        {error && <div className="gv-portal-message" role="alert">{error}</div>}
+        {error && (user || !config) && <div className="gv-portal-message" role="alert">{error}</div>}
 
         {!config ? (
           <p>Loading registration settings…</p>
@@ -698,7 +708,31 @@ function Portal({ onClose }) {
             </div>
           </div>
         ) : (
-          <>
+          <div className="gv-access" data-scan={scan} data-mode={authMode}>
+            <div className="gv-access-card" aria-hidden="true">
+              <i className="gv-access-strap" /><i className="gv-access-clip" />
+              <div className="gv-access-face">
+                <div className="gv-access-band"><b>Genvision 2027</b><span>Delegate</span></div>
+                <div className="gv-access-photo"><svg viewBox="0 0 64 64"><circle cx="32" cy="24" r="12" /><path d="M10 60c2-14 11-21 22-21s20 7 22 21z" /></svg></div>
+                <strong className="gv-access-name">{cardId ? 'Participant' : 'Your ID card'}</strong>
+                <small>Login ID</small>
+                <code className="gv-access-id">{cardId || '— — — — — —'}</code>
+                <div className="gv-access-row"><i className="gv-access-chip" /><i className="gv-access-barcode" /></div>
+                <div className="gv-access-foot">9–10 January 2027 · IIT Bombay</div>
+              </div>
+              <i className="gv-access-frame" /><i className="gv-access-beam" />
+            </div>
+            <div className="gv-access-panel">
+              <i className="gv-access-screw s1" /><i className="gv-access-screw s2" /><i className="gv-access-screw s3" /><i className="gv-access-screw s4" />
+              <div className="gv-access-head">
+                <i className="gv-access-led" />
+                <div>
+                  <small>BSBE · Lab access</small>
+                  <b role="status">{scan === 'scanning' ? 'Scanning your ID…' : scan === 'granted' ? 'Access granted' : scan === 'denied' ? 'Access denied' : authMode === 'login' ? 'Present your ID to enter' : authMode === 'forgot' ? 'Reset your access' : 'Set a new password'}</b>
+                </div>
+              </div>
+              <div className="gv-access-screen">
+            {error && <div className="gv-portal-message" role="alert">{error}</div>}
             {selectedEvent && authMode === 'login' && <p>Log in to register for <strong>{selectedEvent.name}</strong>.</p>}
             {authMode === 'reset' ? (
               <form className="gv-portal-form" onSubmit={resetPassword}>
@@ -737,24 +771,26 @@ function Portal({ onClose }) {
               <form className="gv-portal-form" onSubmit={login}>
                 <label>
                   Login ID
-                  <input name="loginId" placeholder="Login ID from your welcome email" required />
+                  <input name="loginId" placeholder="Login ID from your welcome email" required autoComplete="username" onChange={e => setCardId(e.target.value.trim().toUpperCase().slice(0, 18))} />
                 </label>
                 <label>
                   Password
-                  <input name="password" type="password" placeholder="Your password" required />
+                  <input name="password" type="password" placeholder="Your password" required autoComplete="current-password" />
                 </label>
                 <button className="gv-portal-primary" disabled={busy}>
-                  {busy ? 'Signing in…' : 'Log in'}
+                  {scan === 'scanning' ? 'Scanning…' : scan === 'granted' ? 'Opening…' : 'Scan & enter'}
                 </button>
                 <button type="button" className="gv-portal-text-btn" onClick={() => { setError(''); setNotice(''); setAuthMode('forgot'); }}>
                   Forgot password?
                 </button>
               </form>
             )}
-            <p className="gv-portal-switch">
-              New to Genvision 2027? <a className="gv-portal-register-link" href={registrationUrl.href}>Register now</a>
-            </p>
-          </>
+              </div>
+              <p className="gv-portal-switch">
+                New to Genvision 2027? <a className="gv-portal-register-link" href={registrationUrl.href}>Register now</a>
+              </p>
+            </div>
+          </div>
         )}
     </main>
   );
