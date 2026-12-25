@@ -1026,3 +1026,64 @@ button.gv-lightbox-frame { border: 0; font: inherit; color: inherit; cursor: zoo
     .gv-checklist li, .gv-hx-card { opacity: 1; transform: none; transition: none; }
     .gv-flip.is-flip span, .gv-checklist li.is-next span { animation: none; }
 }
+
+
+/* ================= Home: sections as microscope slides plugged into the helix ================= */
+/* the base-pair rung that connects each slide to the DNA */
+.gv-hx-rung { grid-row: 1; grid-column: 2; position: relative; z-index: 1; width: 50%; height: 11px; margin-top: 33px; border-radius: 3px; opacity: .75; transition: opacity .4s, box-shadow .4s;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .45), rgba(255, 255, 255, 0) 45%, rgba(0, 0, 0, .35)), linear-gradient(90deg, var(--bp-a) 0 52%, transparent 52% 60%, var(--bp-b) 60%); }
+.gv-hx-node.is-l .gv-hx-rung { justify-self: start; }
+.gv-hx-node.is-r .gv-hx-rung { justify-self: end; background: linear-gradient(180deg, rgba(255, 255, 255, .45), rgba(255, 255, 255, 0) 45%, rgba(0, 0, 0, .35)), linear-gradient(270deg, var(--bp-a) 0 52%, transparent 52% 60%, var(--bp-b) 60%); }
+.gv-hx-rung i { position: absolute; top: 2px; bottom: 2px; left: 52%; width: 8%; background: repeating-linear-gradient(180deg, rgba(255, 255, 255, .85) 0 1.4px, transparent 1.4px 3.2px); }
+.gv-hx-node.is-r .gv-hx-rung i { left: 40%; }
+.gv-hx-node.is-active .gv-hx-rung { opacity: 1; box-shadow: 0 0 18px var(--bp-a); }
+
+/* the slide: glass with a frosted label strip on the outer end */
+.gv-hx-card.gv-slide { display: flex; padding: 0; overflow: hidden; border-radius: 4px;
+    background: linear-gradient(135deg, rgba(200, 228, 255, .11), rgba(120, 170, 235, .045) 45%, rgba(200, 228, 255, .1));
+    box-shadow: 0 24px 50px rgba(0, 0, 0, .5); }
+.gv-hx-node.is-active .gv-hx-card.gv-slide { background: linear-gradient(135deg, rgba(200, 235, 255, .15), rgba(120, 190, 235, .07) 45%, rgba(200, 235, 255, .13)); }
+.gv-hx-card.gv-slide::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, .07) 37%, transparent 44%, transparent 70%, rgba(255, 255, 255, .04) 76%, transparent 80%); }
+.gv-hx-card.gv-slide::before { content: ''; position: absolute; top: 0; bottom: 0; width: 4px; background: linear-gradient(180deg, var(--bp-a), var(--bp-b)); z-index: 2; }
+.gv-hx-node.is-l .gv-slide::before { right: 0; }
+.gv-hx-node.is-r .gv-slide::before { left: 0; }
+.gv-slide-label { flex: 0 0 52px; display: flex; align-items: center; justify-content: center; gap: 16px; writing-mode: vertical-rl; transform: rotate(180deg);
+    background: linear-gradient(90deg, rgba(232, 238, 248, .9), rgba(210, 220, 236, .86)); color: #1f2c48; }
+.gv-slide-label b { font: 700 11px 'Courier Prime', monospace; letter-spacing: .18em; color: #51607e; }
+.gv-slide-label span { font: 700 24px 'Caveat', cursive; color: #1c3d8f; }
+.gv-hx-node.is-r .gv-slide-label { order: 2; }
+.gv-slide-glass { position: relative; flex: 1; min-width: 0; padding: clamp(22px, 2.6vw, 32px); }
+.gv-slide-glass::before { content: ''; position: absolute; inset: 12px; border-radius: 2px; background: rgba(255, 255, 255, .03); pointer-events: none; } /* coverslip */
+.gv-slide-glass > * { position: relative; }
+
+/* announcements as an agarose gel */
+.gv-gel { position: relative; display: grid; grid-template-columns: 38px 1fr; gap: 0 16px; padding: 30px 34px 30px 14px; margin-top: 4px; border-radius: 3px; overflow: hidden;
+    background: radial-gradient(ellipse 80% 60% at 50% 40%, rgba(120, 60, 170, .28), transparent 70%), linear-gradient(180deg, #160d28, #0a0715); }
+.gv-gel-well { display: block; height: 7px; border-radius: 1px; background: #05030b; box-shadow: inset 0 1px 2px rgba(0, 0, 0, .9); }
+.gv-gel-ladder { position: relative; }
+.gv-gel-ladder b { position: absolute; left: 3px; right: 3px; height: 3px; border-radius: 2px; background: rgba(255, 175, 200, .75); box-shadow: 0 0 8px rgba(255, 130, 170, .7); filter: blur(.4px); }
+.gv-gel-lane { list-style: none; margin: 0; padding: 0; }
+.gv-gel-wellrow { width: 64px; margin-bottom: 8px; }
+.gv-gel-lane button { display: grid; grid-template-columns: 64px 1fr; align-items: center; gap: 16px; width: 100%; padding: 11px 0; border: 0; background: none; text-align: left; cursor: pointer; color: #eef4fb; }
+.gv-gel-band { display: block; height: 9px; border-radius: 3px; opacity: var(--k);
+    background: linear-gradient(90deg, rgba(255, 110, 150, .55), rgba(255, 200, 160, 1) 50%, rgba(255, 110, 150, .55)); box-shadow: 0 0 16px rgba(255, 140, 130, .75); filter: blur(.6px); transition: transform .25s, box-shadow .25s, opacity .25s; }
+.gv-gel-lane button:hover .gv-gel-band { opacity: 1; transform: scaleX(1.08); box-shadow: 0 0 26px rgba(255, 170, 140, .95); }
+.gv-gel-text small { display: block; font: 700 12px 'Courier Prime', monospace; letter-spacing: .12em; color: #ffcf73; }
+.gv-gel-text span { font: 600 15.5px/1.4 'Poppins', sans-serif; }
+.gv-gel-lane button:hover .gv-gel-text span { color: #ffd3c4; }
+.gv-gel-pole { position: absolute; right: 12px; font: 700 15px 'Courier Prime', monospace; color: rgba(238, 244, 251, .55); }
+.gv-gel-pole.is-neg { top: 8px; }
+.gv-gel-pole.is-pos { bottom: 8px; color: rgba(255, 120, 120, .7); }
+
+@media (max-width: 860px) {
+    .gv-hx-rung, .gv-hx-node.is-l .gv-hx-rung, .gv-hx-node.is-r .gv-hx-rung { grid-column: 1; justify-self: end; width: 50%; margin-right: -2px;
+        background: linear-gradient(180deg, rgba(255, 255, 255, .45), rgba(255, 255, 255, 0) 45%, rgba(0, 0, 0, .35)), linear-gradient(270deg, var(--bp-a) 0 52%, transparent 52% 60%, var(--bp-b) 60%); }
+    .gv-hx-node .gv-hx-rung i { left: 40%; }
+    .gv-hx-node.is-l .gv-slide::before { right: auto; left: 0; }
+    .gv-hx-node.is-l .gv-slide-label { order: 2; }
+    .gv-slide-label { flex-basis: 38px; gap: 10px; }
+    .gv-slide-label span { font-size: 19px; }
+    .gv-gel { padding-right: 26px; grid-template-columns: 26px 1fr; gap: 0 10px; }
+    .gv-gel-lane button, .gv-gel-wellrow { grid-template-columns: 44px 1fr; }
+    .gv-gel-wellrow { width: 44px; }
+}
