@@ -1877,86 +1877,105 @@ button.gv-lightbox-frame { border: 0; font: inherit; color: inherit; cursor: zoo
 #root .schedule-page .gv-schedule-details { border-radius: 3px !important; }
 @media (max-width: 760px) { #root .schedule-page .gv-schedule-board { grid-template-columns: minmax(0, 1fr) !important; } #root .schedule-page .gv-schedule-day { padding: 16px 14px 8px !important; } }
 
-/* ===== Schedule: metro line map ===== */
+/* ===== Schedule: printed metro map (flat ink on a cream sheet, departure board for now/next) ===== */
 #root > main:has(.mt-page) { max-width: none; padding: 0; }
-#root .mt-page { --talk: #5ce1e6; --comp: #ff6b9a; --food: #ffc857; --lab: #5be38a; --cer: #d9d2ff;
-  position: relative; overflow: hidden; margin-top: -100px; padding: 140px clamp(14px, 5vw, 64px) 100px; min-height: 100vh; color: #e9f1f8;
-  background: radial-gradient(ellipse 60% 40% at 15% 10%, rgba(92, 225, 230, .14), transparent 70%), radial-gradient(ellipse 50% 40% at 90% 40%, rgba(180, 140, 255, .12), transparent 70%),
-    linear-gradient(rgba(255, 255, 255, .025) 1px, transparent 1px) 0 0 / 100% 48px, linear-gradient(90deg, rgba(255, 255, 255, .025) 1px, transparent 1px) 0 0 / 48px 100%, #050b18; }
-#root .mt-head, #root .mt-now, #root .mt-controls, #root .mt-map { max-width: 980px; margin-left: auto; margin-right: auto; }
-#root .mt-head h1 { margin: 0; font: 700 clamp(44px, 7vw, 80px)/1 'Poppins', sans-serif; letter-spacing: -.04em; color: #fff; text-align: left; }
-#root .mt-head p { margin: 10px 0 0; color: #8fb3c9; text-align: left; font-size: 1rem; }
-/* now / next */
-#root .mt-now { margin-top: 28px; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 2px; border-radius: 6px; overflow: hidden;
-  box-shadow: 0 0 0 1px rgba(92, 225, 230, .0), 0 18px 40px rgba(0, 0, 0, .4), 0 0 30px rgba(92, 225, 230, .12); }
-#root .mt-now > div { padding: 14px 18px; background: rgba(12, 30, 56, .92); display: grid; gap: 3px; }
-#root .mt-now > div:first-child { background: linear-gradient(90deg, rgba(92, 225, 230, .22), rgba(12, 30, 56, .92)); }
-#root .mt-now small { font: 700 .72rem 'Oswald', sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #5ce1e6; }
-#root .mt-now b { font: 700 1.1rem/1.3 'Poppins', sans-serif; color: #fff; }
-#root .mt-now span { font-size: .85rem; color: #8fb3c9; }
-#root .mt-now.is-soon > div:first-child { background: linear-gradient(90deg, rgba(180, 140, 255, .22), rgba(12, 30, 56, .92)); }
-#root .mt-now.is-soon small { color: #c9b3ff; }
-/* controls */
-#root .mt-controls { margin-top: 28px; display: grid; gap: 14px; }
-#root .mt-days { display: flex; flex-wrap: wrap; gap: 10px; }
-#root .mt-days button { display: inline-flex; align-items: center; gap: 10px; padding: 10px 16px 10px 10px; border: 0; border-radius: 3px; cursor: pointer; background: rgba(255, 255, 255, .06); color: #c6d6e3; font: 600 1rem 'Poppins', sans-serif; transition: background .2s, color .2s; }
-#root .mt-days button i { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 3px; font: 700 .95rem 'Poppins', sans-serif; font-style: normal; color: #04101c; background: var(--lc); }
-#root .mt-days button.is-on { background: rgba(255, 255, 255, .13); color: #fff; box-shadow: inset 0 -3px 0 var(--lc); }
-#root .l0 { --lc: #5ce1e6; } #root .l1 { --lc: #b48cff; } #root .l2 { --lc: #ffc857; }
-#root .mt-filters { display: flex; flex-wrap: wrap; gap: 8px; }
-#root .mt-filters button { display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border: 0; border-radius: 3px; cursor: pointer; background: rgba(255, 255, 255, .05); color: #a9bfd0; font: 500 .88rem 'DM Sans', sans-serif; transition: background .2s, color .2s; }
-#root .mt-filters button i { width: 10px; height: 10px; border-radius: 50%; background: var(--kc); }
-#root .mt-filters button.is-on { background: rgba(255, 255, 255, .16); color: #fff; }
-#root .k-talk { --kc: var(--talk); } #root .k-comp { --kc: var(--comp); } #root .k-food { --kc: var(--food); } #root .k-lab { --kc: var(--lab); } #root .k-cer { --kc: var(--cer); }
-/* the line */
-#root .mt-map { margin-top: 26px; }
-#root .mt-line { --lc: #5ce1e6; --tx: 92px; --tw: 70px; --lx: 24px; padding: 22px 22px 18px; border-radius: 6px; background: rgba(8, 18, 36, .7); box-shadow: 0 24px 50px rgba(0, 0, 0, .4); animation: gvSceneIn .45s ease both; }
-#root .mt-line.l1 { --lc: #b48cff; } #root .mt-line.l2 { --lc: #ffc857; }
-#root .mt-line-head { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
-#root .mt-badge { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 4px; background: var(--lc); color: #04101c; font: 800 1.4rem 'Poppins', sans-serif; box-shadow: 0 0 20px color-mix(in srgb, var(--lc) 45%, transparent); }
-#root .mt-line-head h2 { margin: 0; font: 700 1.35rem/1.2 'Poppins', sans-serif; color: #fff; text-align: left; }
-#root .mt-line-head p { margin: 2px 0 0; color: #8fb3c9; font-size: .9rem; text-align: left; }
+#root .mt-page { position: relative; margin-top: -100px; padding: 140px clamp(12px, 4vw, 56px) 100px; min-height: 100vh; color: #f1efe8;
+  background: radial-gradient(ellipse 80% 60% at 50% 0%, #182235, #0b0f18 70%); font-family: 'Overpass', 'DM Sans', sans-serif; }
+#root .mt-head, #root .mt-board, #root .mt-sheet { max-width: 1120px; margin-left: auto; margin-right: auto; }
+#root .mt-head h1 { margin: 0; font: 900 clamp(44px, 7vw, 84px)/1 'Overpass', sans-serif; letter-spacing: -.03em; color: #fff; text-align: left; }
+#root .mt-head p { margin: 10px 0 0; font: 600 1rem 'Overpass', sans-serif; color: #9aa7b8; text-align: left; }
+/* departure board */
+#root .mt-board { margin-top: 26px; padding: 12px 18px; background: #0a0a0a; border-radius: 2px; box-shadow: inset 0 0 0 4px #1d1d1d, inset 0 0 30px rgba(0, 0, 0, .9), 0 16px 34px rgba(0, 0, 0, .45);
+  font-family: 'Share Tech Mono', ui-monospace, monospace; color: #ffb21e; text-shadow: 0 0 3px rgba(255, 170, 30, .55); background-image: radial-gradient(rgba(255, 255, 255, .035) 1px, transparent 1.2px); background-size: 4px 4px; }
+#root .mt-board-row { display: grid; grid-template-columns: 70px 92px minmax(0, 1fr) auto; gap: 14px; align-items: baseline; padding: 6px 0; font-size: 1.12rem; letter-spacing: .04em; text-transform: uppercase; }
+#root .mt-board-row + .mt-board-row { box-shadow: 0 -1px 0 rgba(255, 178, 30, .12); }
+#root .mt-board-k { color: #0a0a0a; background: #ffb21e; text-shadow: none; text-align: center; font-size: .9rem; padding: 1px 0; }
+#root .mt-board-k:empty { background: none; }
+#root .mt-board-n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#root .mt-board-v { color: #c98b17; font-size: .95rem; white-space: nowrap; }
+#root .mt-board-row.is-note { font-size: .9rem; color: #c98b17; padding-top: 0; }
+#root .mt-board-row.is-note .mt-board-n { grid-column: 2 / -1; }
+#root .mt-stations > .mt-group:last-child .mt-stn:last-child .mt-track::before { bottom: auto; height: 100%; }
+#root .mt-stations > .mt-group:last-child { padding-bottom: 6px; }
+#root .mt-stations > .mt-group:last-child .mt-loop { bottom: 30px; }
+/* the printed sheet */
+#root .mt-sheet { margin-top: 26px; padding: clamp(18px, 3vw, 34px) clamp(14px, 3vw, 38px) clamp(20px, 3vw, 36px); background: #f4f0e6; color: #161616; border-radius: 2px;
+  box-shadow: 0 30px 60px rgba(0, 0, 0, .5); }
+#root .mt-sheet-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 14px; margin-bottom: 18px; }
+#root .mt-days { display: none; gap: 8px; }
+#root .mt-days button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px 7px 7px; border: 0; border-radius: 2px; background: #e6e0d2; color: #333; cursor: pointer; font: 700 .95rem 'Overpass', sans-serif; }
+#root .mt-days button i { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 2px; background: var(--lc); color: #fff; font: 900 .9rem 'Overpass', sans-serif; font-style: normal; }
+#root .mt-days button.is-on { background: #161616; color: #fff; }
+#root .mt-key { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 8px 12px; background: #e8e2d4; border-radius: 2px; }
+#root .mt-key > b { font: 900 .78rem 'Overpass', sans-serif; letter-spacing: .14em; text-transform: uppercase; margin-right: 6px; }
+#root .mt-key button { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border: 0; border-radius: 2px; background: none; color: #2a2a2a; cursor: pointer; font: 600 .86rem 'Overpass', sans-serif; }
+#root .mt-key button:hover { background: rgba(22, 22, 22, .08); }
+#root .mt-key button.is-on { background: #161616; color: #f4f0e6; }
+#root .mt-key-major { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; font: 600 .86rem 'Overpass', sans-serif; color: #2a2a2a; }
+#root .mt-key-major i { width: 13px; height: 13px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px #161616; }
+#root .mt-sym { display: inline-flex; width: 17px; height: 17px; flex: none; }
+#root .mt-sym svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* lines, side by side */
+#root .mt-map { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(20px, 4vw, 56px); }
+#root .mt-line { --lc: #00879a; --tx: 74px; --tw: 44px; --lx: 18px; min-width: 0; padding: 0 !important; scroll-margin-top: 90px; }
+#root .mt-line.l1 { --lc: #7a3e9d; } #root .mt-line.l2 { --lc: #c8611a; }
+#root .l0 { --lc: #00879a; } #root .l1 { --lc: #7a3e9d; } #root .l2 { --lc: #c8611a; }
+#root .mt-line-head { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; padding-bottom: 12px; box-shadow: 0 2px 0 #161616; }
+#root .mt-badge { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 2px; background: var(--lc); color: #fff; font: 900 1.35rem 'Overpass', sans-serif; }
+#root .mt-line-head h2 { margin: 0; font: 900 1.3rem/1.1 'Overpass', sans-serif; color: #161616; text-align: left; letter-spacing: -.01em; }
+#root .mt-line-head p { margin: 3px 0 0; font: 600 .88rem 'Overpass', sans-serif; color: #5f5a50; text-align: left; }
 #root .mt-stations, #root .mt-group > ol { list-style: none; margin: 0; padding: 0; }
-#root .mt-stn { position: relative; display: grid; grid-template-columns: var(--tx) var(--tw) minmax(0, 1fr); transition: opacity .3s; }
-#root .mt-time { padding: 12px 0 18px; text-align: right; }
-#root .mt-time b { display: block; font: 700 .95rem 'DM Sans', sans-serif; color: #fff; white-space: nowrap; }
-#root .mt-time span { display: block; font-size: .78rem; color: #7f9ab0; white-space: nowrap; }
+#root .mt-stn { position: relative; display: grid; grid-template-columns: var(--tx) var(--tw) minmax(0, 1fr); transition: opacity .25s; }
+#root .mt-time { padding: 4px 0 16px; text-align: right; font-variant-numeric: tabular-nums; }
+#root .mt-time b { display: block; font: 800 .92rem/1.2 'Overpass', sans-serif; color: #161616; white-space: nowrap; }
+#root .mt-time span { display: block; font: 600 .76rem 'Overpass', sans-serif; color: #7a7468; white-space: nowrap; }
 #root .mt-track { position: relative; }
-#root .mt-track::before { content: ''; position: absolute; left: calc(var(--lx) + 6px); top: 0; bottom: 0; width: 8px; margin-left: -4px; background: var(--lc); box-shadow: 0 0 12px color-mix(in srgb, var(--lc) 40%, transparent); }
-#root .mt-stations > .mt-stn:first-child .mt-track::before, #root .mt-stations > .mt-group:first-child .mt-stn:first-child .mt-track::before { top: 18px; }
-#root .mt-dot { position: absolute; left: calc(var(--lx) + 6px); top: 14px; width: 20px; height: 20px; margin-left: -10px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px var(--kc), 0 0 14px var(--kc); z-index: 2; }
-#root .mt-info { padding: 10px 0 20px; min-width: 0; }
-#root .mt-info h3 { margin: 0; font: 700 1.08rem/1.3 'Poppins', sans-serif; color: #fff; text-align: left; }
-#root .mt-meta { margin: 3px 0 0; font-size: .86rem; color: color-mix(in srgb, var(--kc) 75%, #fff); text-align: left; }
-#root .mt-desc { margin: 4px 0 0; font-size: .88rem; color: #a9bfd0; text-align: left; }
-#root .mt-parallel { display: block; margin-bottom: 2px; font: italic 500 .78rem 'DM Sans', sans-serif; color: color-mix(in srgb, var(--lc) 80%, #fff); }
-#root .mt-cal { margin-top: 8px; display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 0; border-radius: 3px; cursor: pointer; background: rgba(255, 255, 255, .06); color: #a9bfd0; font: 500 .8rem 'DM Sans', sans-serif; opacity: 0; transition: opacity .2s, background .2s, color .2s; }
+#root .mt-track::before { content: ''; position: absolute; left: var(--lx); top: 0; bottom: 0; width: 10px; background: var(--lc); }
+#root .mt-stations > .mt-stn:first-child .mt-track::before, #root .mt-stations > .mt-group:first-child .mt-stn:first-child .mt-track::before { top: 10px; }
+#root .mt-stations > .mt-stn:last-child .mt-track::before { bottom: auto; height: 14px; }
+/* ordinary stop: a tick on the line; key session: an interchange circle */
+#root .mt-mark { position: absolute; left: calc(var(--lx) + 10px); top: 9px; width: 9px; height: 5px; background: var(--lc); }
+#root .mt-stn.is-major .mt-mark { left: calc(var(--lx) + 5px); top: 4px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px #161616; z-index: 2; }
+#root .mt-stations > .mt-stn:last-child .mt-mark { left: calc(var(--lx) - 6px); width: 22px; height: 6px; top: 12px; margin: 0; border-radius: 0; background: var(--lc); box-shadow: none; }
+#root .mt-info { padding: 2px 0 18px; min-width: 0; }
+#root .mt-info h3 { margin: 0; display: flex; align-items: flex-start; gap: 7px; font: 800 1rem/1.25 'Overpass', sans-serif; color: #161616; text-align: left; }
+#root .mt-info h3 .mt-sym { margin-top: 1px; color: #3a3a3a; }
+#root .mt-stn.is-major .mt-info h3 { font-weight: 900; font-size: 1.06rem; }
+#root .mt-meta { margin: 2px 0 0 24px; font: 600 .84rem/1.35 'Overpass', sans-serif; color: #5f5a50; text-align: left; }
+#root .mt-meta em { font-style: italic; color: var(--lc); }
+#root .mt-desc { margin: 3px 0 0 24px; font: 400 .86rem/1.4 'Overpass', sans-serif; color: #3f3b35; text-align: left; }
+#root .mt-cal { margin: 5px 0 0 24px; padding: 0; border: 0; background: none; cursor: pointer; font: 700 .78rem 'Overpass', sans-serif; color: var(--lc); opacity: 0; transition: opacity .2s; }
+#root .mt-cal:hover { text-decoration: underline; }
 #root .mt-stn:hover .mt-cal, #root .mt-cal:focus-visible { opacity: 1; }
-#root .mt-cal:hover { background: rgba(92, 225, 230, .18); color: #fff; }
-@media (hover: none) { #root .mt-cal { opacity: .85; } }
-/* parallel sessions: the branch loop */
+@media (hover: none) { #root .mt-cal { opacity: 1; } }
+/* parallel sessions: a branch that leaves the line and rejoins it */
 #root .mt-group { position: relative; }
-#root .mt-loop { position: absolute; left: calc(var(--tx) + var(--lx) + 6px); top: 24px; bottom: 28px; width: 34px; border: 8px solid var(--lc); border-left: 0; border-radius: 0 22px 22px 0; opacity: .85; box-shadow: 6px 0 12px -6px color-mix(in srgb, var(--lc) 45%, transparent); pointer-events: none; }
-#root .mt-stn.is-branch .mt-dot { left: calc(var(--lx) + 40px); }
-#root .mt-stn.is-branch .mt-info { padding-left: 18px; }
+#root .mt-loop { position: absolute; left: calc(var(--tx) + var(--lx) + 10px); top: 11px; bottom: 26px; width: 26px; border: 10px solid var(--lc); border-left: 0; border-radius: 0 20px 20px 0; pointer-events: none; }
+#root .mt-stn.is-branch .mt-mark { left: calc(var(--lx) + 41px); }
+#root .mt-stn.is-branch.is-major .mt-mark { left: calc(var(--lx) + 41px); }
+#root .mt-stn.is-branch .mt-info { padding-left: 22px; }
 /* live */
-#root .mt-stn.is-now .mt-dot { animation: gvStnPulse 1.4s ease-in-out infinite; }
-@keyframes gvStnPulse { 50% { box-shadow: 0 0 0 4px var(--kc), 0 0 0 12px color-mix(in srgb, var(--kc) 25%, transparent), 0 0 24px var(--kc); } }
-#root .mt-train { position: absolute; left: calc(var(--lx) - 22px); top: 6px; width: 14px; height: 34px; border-radius: 7px 7px 3px 3px; background: linear-gradient(180deg, #fff, #cfe9ff); box-shadow: 0 0 14px rgba(255, 255, 255, .7); z-index: 3; }
-#root .mt-train::before { content: ''; position: absolute; left: 3px; right: 3px; top: 5px; height: 8px; border-radius: 3px; background: #0b2440; }
-#root .mt-stn.is-now .mt-info h3::after { content: 'NOW'; margin-left: 10px; padding: 2px 6px; border-radius: 3px; font: 700 .68rem 'Oswald', sans-serif; letter-spacing: .1em; vertical-align: middle; background: var(--kc); color: #04101c; }
-#root .mt-stn.is-done { opacity: .45; }
-#root .mt-stn.is-dim { opacity: .16; }
-#root .mt-terminus { display: flex; align-items: center; gap: 12px; padding-left: calc(var(--tx) + var(--lx) - 10px); font: 600 .8rem 'Oswald', sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #7f9ab0; }
-#root .mt-terminus i { width: 32px; height: 8px; border-radius: 2px; background: var(--lc); }
-@media (max-width: 640px) {
-  #root .mt-page { padding: 116px 10px 70px; margin-top: -84px; }
-  #root .mt-line { --tx: 64px; --tw: 52px; --lx: 18px; padding: 16px 12px 14px; }
-  #root .mt-time b { font-size: .85rem; } #root .mt-time span { font-size: .72rem; }
-  #root .mt-info h3 { font-size: 1rem; }
-  #root .mt-loop { width: 28px; }
-  #root .mt-stn.is-branch .mt-dot { left: calc(var(--lx) + 34px); }
-  #root .mt-train { left: calc(var(--lx) - 18px); width: 11px; }
+#root .mt-here { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+#root .mt-stn.is-now .mt-mark { background: #fff; width: 18px; height: 18px; left: calc(var(--lx) + 5px); top: 3px; margin-left: -9px; border-radius: 50%; box-shadow: 0 0 0 4px #d7262b, 0 0 0 9px rgba(215, 38, 43, .22); z-index: 3; animation: gvHere 1.6s ease-in-out infinite; }
+#root .mt-stn.is-branch.is-now .mt-mark { left: calc(var(--lx) + 41px); }
+@keyframes gvHere { 50% { box-shadow: 0 0 0 4px #d7262b, 0 0 0 13px rgba(215, 38, 43, .12); } }
+#root .mt-stn.is-now .mt-time b { color: #d7262b; }
+#root .mt-stn.is-now .mt-info h3::before { content: 'You are here'; order: 3; margin-left: 8px; padding: 2px 6px; border-radius: 2px; background: #d7262b; color: #fff; font: 800 .66rem/1.4 'Overpass', sans-serif; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+#root .mt-stn.is-done { opacity: .42; }
+#root .mt-stn.is-dim { opacity: .14; }
+#root .mt-empty { font: 600 1rem 'Overpass', sans-serif; color: #5f5a50; }
+@media (max-width: 860px) {
+  #root .mt-map { grid-template-columns: minmax(0, 1fr); }
+  #root .mt-line:not(.is-active) { display: none; }
+  #root .mt-days { display: flex; }
+  #root .mt-key { margin-left: 0; }
 }
-@media (prefers-reduced-motion: reduce) { #root .mt-stn.is-now .mt-dot { animation: none; } }
-#root .mt-stn.is-branch .mt-train { display: none; }
+@media (max-width: 560px) {
+  #root .mt-page { padding: 116px 8px 70px; margin-top: -84px; }
+  #root .mt-line { --tx: 62px; --tw: 38px; --lx: 14px; }
+  #root .mt-board-row { grid-template-columns: 52px 70px minmax(0, 1fr); font-size: .95rem; gap: 10px; }
+  #root .mt-board-v { display: none; }
+  #root .mt-loop { width: 22px; }
+  #root .mt-stn.is-branch .mt-mark, #root .mt-stn.is-branch.is-now .mt-mark { left: calc(var(--lx) + 36px); }
+}
+@media (prefers-reduced-motion: reduce) { #root .mt-stn.is-now .mt-mark { animation: none; } }
