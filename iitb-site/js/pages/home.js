@@ -389,11 +389,11 @@
             const anims = track.getAnimations();
             document.documentElement.classList.add('gv-warping');
             sec.classList.add('is-warp');
-            const RAMP = 1100, clock = sec.animate([{}, {}], { duration: RAMP, fill: 'forwards' }); // drives the speed-up
+            const RAMP = 2400, clock = sec.animate([{}, {}], { duration: RAMP, fill: 'forwards' }); // drives the speed-up
             const step = () => {
                 const p = Math.max(0, Math.min(1, (Number(clock.currentTime) || 0) / RAMP));
-                anims.forEach(a => { a.playbackRate = 1 + 46 * Math.pow(p, 2.2); });
-                blur.setAttribute('stdDeviation', `${(p * p * 26).toFixed(1)} 0`);
+                anims.forEach(a => { a.playbackRate = 1 + 46 * Math.pow(p, 3); }); // gentle at first, then faster and faster
+                blur.setAttribute('stdDeviation', `${(Math.pow(p, 3) * 26).toFixed(1)} 0`);
                 sec.style.setProperty('--warp', p.toFixed(3));
                 if (sec.classList.contains('is-warp')) requestAnimationFrame(step);
             };
@@ -402,12 +402,12 @@
             // the whole page zooms, like a camera pushing into the carousel
             const lr = lanes.getBoundingClientRect(), mr = main.getBoundingClientRect();
             main.style.transformOrigin = `${lr.left + lr.width / 2 - mr.left}px ${lr.top + lr.height / 2 - mr.top}px`;
-            main.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.35)', offset: .4 }, { transform: 'scale(2.6)', offset: .7 }, { transform: 'scale(14)' }], { duration: 1450, delay: 150, easing: 'cubic-bezier(.45,0,.75,.35)', fill: 'forwards' });
+            main.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.12)', offset: .45 }, { transform: 'scale(1.6)', offset: .72 }, { transform: 'scale(14)' }], { duration: 2300, delay: 500, easing: 'cubic-bezier(.5,0,.8,.3)', fill: 'forwards' });
             const flash = document.createElement('div');
             flash.className = 'gv-warp-flash';
             document.body.appendChild(flash);
-            flash.animate([{ opacity: 0 }, { opacity: 0, offset: .55 }, { opacity: 1 }], { duration: 1600, easing: 'ease-in', fill: 'forwards' });
-            setTimeout(() => { window.location.href = link.href; }, 1650);
+            flash.animate([{ opacity: 0 }, { opacity: 0, offset: .72 }, { opacity: 1 }], { duration: 2800, easing: 'ease-in', fill: 'forwards' });
+            setTimeout(() => { window.location.href = link.href; }, 2850);
         });
         window.addEventListener('pageshow', ev => {
             if (!ev.persisted) return;
