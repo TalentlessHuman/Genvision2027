@@ -110,7 +110,7 @@
                 const lr = phone ? 110 : 160, top = parseFloat(getComputedStyle(field).paddingTop) || h, maxY = phone ? Math.max(lr + 10, top - lr - 18) : h - 40;
                 const stops = SPECIMENS.map(sp => [ox + (sp.x + 70) * sc, oy + (sp.y + 8) * sc]).filter(([px, py]) => px > w * (phone ? .1 : .42) && px < w - 40 && py > 40 && py < (phone ? h : maxY));
                 const list = stops.length ? stops : [[w * .66, h * .45]];
-                const k = Math.floor((now - t0) / 3200) % list.length;
+                const k = Math.max(0, Math.floor((now - t0) / 3200)) % list.length;
                 [tx, ty] = list[k];
                 if (phone) { tx = Math.min(Math.max(tx, lr + 8), w - lr - 8); ty = Math.min(Math.max(ty, lr + 10), maxY); }
             }
@@ -135,8 +135,15 @@
 
     // ---------- 2. Launch countdown (flip clock) ----------
     function flipClock() {
-        const unit = label => `<div class="gv-flip-unit"><div class="gv-flip" data-part="${label}"><span>00</span></div><small>${label}</small></div>`;
+        const unit = label => `<div class="gv-flip-unit"><div class="gv-flip" data-part="${label}" data-v="00">${flapHTML('00', '00', false)}</div><small>${label}</small></div>`;
         return `<div class="gv-flipclock">${unit('Days')}${unit('Hours')}${unit('Minutes')}${unit('Seconds')}</div>`;
+    }
+    // a split-flap card: the new number shows on the upper half, the old one on the lower half,
+    // while the old upper flap falls and the new lower flap swings down onto it
+    function flapHTML(now, old, moving) {
+        const half = (cls, v) => `<span class="fh ${cls}"><b>${v}</b></span>`;
+        return moving ? half('t', now) + half('d', old) + half('ft', old).replace('fh ft', 'fh t ft') + half('fd', now).replace('fh fd', 'fh d fd')
+            : half('t', now) + half('d', now);
     }
     function wireClock(main, date) {
         const target = Date.parse(date);
@@ -147,10 +154,12 @@
             const diff = Math.max(0, target - Date.now());
             const parts = { Days: Math.floor(diff / 86400000), Hours: Math.floor(diff / 3600000) % 24, Minutes: Math.floor(diff / 60000) % 60, Seconds: Math.floor(diff / 1000) % 60 };
             for (const [label, value] of Object.entries(parts)) {
-                const box = el.querySelector(`[data-part="${label}"]`), v = pad(value);
-                if (box.textContent === v) continue;
-                box.innerHTML = `<span>${v}</span>`;
-                box.classList.remove('is-flip'); void box.offsetWidth; box.classList.add('is-flip');
+                const box = el.querySelector(`[data-part="${label}"]`), v = pad(value), old = box.dataset.v;
+                if (old === v) continue;
+                box.dataset.v = v;
+                box.innerHTML = flapHTML(v, old, !reduced());
+                clearTimeout(box._t);
+                box._t = setTimeout(() => { if (box.dataset.v === v) box.innerHTML = flapHTML(v, v, false); }, 650);
             }
         };
         tick();
@@ -197,6 +206,36 @@
         window.addEventListener('resize', queue);
         if ('ResizeObserver' in window) new ResizeObserver(queue).observe(wrap);
         draw();
+    }
+
+    // ---------- 3D: instruments rest at an angle, lean toward the cursor, and rock gently with scroll ----------
+    function wire3D(main) {
+        const items = [...main.querySelectorAll('.gv-inst > .gv-uv, .gv-inst > .gv-nb, .gv-inst > .gv-lb, .gv-inst > .gv-pcr, .gv-inst > .gv-badges')];
+        if (!items.length || reduced()) return;
+        const fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+        const state = new Map(items.map(el => [el, { px: 0, py: 0 }]));
+        const apply = el => {
+            const st = state.get(el), b = el.getBoundingClientRect(), vh = window.innerHeight;
+            const ry0 = parseFloat(getComputedStyle(el).getPropertyValue('--ry0')) || 0;
+            const scroll = Math.max(-1, Math.min(1, ((b.top + b.height / 2) - vh / 2) / vh)); // -1 above centre .. 1 below
+            el.style.setProperty('--rx', `${(fine ? 7 + scroll * 6 - st.py * 9 : 5 + scroll * 4).toFixed(2)}deg`);
+            el.style.setProperty('--ry', `${(fine ? ry0 * .6 + st.px * 12 : 0).toFixed(2)}deg`);
+        };
+        let raf = 0;
+        const all = () => { raf = 0; items.forEach(apply); };
+        window.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(all); }, { passive: true });
+        all();
+        if (!fine) return;
+        items.forEach(el => {
+            const card = el.closest('.gv-hx-node') || el;
+            card.addEventListener('pointermove', e => {
+                const b = el.getBoundingClientRect(), st = state.get(el);
+                st.px = Math.max(-1, Math.min(1, (e.clientX - b.left) / b.width * 2 - 1));
+                st.py = Math.max(-1, Math.min(1, (e.clientY - b.top) / b.height * 2 - 1));
+                apply(el);
+            });
+            card.addEventListener('pointerleave', () => { const st = state.get(el); st.px = st.py = 0; apply(el); });
+        });
     }
 
     function render(data, { announcements = [], seats = {} }) {
@@ -358,6 +397,7 @@
                 wireLens(main);
                 if (hasCountdown) wireClock(main, h.countdownDate);
                 wireHelix(main);
+                wire3D(main);
                 wireSponsorTiles(main);
                 main.querySelectorAll('[data-announcement]').forEach(button =>
                     button.addEventListener('click', () => openAnnouncement(announcements[Number(button.dataset.announcement)])));
