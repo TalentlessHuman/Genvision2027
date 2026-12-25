@@ -756,29 +756,47 @@
             </footer>`;
     }
 
-    // Announcement pop-up (opened from the announcements bar on the home page).
+    // Announcement, full view: a long thermal printout feeds down from a steel tear bar. "Tear off" (or Esc, or a
+    // click outside) tears it along the bar and it drops away.
     function openAnnouncement(item) {
         const date = item.publishDate || item.createdAt;
         const link = item.linkUrl ? href(item.linkUrl) : '';
+        const when = date ? new Date(date) : null;
+        const ref = String(item._id || item.id || '').slice(-6).toUpperCase() || 'GV-27';
+        const body = String(item.description || item.desc || 'More information will be announced soon.').trim();
+        const row = (k, v) => v ? `<p class="rc-row"><span>${esc(k)}</span><i></i><span>${esc(v)}</span></p>` : '';
         const layer = document.createElement('div');
-        layer.className = 'gv-announcement-backdrop';
+        layer.className = 'gv-receipt-layer';
         layer.innerHTML = `
-            <article class="gv-announcement-drawer" role="dialog" aria-modal="true" aria-label="Announcement details">
-                <button class="gv-announcement-close" type="button" aria-label="Close announcement">${icon('X')}</button>
-                <span class="gv-announcement-kicker">${esc(item.category || 'Genvision update')}</span>
-                <h2>${esc(item.title || 'Announcement')}</h2>
-                <div class="gv-announcement-drawer-rule"></div>
-                <p>${esc(item.description || item.desc || 'More information will be announced soon.')}</p>
-                ${link ? `<a class="gv-announcement-link" href="${esc(link)}"${isExternal(link) ? ' target="_blank" rel="noreferrer"' : ''}>${esc(item.linkLabel || 'Open link')} ${icon('ArrowUpRight', 16)}</a>` : ''}
-                ${date ? `<time>${esc(new Date(date).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }))}</time>` : ''}
-            </article>`;
-        const close = () => { layer.remove(); document.removeEventListener('keydown', onKey); };
+            <div class="gv-receipt" role="dialog" aria-modal="true" aria-label="${esc(item.title || 'Announcement')}">
+                <div class="rc-bar" aria-hidden="true"><i></i></div>
+                <div class="rc-feed"><article class="rc-paper">
+                    <button class="rc-x" type="button" aria-label="Close announcement">${icon('X', 16)}</button>
+                    <header><b>Genvision 2027</b><small>BSBE · IIT Bombay</small><p class="rc-stars">*** Announcement ***</p></header>
+                    <div class="rc-rule"></div>
+                    ${row('Category', item.category || 'General')}${row('Date', when ? when.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '')}${row('Time', when ? when.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '')}${row('Ref no.', ref)}
+                    <div class="rc-rule"></div>
+                    <h2>${esc(item.title || 'Announcement')}</h2>
+                    <p class="rc-body">${esc(body)}</p>
+                    ${link ? `<a class="rc-link" href="${esc(link)}"${isExternal(link) ? ' target="_blank" rel="noreferrer"' : ''}>${esc(item.linkLabel || 'Open link')} ${icon('ArrowUpRight', 15)}</a>` : ''}
+                    <div class="rc-rule"></div>
+                    <div class="rc-barcode" aria-hidden="true"></div>
+                    <p class="rc-foot">9–10 January 2027 · IIT Bombay<br>Keep this slip for reference</p>
+                    <button class="rc-tear" type="button">Tear off</button>
+                </article></div>
+            </div>`;
+        let closing = false;
+        const close = () => {
+            if (closing) return; closing = true; document.removeEventListener('keydown', onKey);
+            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { layer.remove(); return; }
+            layer.classList.add('is-torn'); setTimeout(() => layer.remove(), 700);
+        };
         const onKey = event => { if (event.key === 'Escape') close(); };
         layer.addEventListener('mousedown', event => { if (event.target === layer) close(); });
-        layer.querySelector('.gv-announcement-close').addEventListener('click', close);
+        layer.querySelectorAll('.rc-x, .rc-tear').forEach(b => b.addEventListener('click', close));
         document.addEventListener('keydown', onKey);
         document.body.appendChild(layer);
-        layer.querySelector('.gv-announcement-close').focus();
+        layer.querySelector('.rc-x').focus({ preventScroll: true });
     }
 
     // New announcement: a small lab printer at the corner prints it on a paper slip. "Read" opens it, "Tear off"
