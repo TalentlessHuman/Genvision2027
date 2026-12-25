@@ -157,9 +157,16 @@
             cv.style.transform = `translateY(${top}px)`;
             const phase = reduced() ? 0 : (window.scrollY || 0) / 160;
             // a section opens while it is near the middle of the screen; the helix unwinds there
-            let moving = false;
+            // only the one section nearest the middle of the screen is open; the rest of the helix stays zipped
+            let moving = false, current = null, bestD = Infinity;
+            nodes.forEach(n => {
+                const b = n.getBoundingClientRect();
+                if (b.bottom < vh * .15 || b.top > vh * .85) return; // off screen (or nearly): stays closed
+                const line = vh * .45, d = b.top <= line && b.bottom >= line ? 0 : Math.min(Math.abs(b.top - line), Math.abs(b.bottom - line)); // the section crossing the reading line wins
+                if (d < bestD) { bestD = d; current = n; }
+            });
             const zones = nodes.map(n => {
-                const b = n.getBoundingClientRect(), want = reduced() || (b.top < vh * .78 && b.bottom > vh * .22) ? 1 : 0;
+                const want = reduced() || n === current ? 1 : 0;
                 n.classList.toggle('is-open', want === 1);
                 n._k = n._k ?? 0; n._k += (want - n._k) * .12;
                 if (Math.abs(want - n._k) > .01) moving = true; else n._k = want;
