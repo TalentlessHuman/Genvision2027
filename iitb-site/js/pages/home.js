@@ -212,6 +212,18 @@
         draw();
     }
 
+    // a black steel binder clip with folded silver wire handles
+    const CLIP = `<svg class="gv-lb-clip" viewBox="0 0 60 44" aria-hidden="true">
+        <defs><linearGradient id="gvClipBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4f57"/><stop offset=".18" stop-color="#202328"/><stop offset=".55" stop-color="#0c0d10"/><stop offset="1" stop-color="#2a2e34"/></linearGradient>
+        <linearGradient id="gvClipWire" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8d949c"/><stop offset=".35" stop-color="#f7f9fb"/><stop offset=".6" stop-color="#a7aeb6"/><stop offset="1" stop-color="#6c737b"/></linearGradient></defs>
+        <path d="M16 20 L12 4 Q12 1 15 1 L22 1 Q24 1 24 4 L23 20" fill="none" stroke="url(#gvClipWire)" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M44 20 L48 4 Q48 1 45 1 L38 1 Q36 1 36 4 L37 20" fill="none" stroke="url(#gvClipWire)" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M8 22 Q8 18 12 18 L48 18 Q52 18 52 22 L56 40 Q56 43 52 43 L8 43 Q4 43 4 40 Z" fill="url(#gvClipBody)"/>
+        <path d="M10 20.5 L50 20.5" stroke="rgba(255,255,255,.35)" stroke-width="1"/>
+        <path d="M6.5 39 L53.5 39" stroke="rgba(255,255,255,.12)" stroke-width="1"/>
+        <circle cx="15.5" cy="21" r="2.2" fill="#0a0b0d" stroke="#9aa1a8" stroke-width=".8"/><circle cx="44.5" cy="21" r="2.2" fill="#0a0b0d" stroke="#9aa1a8" stroke-width=".8"/>
+    </svg>`;
+
     // ---------- 3D: instruments rest at an angle, lean toward the cursor, and rock gently with scroll ----------
     function wire3D(main) {
         const items = [...main.querySelectorAll('.gv-inst > .gv-uv, .gv-inst > .gv-nb, .gv-inst > .gv-lb, .gv-inst > .gv-pcr, .gv-inst > .gv-badges')];
@@ -367,9 +379,11 @@
                 <div class="gv-lb-panel" style="--cols:${Math.min(list.length, 4) === 4 ? 2 : Math.min(list.length, 3)}">${list.slice(0, 4).map((e, i) => {
                     const pic = text(e.poster) ? cloudImg(e.poster, 'w_420') : window.GV.cardImage(e);
                     const info = seats?.[e.portalId || e.name];
-                    return `<a class="gv-lb-film" href="${esc(eventHref(e))}" style="--r:${[-1.2, .8, -.5, 1.1][i % 4]}deg"><i class="gv-lb-clip" aria-hidden="true"></i><span class="gv-lb-sheet">${pic ? `<img src="${esc(pic)}" alt="${esc(text(e.name))}" loading="lazy">` : `<b>${esc(text(e.name))}</b>`}</span><em>${esc(text(e.name))}<small>${info ? (info.full ? 'Seats full' : `${esc(String(info.seatsLeft))} seats left`) : esc(text(e.eligibility))}</small></em></a>`;
+                    return `<a class="gv-lb-film" href="${esc(eventHref(e))}" style="--r:${[-1.2, .8, -.5, 1.1][i % 4]}deg">${CLIP}<span class="gv-lb-sheet">${pic ? `<img src="${esc(pic)}" alt="${esc(text(e.name))}" loading="lazy">` : `<b>${esc(text(e.name))}</b>`}</span><em>${esc(text(e.name))}<small>${info ? (info.full ? 'Seats full' : `${esc(String(info.seatsLeft))} seats left`) : esc(text(e.eligibility))}</small></em></a>`;
                 }).join('')}</div>
-                <i class="gv-lb-switch" aria-hidden="true"></i>
+                <i class="gv-lb-screw s1" aria-hidden="true"></i><i class="gv-lb-screw s2" aria-hidden="true"></i><i class="gv-lb-screw s3" aria-hidden="true"></i><i class="gv-lb-screw s4" aria-hidden="true"></i>
+                <span class="gv-lb-plate" aria-hidden="true">LB-4 · 5000 K</span>
+                <i class="gv-lb-switch" aria-hidden="true"><i></i></i>
             </div>
             <a class="gv-hx-link" href="events.html">${esc(h.eventsLink || 'View all events')} →</a>`;
         // Speakers: lab access badges hanging from lanyards
