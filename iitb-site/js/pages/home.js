@@ -220,25 +220,44 @@
                 </div>
             </section>`;
 
-        const node = (side, kicker, title, body) => `
-            <div class="gv-hx-node is-${side}">
+        // Each section is a microscope slide plugged into the helix by one base pair.
+        const BASES = { A: '#ff3346', T: '#c4e83c', G: '#ff9a2e', C: '#9a4dff' };
+        const PAIRS = [['A', 'T'], ['G', 'C'], ['T', 'A'], ['C', 'G'], ['A', 'T']];
+        let slideNo = 0;
+        const node = (side, section, title, body) => {
+            const n = ++slideNo, [ba, bb] = PAIRS[(n - 1) % PAIRS.length], num = String(n).padStart(2, '0');
+            return `
+            <div class="gv-hx-node is-${side}" style="--bp-a:${BASES[ba]};--bp-b:${BASES[bb]}">
+                <span class="gv-hx-rung" aria-hidden="true"><i></i></span>
                 <span class="gv-hx-dot" aria-hidden="true"></span>
-                <div class="gv-hx-card">
-                    <p class="gv-hx-kicker">${kicker}</p>
-                    ${title ? `<h2>${title}</h2>` : ''}
-                    ${body}
+                <div class="gv-hx-card gv-slide">
+                    <div class="gv-slide-label" aria-hidden="true"><b>GV-27 · ${num}</b><span>${esc(section)}</span></div>
+                    <div class="gv-slide-glass">
+                        <p class="gv-hx-kicker">Base pair ${num} · ${ba}–${bb} · ${esc(section)}</p>
+                        ${title ? `<h2>${title}</h2>` : ''}
+                        ${body}
+                    </div>
                 </div>
             </div>`;
+        };
+        // Announcements as bands in an agarose gel lane, newest (brightest) at the top
+        const gel = items => `
+            <div class="gv-gel">
+                <span class="gv-gel-pole is-neg" aria-hidden="true">−</span>
+                <div class="gv-gel-ladder" aria-hidden="true"><i class="gv-gel-well"></i>${[14, 24, 33, 45, 58, 72, 86].map(t => `<b style="top:${t}%"></b>`).join('')}</div>
+                <ul class="gv-gel-lane"><li class="gv-gel-wellrow" aria-hidden="true"><i class="gv-gel-well"></i></li>${items.map((item, i) => `<li><button type="button" data-announcement="${i}" style="--k:${(1 - i / Math.max(4, items.length) * .6).toFixed(2)}"><i class="gv-gel-band" aria-hidden="true"></i><span class="gv-gel-text">${newsDate(item) ? `<small>${esc(newsDate(item))}</small>` : ''}<span>${esc(item.title)}</span></span></button></li>`).join('')}</ul>
+                <span class="gv-gel-pole is-pos" aria-hidden="true">+</span>
+            </div>`;
         const helixNodes = [
-            node('l', 'Base pair 01 · About', esc(aboutTitle), `${D.splitParagraphs(h.aboutText).slice(0, 1).map(line => `<p>${esc(line)}</p>`).join('')}<a class="gv-hx-link" href="about.html">${esc(h.aboutLink || 'Read more')} →</a>`),
-            announcements.length ? node('r', 'Base pair 02 · Latest', esc(h.announcementsTitle), `<ul class="gv-hx-news">${announcements.map((item, i) => `<li><button type="button" data-announcement="${i}">${newsDate(item) ? `<small>${esc(newsDate(item))}</small>` : ''}<span>${esc(item.title)}</span></button></li>`).join('')}</ul>`) : '',
-            featured.length ? node('l', 'Base pair 03 · Events', esc(h.featuredTitle || 'Events'), `<div class="gv-hx-posters">${featured.map(e => {
+            node('l', 'About', esc(aboutTitle), `${D.splitParagraphs(h.aboutText).slice(0, 1).map(line => `<p>${esc(line)}</p>`).join('')}<a class="gv-hx-link" href="about.html">${esc(h.aboutLink || 'Read more')} →</a>`),
+            announcements.length ? node('r', 'Latest', esc(h.announcementsTitle), gel(announcements)) : '',
+            featured.length ? node('l', 'Events', esc(h.featuredTitle || 'Events'), `<div class="gv-hx-posters">${featured.map(e => {
                 const pic = text(e.poster) ? cloudImg(e.poster, 'w_360') : window.GV.cardImage(e);
                 const info = seats?.[e.portalId || e.name];
                 return `<a href="${esc(eventHref(e))}"><span>${pic ? `<img src="${esc(pic)}" alt="" loading="lazy">` : ''}</span><b>${esc(text(e.name))}</b><small>${info ? (info.full ? 'Seats full' : `${esc(String(info.seatsLeft))} seats left`) : esc(text(e.eligibility))}</small></a>`;
             }).join('')}</div><a class="gv-hx-link" href="events.html">${esc(h.eventsLink || 'View all events')} →</a>`) : '',
-            speakers.length ? node('r', 'Base pair 04 · Speakers', 'The minds on stage', `<div class="gv-hx-speakers">${speakers.map((sp, i) => `<a href="${esc(speakerHref(slugs[i]))}" title="${esc(sp.name)}">${sp.img ? `<img src="${esc(cloudImg(img(sp.img), 'w_300'))}" alt="${esc(sp.name)}" loading="lazy">` : `<b>${esc(sp.name)}</b>`}</a>`).join('')}</div><a class="gv-hx-link" href="speakers.html">Meet all speakers →</a>`) : '',
-            dates.length ? node('l', 'Base pair 05 · When', 'Mark the dates', `<ol class="gv-hx-dates">${dates.map(dt => `<li><b>${esc(dt.day)} ${esc(dt.month)}</b><span>${esc(dt.label)}${text(dt.description) ? ` · ${esc(dt.description)}` : ''}</span></li>`).join('')}</ol><a class="gv-hx-button" href="${esc(REGISTRATION_URL)}">${register} ${icon('ArrowUpRight', 17)}</a>`) : ''
+            speakers.length ? node('r', 'Speakers', 'The minds on stage', `<div class="gv-hx-speakers">${speakers.map((sp, i) => `<a href="${esc(speakerHref(slugs[i]))}" title="${esc(sp.name)}">${sp.img ? `<img src="${esc(cloudImg(img(sp.img), 'w_300'))}" alt="${esc(sp.name)}" loading="lazy">` : `<b>${esc(sp.name)}</b>`}</a>`).join('')}</div><a class="gv-hx-link" href="speakers.html">Meet all speakers →</a>`) : '',
+            dates.length ? node('l', 'When', 'Mark the dates', `<ol class="gv-hx-dates">${dates.map(dt => `<li><b>${esc(dt.day)} ${esc(dt.month)}</b><span>${esc(dt.label)}${text(dt.description) ? ` · ${esc(dt.description)}` : ''}</span></li>`).join('')}</ol><a class="gv-hx-button" href="${esc(REGISTRATION_URL)}">${register} ${icon('ArrowUpRight', 17)}</a>`) : ''
         ].filter(Boolean);
         const helix = `
             <section class="gv-helix">
