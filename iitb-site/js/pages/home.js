@@ -413,6 +413,11 @@
             { transform: `translate3d(${dx}px, ${dy}px, 900px) rotateX(0deg) scale(${fit * 1.25})`, boxShadow: '0 90px 120px rgba(0,0,0,0)', opacity: 0 }
         ], { duration: 1150, easing: 'cubic-bezier(.55,.05,.25,1)', fill: 'forwards' });
         stage.querySelector('.gv-popout-dim').animate([{ opacity: 0 }, { opacity: 1, offset: .5 }, { opacity: 1 }], { duration: 1150, fill: 'forwards' });
+        if (opts.back) { // coming back: the card flies back into its place
+            window.GV.navReverse(stage).then(() => { stage.remove(); source.style.visibility = ''; if (opts.hideAlso) opts.hideAlso.style.visibility = ''; opts.onBack?.(); });
+            return;
+        }
+        window.GV.markBack('popout', { href, kind: opts.kind || '' });
         setTimeout(() => { window.location.href = href; }, 1080);
     }
 
@@ -455,8 +460,33 @@
             flash.className = 'gv-warp-flash';
             document.body.appendChild(flash);
             flash.animate([{ opacity: 0 }, { opacity: 0, offset: lite ? .66 : .72 }, { opacity: 1 }], { duration: 2800, easing: 'ease-in', fill: 'forwards' });
+            window.GV.markBack('warp', { href: link.href });
             setTimeout(() => { window.location.href = link.href; }, 2850);
         });
+        // Back button: out of the white, the page pulls back out of the carousel, which slows down again
+        window.GV.backHandlers.warp = entry => {
+            const m = document.querySelector('main'), lanesNow = m?.querySelector('.gv-home-voices .gv-lanes');
+            if (!m || !lanesNow) return;
+            window.scrollTo(0, entry.scroll || 0);
+            requestAnimationFrame(() => {
+                const lite = window.matchMedia('(max-width: 860px), (pointer: coarse)').matches;
+                const lr = lanesNow.getBoundingClientRect(), mr = m.getBoundingClientRect();
+                m.style.transformOrigin = `${lr.left + lr.width / 2 - mr.left}px ${lr.top + lr.height / 2 - mr.top}px`;
+                const flash = document.createElement('div');
+                flash.className = 'gv-warp-flash';
+                document.body.appendChild(flash);
+                flash.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 650, easing: 'ease-out', fill: 'forwards' }).onfinish = () => flash.remove();
+                const z = m.animate(lite
+                    ? [{ transform: 'scale(3.2)' }, { transform: 'scale(1.4)', offset: .3 }, { transform: 'scale(1.08)', offset: .6 }, { transform: 'scale(1)' }]
+                    : [{ transform: 'scale(14)' }, { transform: 'scale(1.6)', offset: .3 }, { transform: 'scale(1.12)', offset: .6 }, { transform: 'scale(1)' }],
+                    { duration: 1700, easing: 'cubic-bezier(.2,.7,.5,1)' });
+                z.onfinish = () => { m.style.transformOrigin = ''; };
+                // the carousel spins fast at first and settles back to its normal pace
+                const trackNow = m.querySelector('.gv-home-voices .gv-lane-track'), anims = trackNow ? trackNow.getAnimations() : [];
+                const t0 = performance.now(), slow = now => { const p = Math.min(1, (now - t0) / 1700); anims.forEach(a => { a.playbackRate = 1 + 30 * Math.pow(1 - p, 3); }); if (p < 1) requestAnimationFrame(slow); };
+                requestAnimationFrame(slow);
+            });
+        };
         window.addEventListener('pageshow', ev => {
             if (!ev.persisted) return;
             document.documentElement.classList.remove('gv-warping');
@@ -478,15 +508,30 @@
             e.preventDefault();
             flyOut(link.href, source, opts);
         };
-        main.querySelectorAll('a.gv-idc').forEach(a => { const card = a.querySelector('.gv-idc-card'); if (card) a.addEventListener('click', go(a, card, { strip: '.gv-idc-clip', tilt: 0 })); });
-        main.querySelectorAll('a.gv-lb-film').forEach(a => { const sheet = a.querySelector('.gv-lb-sheet'); if (sheet) a.addEventListener('click', go(a, sheet, { tilt: parseFloat(a.style.getPropertyValue('--r')) || 0, hideAlso: a.querySelector('.gv-lb-clip') })); });
+        const cardOpts = a => ({ strip: '.gv-idc-clip', tilt: 0, kind: 'card' });
+        const filmOpts = a => ({ tilt: parseFloat(a.style.getPropertyValue('--r')) || 0, hideAlso: a.querySelector('.gv-lb-clip'), kind: 'film' });
+        main.querySelectorAll('a.gv-idc').forEach(a => { const card = a.querySelector('.gv-idc-card'); if (card) a.addEventListener('click', go(a, card, cardOpts(a))); });
+        main.querySelectorAll('a.gv-lb-film').forEach(a => { const sheet = a.querySelector('.gv-lb-sheet'); if (sheet) a.addEventListener('click', go(a, sheet, filmOpts(a))); });
+        // Back button: the card, poster or notebook flies back into its place (and the notebook page turns back)
+        window.GV.backHandlers.popout = entry => {
+            const m = document.querySelector('main'), href = entry.data?.href;
+            if (!m || !href) return;
+            window.scrollTo(0, entry.scroll || 0);
+            const same = a => a.href === href;
+            requestAnimationFrame(() => {
+                const card = [...m.querySelectorAll('a.gv-idc')].find(same), film = [...m.querySelectorAll('a.gv-lb-film')].find(same), nb = m.querySelector('.gv-nb'), more = nb?.querySelector('.gv-nb-link');
+                if (card) flyOut(href, card.querySelector('.gv-idc-card'), { ...cardOpts(card), back: true });
+                else if (film) flyOut(href, film.querySelector('.gv-lb-sheet'), { ...filmOpts(film), back: true });
+                else if (nb && more && more.href === href) { nb.classList.add('is-turning'); flyOut(href, nb, { tilt: 0, back: true, onBack: () => nb.classList.remove('is-turning') }); }
+            });
+        };
         // About: "Read more" turns the notebook's page, then the notebook comes out of the screen
         const nb = main.querySelector('.gv-nb'), more = nb?.querySelector('.gv-nb-link');
         if (nb && more) more.addEventListener('click', e => {
             if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !Element.prototype.animate) return;
             e.preventDefault();
             nb.classList.add('is-turning');
-            setTimeout(() => flyOut(more.href, nb, { tilt: 0 }), 820);
+            setTimeout(() => flyOut(more.href, nb, { tilt: 0, kind: 'nb' }), 820);
         });
         // coming back with the Back button: put everything back
         window.addEventListener('pageshow', ev => { if (!ev.persisted) return;
