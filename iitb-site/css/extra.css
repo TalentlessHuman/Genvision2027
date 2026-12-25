@@ -1887,6 +1887,7 @@ button.gv-lightbox-frame { border: 0; font: inherit; color: inherit; cursor: zoo
 #root .mt-head { margin: 0; }
 #root .mt-head h1 { margin: 0; font: 900 clamp(38px, 5.4vw, 64px)/.95 'MapDot', 'Overpass', sans-serif; letter-spacing: -.035em; color: #161616; text-align: left; }
 #root .mt-head p { margin: 8px 0 0; font: 700 .92rem 'MapDot', 'Overpass', sans-serif; letter-spacing: .02em; color: #5f5a50; text-align: left; }
+#root .mt-head h1 span { display: block; font-size: .42em; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #5f5a50; margin-bottom: 6px; }
 #root .mt-head-lines { display: flex; gap: 4px; margin-top: 14px; }
 #root .mt-head-lines i { width: 46px; height: 8px; background: var(--lc); }
 /* departure board */
