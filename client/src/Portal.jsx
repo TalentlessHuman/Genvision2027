@@ -58,8 +58,13 @@ function Portal({ onClose }) {
 
   // Event posters (from the website's event list) for the event tiles.
   const [eventPics, setEventPics] = useState({});
+  const [eventDescs, setEventDescs] = useState({}); // short description, shown on events that take an application
   useEffect(() => {
     api.get('/content').then(r => {
+      setEventDescs(Object.fromEntries((r.data?.events?.items || []).flatMap(e => {
+        const d = String(e.desc || '').trim();
+        return d ? [[e.portalId || e.name, d], [e.name, d]] : [];
+      })));
       const pic = url => String(url || '').replace('/image/upload/', '/image/upload/c_fill,g_auto,w_240,h_240,q_auto,f_auto/');
       setEventPics(Object.fromEntries((r.data?.events?.items || []).flatMap(e => {
         const url = e.poster || e.img;
@@ -583,6 +588,9 @@ function Portal({ onClose }) {
                                 {eligibleLevels(event.eligibility) && <small className="gv-event-team">Eligibility: {event.eligibility}</small>}
                               </>}
                         </span>
+                        {event.questionnaire?.length > 0 && (eventDescs[event.id] || eventDescs[event.name]) && (
+                          <p className="gv-event-desc">{eventDescs[event.id] || eventDescs[event.name]}</p>
+                        )}
                         {!registered && team?.status !== 'pending' && !isEligible(event.eligibility, user.degree) ? (
                           <p className="gv-event-note">Not open to you: this event is for {event.eligibility} students.</p>
                         ) : !registered && team?.status !== 'pending' && event.full && !joinOnly ? (
