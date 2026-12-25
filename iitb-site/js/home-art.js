@@ -451,8 +451,13 @@
 
     // Draw a vertical stretch of double helix into context g, from y = 0 to h (local),
     // where local y 0 is worldTop along a molecule of length totalH.
-    function renderDNA(g, { cx, h, worldTop = 0, totalH = Infinity, amp, lam, phase = 0, tube, fadeEnds = 90 }) {
+    function renderDNA(g, { cx, h, worldTop = 0, totalH = Infinity, amp, lam, phase = 0, tube, fadeEnds = 90, zones = [] }) {
         const groove = 2.25, items = [];
+        // replication bubble: near an open zone the strands unwind and move apart
+        const W = lam * .55, D = amp * 1.25;
+        const open = wy => { let m = 0; for (const z of zones) m = Math.max(m, z.k * Math.exp(-Math.pow((wy - z.y) / W, 2))); return m; };
+        const sx = (a, s, side) => cx - amp * Math.sin(a) * (1 - s) + side * s * D;
+        const sz = (a, s) => Math.cos(a) * (1 - s) + s * .6;
         const fade = wy => fadeEnds ? Math.max(0, Math.min(1, wy / fadeEnds, (totalH - wy) / fadeEnds)) : 1;
         // backbone as short runs of tube, so the strands can pass in front of and behind each other
         const step = Math.max(2, tube * .4), RUN = 6;
@@ -461,8 +466,8 @@
             const pts = [];
             let zs = 0;
             for (let i = -1; i <= RUN + 1; i++) { // one step of overlap each side hides the joins
-                const yy = Math.max(0, Math.min(totalH, wy + i * step)), a = yy / lam * TAU + phase + s * groove;
-                pts.push([cx - amp * Math.sin(a), yy - worldTop]); zs += Math.cos(a);
+                const yy = Math.max(0, Math.min(totalH, wy + i * step)), a = yy / lam * TAU + phase + s * groove, op = open(yy);
+                pts.push([sx(a, op, s ? 1 : -1), yy - worldTop]); zs += sz(a, op);
             }
             if (wy + step * RUN < 0 || wy > totalH) continue;
             items.push({ t: 0, pts, z: zs / (RUN + 3), f: fade(Math.max(0, Math.min(totalH, wy + step * RUN / 2))) });
@@ -470,8 +475,8 @@
         const bp = lam / 10.5; // B-DNA: 10.5 base pairs per helical turn
         for (let n = Math.floor(worldTop / bp) - 1; n * bp < worldTop + h + bp; n++) {
             const wy = n * bp + bp / 2; if (wy < 0 || wy > totalH) continue;
-            const th = wy / lam * TAU + phase, za = Math.cos(th), zb = Math.cos(th + groove);
-            items.push({ t: 1, xa: cx - amp * Math.sin(th), xb: cx - amp * Math.sin(th + groove), y: wy - worldTop, z: Math.min(za, zb) - .15, za, zb, b: seq(n), f: fade(wy) });
+            const th = wy / lam * TAU + phase, op = open(wy), za = sz(th, op), zb = sz(th + groove, op);
+            items.push({ t: 1, xa: sx(th, op, -1), xb: sx(th + groove, op, 1), y: wy - worldTop, z: Math.min(za, zb) - .15, za, zb, b: seq(n), f: fade(wy), op });
         }
         items.sort((p, q) => p.z - q.z);
         const lerp = (c1, c2, t) => `rgb(${c1.map((v, i) => Math.round(v + (c2[i] - v) * t)).join(',')})`;
@@ -503,24 +508,25 @@
                     g.fill();
                 };
                 // purines (A, G: two rings) are longer than pyrimidines (T, C: one ring)
-                const purine = it.b === 'A' || it.b === 'G', split = it.xa + (it.xb - it.xa) * (purine ? .56 : .44);
-                const gap = Math.max(2, tube * .32) * Math.sign(it.xb - it.xa || 1);
+                const purine = it.b === 'A' || it.b === 'G', span = it.xb - it.xa, dir = Math.sign(span || 1);
+                const gap = Math.max(2, tube * .32), u = Math.min(1, it.op * 1.7);
+                // when unzipped, the pair breaks: each base stays on its own strand as a short stub
+                const lenA = (Math.abs(span) * (purine ? .56 : .44) - gap / 2) * (1 - u) + tube * (purine ? 2.6 : 2.1) * u;
+                const lenB = (Math.abs(span) * (purine ? .44 : .56) - gap / 2) * (1 - u) + tube * (purine ? 2.1 : 2.6) * u;
                 g.globalAlpha = it.f;
-                cyl(it.xa, split - gap / 2, BASE[it.b], it.za);
-                cyl(split + gap / 2, it.xb, BASE[PAIR[it.b]], it.zb);
-                // hydrogen bonds across the gap: A–T has 2, G–C has 3
-                const hb = (it.b === 'A' || it.b === 'T') ? 2 : 3;
-                g.strokeStyle = `rgba(235,245,255,${.55 + .4 * depth})`; g.lineWidth = Math.max(.6, tube * .09); g.lineCap = 'butt';
-                for (let i = 0; i < hb; i++) {
-                    const yy = it.y + (i - (hb - 1) / 2) * half * .62;
-                    g.beginPath(); g.moveTo(split - gap / 2, yy); g.lineTo(split + gap / 2, yy); g.stroke();
+                cyl(it.xa, it.xa + dir * lenA, BASE[it.b], it.za);
+                cyl(it.xb - dir * lenB, it.xb, BASE[PAIR[it.b]], it.zb);
+                if (u < .25) { // hydrogen bonds across the gap: A–T has 2, G–C has 3
+                    const split = it.xa + dir * (lenA + gap / 2), hb = (it.b === 'A' || it.b === 'T') ? 2 : 3;
+                    g.strokeStyle = `rgba(235,245,255,${(.55 + .4 * depth) * (1 - u * 4)})`; g.lineWidth = Math.max(.6, tube * .09); g.lineCap = 'butt';
+                    for (let i = 0; i < hb; i++) { const yy = it.y + (i - (hb - 1) / 2) * half * .62; g.beginPath(); g.moveTo(split - gap / 2, yy); g.lineTo(split + gap / 2, yy); g.stroke(); }
                 }
             }
         }
         g.globalAlpha = 1;
     }
 
-    function drawHelix(cv, worldTop, totalH, phase) {
+    function drawHelix(cv, worldTop, totalH, phase, zones = []) {
         const dpr = Math.min(2, window.devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight;
         if (!w || !h) return;
         if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
@@ -528,7 +534,7 @@
         g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
         const k = Math.min(1, Math.max(.4, w / 200));
         const amp = w * .3, tube = 9 * k;
-        renderDNA(g, { cx: w / 2, h, worldTop, totalH, amp, lam: 1.7 * (2 * amp + 2 * tube), phase, tube });
+        renderDNA(g, { cx: w / 2, h, worldTop, totalH, amp, lam: 1.7 * (2 * amp + 2 * tube), phase, tube, zones });
     }
 
     // ---------- Deep-field backdrop: the sample seen far out of focus ----------
