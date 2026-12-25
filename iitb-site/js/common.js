@@ -192,7 +192,7 @@
                 <i class="gv-fx-stagelight"></i>
                 <div class="gv-fx-spkword is-letters" style="top:${word.top}px;font-size:${word.fs}px"><span>${letters}</span></div>
                 ${origins.map(([x, y], i) => `<i class="gv-fx-beam b${i}" style="left:${x * 100}%;top:${y * 100}%"><i></i></i>`).join('')}
-                <p class="gv-fx-spkkicker" style="top:${word.kicker}px">29<sup>th</sup> Genvision · BIOVINCI</p>`;
+`;
             stage.querySelector('.gv-navfx-flash').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300 * T, easing: 'ease-in', fill: 'forwards' });
             const dark = stage.querySelector('.gv-fx-dark');
             dark.animate([{ opacity: 0 }, { opacity: 1, offset: .2 }, { opacity: 1, offset: .75 }, { opacity: 0 }], { duration: 2000 * T, fill: 'both' });
@@ -219,7 +219,7 @@
                 { opacity: 1, filter: 'brightness(1)' }
             ], { duration: 520 * T, delay: (1150 + i * (420 / Math.max(1, spans.length - 1))) * T, easing: 'ease-out', fill: 'both' }));
             stage.querySelector('.gv-fx-stagelight').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500 * T, delay: 1650 * T, fill: 'both' });
-            stage.querySelector('.gv-fx-spkkicker').animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 360 * T, delay: 1800 * T, fill: 'both' });
+            stage.querySelector('.gv-fx-spkkicker')?.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 360 * T, delay: 1800 * T, fill: 'both' });
             return 2250 * T;
         },
         // Gallery: the lights go out, the red safelight flickers on, and "Gallery" develops in place like a print in the tray
