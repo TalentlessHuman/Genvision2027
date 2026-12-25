@@ -2358,3 +2358,23 @@ html.gv-warping main { will-change: transform; }
 .gv-home-voices.is-warp.is-lite .gv-lanes { filter: none !important; }
 .gv-home-voices.is-warp.is-lite .gv-lane-item { opacity: calc(1 - var(--warp, 0) * .85); }
 .gv-home-voices.is-warp.is-lite .gv-lanes::after { opacity: calc(var(--warp, 0) * 1.5); }
+
+/* ================= Menu transitions (one per menu item) ================= */
+.gv-navfx { position: fixed; inset: 0; z-index: 10050; pointer-events: auto; display: grid; place-items: center; perspective: 1000px; overflow: hidden; }
+.gv-navfx-dim { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at 50% 50%, rgba(6,14,32,.82), rgba(2,6,15,.97)); }
+.gv-navfx-flash { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+/* the page that opens starts on the transition's last frame and fades it away */
+.gv-navfx-in { position: fixed; inset: 0; z-index: 10050; pointer-events: none; }
+.gv-navfx-flash.is-events, .gv-navfx-in.is-events { background: radial-gradient(ellipse at 50% 45%, #ffffff, #eef4fb 55%, #cfe0f3); }
+
+/* Events: lab light box */
+.gv-fx-lb { position: relative; width: min(440px, 78vw); aspect-ratio: 4 / 3; padding: 18px 18px 30px; border-radius: 10px; opacity: 0; will-change: transform;
+    background: repeating-linear-gradient(90deg, rgba(255,255,255,.035) 0 1px, rgba(0,0,0,.035) 1px 2px, transparent 2px 3px), linear-gradient(180deg, #c9ced4, #8a9199 50%, #5b6168);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.75), 0 2px 0 #4b5158, 0 4px 0 #42474e, 0 6px 0 #393e44, 0 8px 0 #30343a, 0 10px 0 #272a30, 0 40px 60px rgba(0,0,0,.6); }
+.gv-fx-lb-panel { position: relative; height: 100%; border-radius: 2px; opacity: .05; overflow: hidden;
+    background: radial-gradient(ellipse 120% 90% at 50% 50%, transparent 55%, rgba(120,140,170,.28) 100%), linear-gradient(180deg, #eef4fb, #f7faff 50%, #e9f0f8);
+    box-shadow: 0 0 0 3px #545a61, 0 0 0 4px #b5bbc2, 0 0 60px 14px rgba(220,236,255,.55); }
+.gv-fx-lb-tube { position: absolute; left: 4%; right: 4%; height: 12%; border-radius: 30px; background: radial-gradient(ellipse at 50% 50%, rgba(255,255,255,.95), rgba(255,255,255,0) 72%); filter: blur(2px); }
+.gv-fx-lb-tube.t1 { top: 14%; } .gv-fx-lb-tube.t2 { top: 44%; } .gv-fx-lb-tube.t3 { top: 74%; }
+.gv-fx-lb-plate { position: absolute; left: 22px; bottom: 8px; padding: 2px 8px; border-radius: 2px; font: 700 9px 'Courier Prime', monospace; letter-spacing: .18em; color: #2c3137; background: linear-gradient(180deg, #e6e9ec, #b7bcc2); }
+.gv-fx-lb-led { position: absolute; right: 22px; bottom: 10px; width: 12px; height: 8px; border-radius: 2px; opacity: .15; background: #19c07c; box-shadow: 0 0 10px #19c07c; }
