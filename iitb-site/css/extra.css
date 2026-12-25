@@ -1229,3 +1229,38 @@ button.gv-lightbox-frame { border: 0; font: inherit; color: inherit; cursor: zoo
 .gv-theme li:nth-child(3) b { color: #5ce1e6; }
 .gv-theme li span { margin-top: 6px; font: 400 15px/1.5 'Poppins', sans-serif; color: rgba(238, 244, 251, .75); }
 @media (prefers-reduced-motion: reduce) { .gv-theme li { opacity: 1; transform: none; transition: none; } }
+
+/* ================= Home: sponsors as reagent bottles on a lab shelf ================= */
+.gv-shelf-sec { position: relative; width: 100vw; margin-left: calc(50% - 50vw); padding: clamp(50px, 8vh, 90px) 16px clamp(50px, 8vh, 80px); background: linear-gradient(180deg, #02060f, #071226 60%, #02060f); text-align: center; color: #eef4fb; }
+#root .gv-shelf-sec h2 { margin: 0 0 8px; font: 400 clamp(34px, 4.4vw, 58px)/1 'Anton', sans-serif; letter-spacing: .04em; text-transform: uppercase; color: #fff; }
+#root .gv-shelf-sub { margin: 0 auto 10px; max-width: 640px; font: 400 15px/1.6 'Poppins', sans-serif; color: rgba(238, 244, 251, .72); }
+.gv-shelf { position: relative; max-width: 1000px; margin: 34px auto 0; }
+.gv-shelf-row { list-style: none; margin: 0; padding: 0 20px; display: flex; align-items: flex-end; justify-content: center; gap: clamp(10px, 2.4vw, 30px); }
+.gv-shelf-board { display: block; height: 18px; margin: 0 auto; border-radius: 3px; background: linear-gradient(180deg, #8b9098, #4f545b 45%, #2a2d32); box-shadow: 0 18px 30px rgba(0, 0, 0, .6); }
+.gv-bottle { position: relative; display: flex; flex-direction: column; align-items: center; width: clamp(90px, 12vw, 130px); }
+.gv-bottle a { display: contents; color: inherit; text-decoration: none; }
+.gv-bottle.is-sponsor { width: clamp(170px, 22vw, 240px); }
+.gv-bottle-cap { display: block; width: 46%; height: 20px; border-radius: 4px 4px 1px 1px; background: linear-gradient(90deg, #1a1d22, #4a5059 40%, #1a1d22); }
+.gv-bottle.is-sponsor .gv-bottle-cap { background: linear-gradient(90deg, #0d5f72, #28b3c6 40%, #0d5f72); height: 26px; }
+.gv-bottle-neck { display: block; width: 36%; height: 18px; background: linear-gradient(90deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, .05) 35%, rgba(255, 255, 255, .03) 65%, rgba(255, 255, 255, .18)); }
+.gv-bottle-body { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: .8; overflow: hidden; border-radius: 26% 26% 10px 10px / 16% 16% 8px 8px;
+    background: linear-gradient(90deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .05) 26%, rgba(255, 255, 255, .02) 62%, rgba(255, 255, 255, .16)); }
+.gv-bottle.is-amber .gv-bottle-body { background: linear-gradient(90deg, rgba(200, 120, 30, .55), rgba(120, 60, 10, .45) 30%, rgba(90, 45, 8, .5) 65%, rgba(200, 120, 30, .5)); }
+.gv-bottle-body::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 58%; background: linear-gradient(180deg, color-mix(in srgb, var(--liquid) 70%, transparent), color-mix(in srgb, var(--liquid) 40%, transparent)); opacity: .55; }
+.gv-bottle-body::after { content: ''; position: absolute; top: 8%; left: 10%; width: 12%; height: 70%; border-radius: 10px; background: linear-gradient(180deg, rgba(255, 255, 255, .45), rgba(255, 255, 255, 0)); pointer-events: none; }
+.gv-bottle-label { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 80%; padding: 10px 6px; border-radius: 2px; background: #f4f1e8; box-shadow: 0 2px 6px rgba(0, 0, 0, .35); color: #18233a; }
+.gv-bottle-label b { font: 700 12px 'Courier Prime', monospace; letter-spacing: .08em; }
+.gv-bottle-label small { font: 700 9px 'Courier Prime', monospace; color: #5b667c; }
+.gv-bottle-label.is-sponsor { width: 84%; min-height: 46%; padding: 14px 10px 10px; background: #ffffff; }
+.gv-bottle-label.is-sponsor img { max-width: 100%; max-height: 80px; object-fit: contain; }
+.gv-bottle-label.is-sponsor small { margin-top: 6px; font: 700 10px 'Courier Prime', monospace; letter-spacing: .14em; text-transform: uppercase; color: #0d5f72; }
+.gv-bottle.is-sponsor { filter: drop-shadow(0 0 24px rgba(92, 225, 230, .35)); transition: transform .3s; }
+.gv-bottle.is-sponsor:hover { transform: translateY(-6px); }
+#root .gv-shelf-cta { margin: 26px 0 0; font: 400 14px 'Poppins', sans-serif; color: rgba(238, 244, 251, .65); }
+.gv-shelf-cta a { color: #5ce1e6 !important; font-weight: 600; text-decoration: none; }
+@media (max-width: 860px) {
+    .gv-bottle.is-filler.f0, .gv-bottle.is-filler.f3 { display: none; }
+    .gv-bottle { width: 82px; }
+    .gv-bottle.is-sponsor { width: 160px; }
+}
+#root .gv-shelf-sec p { text-align: center !important; margin-left: auto; margin-right: auto; }
