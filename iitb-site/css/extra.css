@@ -2606,3 +2606,50 @@ html.gv-warping main { will-change: transform; }
 @keyframes gv-printer-out { from { transform: none; } to { transform: translateY(160%); } }
 @media (max-width: 560px) { .gv-printer { right: -8px; bottom: 0; transform-origin: 100% 100%; scale: .8; } .gv-pslip .tx { display: none; } .gv-pslip button { letter-spacing: .04em; } }
 @media (prefers-reduced-motion: reduce) { .gv-printer, .gv-printer .gv-pslip { transform: none !important; animation: none !important; } }
+
+/* Announcement, full view: a long thermal printout hanging from a steel tear bar */
+.gv-receipt-layer { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: start center; padding-top: 4vh; overflow-y: auto;
+  background: radial-gradient(ellipse 60% 50% at 50% 30%, rgba(20,40,60,.55), rgba(2,6,12,.86)); backdrop-filter: blur(3px); animation: rc-fade .25s ease both; }
+@keyframes rc-fade { from { opacity: 0; } }
+.gv-receipt { position: relative; width: min(400px, 92vw); margin-bottom: 6vh; }
+.rc-bar { position: relative; z-index: 2; height: 26px; margin: 0 -18px; border-radius: 6px;
+  background: linear-gradient(180deg, #3a4148, #1d2227 70%, #111417); box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 6px 14px rgba(0,0,0,.5); }
+.rc-bar i { position: absolute; left: 14px; right: 14px; bottom: -5px; height: 9px;
+  background: linear-gradient(180deg, #e9edf0, #9aa3ab); clip-path: polygon(0 0, 100% 0, 100% 40%, 99% 100%, 98% 40%, 97% 100%, 96% 40%, 95% 100%, 94% 40%, 93% 100%, 92% 40%, 91% 100%, 90% 40%, 89% 100%, 88% 40%, 87% 100%, 86% 40%, 85% 100%, 84% 40%, 83% 100%, 82% 40%, 81% 100%, 80% 40%, 79% 100%, 78% 40%, 77% 100%, 76% 40%, 75% 100%, 74% 40%, 73% 100%, 72% 40%, 71% 100%, 70% 40%, 69% 100%, 68% 40%, 67% 100%, 66% 40%, 65% 100%, 64% 40%, 63% 100%, 62% 40%, 61% 100%, 60% 40%, 59% 100%, 58% 40%, 57% 100%, 56% 40%, 55% 100%, 54% 40%, 53% 100%, 52% 40%, 51% 100%, 50% 40%, 49% 100%, 48% 40%, 47% 100%, 46% 40%, 45% 100%, 44% 40%, 43% 100%, 42% 40%, 41% 100%, 40% 40%, 39% 100%, 38% 40%, 37% 100%, 36% 40%, 35% 100%, 34% 40%, 33% 100%, 32% 40%, 31% 100%, 30% 40%, 29% 100%, 28% 40%, 27% 100%, 26% 40%, 25% 100%, 24% 40%, 23% 100%, 22% 40%, 21% 100%, 20% 40%, 19% 100%, 18% 40%, 17% 100%, 16% 40%, 15% 100%, 14% 40%, 13% 100%, 12% 40%, 11% 100%, 10% 40%, 9% 100%, 8% 40%, 7% 100%, 6% 40%, 5% 100%, 4% 40%, 3% 100%, 2% 40%, 1% 100%, 0 40%); }
+.rc-feed { overflow: hidden; margin-top: -4px; padding: 0 6px 18px; }
+.rc-paper { position: relative; padding: 26px 26px 34px; color: #1d2228; text-align: left; font: 400 14px/1.6 'Courier Prime', 'Courier New', monospace;
+  background: linear-gradient(90deg, rgba(0,0,0,.06), transparent 10%, transparent 90%, rgba(0,0,0,.07)), linear-gradient(180deg, #f2f2ec, #ffffff 4%, #fafaf5);
+  box-shadow: 0 14px 30px -8px rgba(0,0,0,.6);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), 97.5% 100%, 95% calc(100% - 8px), 92.5% 100%, 90% calc(100% - 8px), 87.5% 100%, 85% calc(100% - 8px), 82.5% 100%, 80% calc(100% - 8px), 77.5% 100%, 75% calc(100% - 8px), 72.5% 100%, 70% calc(100% - 8px), 67.5% 100%, 65% calc(100% - 8px), 62.5% 100%, 60% calc(100% - 8px), 57.5% 100%, 55% calc(100% - 8px), 52.5% 100%, 50% calc(100% - 8px), 47.5% 100%, 45% calc(100% - 8px), 42.5% 100%, 40% calc(100% - 8px), 37.5% 100%, 35% calc(100% - 8px), 32.5% 100%, 30% calc(100% - 8px), 27.5% 100%, 25% calc(100% - 8px), 22.5% 100%, 20% calc(100% - 8px), 17.5% 100%, 15% calc(100% - 8px), 12.5% 100%, 10% calc(100% - 8px), 7.5% 100%, 5% calc(100% - 8px), 2.5% 100%, 0 calc(100% - 8px));
+}
+.rc-feed { animation: rc-unroll 1.2s steps(24, end) .1s backwards; }
+@keyframes rc-unroll { from { max-height: 0; } to { max-height: 1000px; } }
+.rc-paper header { text-align: center; }
+.rc-paper header b { display: block; font: 700 22px/1.1 'Courier Prime', monospace; letter-spacing: .18em; text-transform: uppercase; }
+.rc-paper header small { display: block; margin-top: 4px; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: #4a535b; }
+.rc-stars { margin: 10px 0 0; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.rc-rule { height: 1px; margin: 14px 0; background: linear-gradient(90deg, #1d2228 50%, transparent 50%) 0 0 / 8px 1px repeat-x; }
+.rc-row { display: flex; align-items: baseline; gap: 6px; margin: 2px 0; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; }
+.rc-row i { flex: 1; height: 1px; background: radial-gradient(circle, #8a9299 1px, transparent 1.2px) 0 0 / 5px 1px repeat-x; }
+.rc-paper h2 { margin: 0 0 10px; font: 700 21px/1.3 'Courier Prime', 'Courier New', monospace; color: #10181e; }
+.rc-body { margin: 0; white-space: pre-line; color: #2a3138; }
+.rc-link { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 16px 0 0; padding: 12px; border-radius: 3px; background: #003c87; color: #fff !important; text-decoration: none;
+  font: 700 13px/1 'DM Sans', sans-serif; letter-spacing: .08em; text-transform: uppercase; box-shadow: 0 2px 0 #00285a; }
+.rc-link:hover { background: #0a4fa8; }
+.rc-barcode { height: 48px; margin: 4px auto 6px; width: 82%;
+  background: repeating-linear-gradient(90deg, #1d2228 0 2px, transparent 2px 4px, #1d2228 4px 5px, transparent 5px 8px, #1d2228 8px 11px, transparent 11px 12px, #1d2228 12px 13px, transparent 13px 17px); }
+.rc-foot { margin: 6px 0 14px; text-align: center; font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: #4a535b; }
+.rc-tear { display: block; width: 100%; height: 40px; border: 0; border-radius: 3px; cursor: pointer; background: transparent; color: #1d2228; box-shadow: inset 0 0 0 1.5px #1d2228;
+  font: 700 12.5px/1 'DM Sans', sans-serif; letter-spacing: .12em; text-transform: uppercase; }
+.rc-tear:hover { background: rgba(0,0,0,.05); }
+.rc-x { position: absolute; right: 10px; top: 10px; width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 3px; cursor: pointer; background: rgba(0,0,0,.06); color: #1d2228; }
+.rc-x:hover { background: rgba(0,0,0,.12); }
+/* closing: the paper tears along the bar and drops */
+.gv-receipt-layer.is-torn { animation: rc-fade .35s ease .3s reverse forwards; }
+.gv-receipt-layer.is-torn .rc-feed { overflow: visible; animation: none; }
+.gv-receipt-layer.is-torn .rc-paper { animation: rc-drop .6s cubic-bezier(.5,0,.85,.4) forwards;
+  clip-path: polygon(0 6px, 2.5% 0, 5% 6px, 7.5% 0, 10% 6px, 12.5% 0, 15% 6px, 17.5% 0, 20% 6px, 22.5% 0, 25% 6px, 27.5% 0, 30% 6px, 32.5% 0, 35% 6px, 37.5% 0, 40% 6px, 42.5% 0, 45% 6px, 47.5% 0, 50% 6px, 52.5% 0, 55% 6px, 57.5% 0, 60% 6px, 62.5% 0, 65% 6px, 67.5% 0, 70% 6px, 72.5% 0, 75% 6px, 77.5% 0, 80% 6px, 82.5% 0, 85% 6px, 87.5% 0, 90% 6px, 92.5% 0, 95% 6px, 97.5% 0, 100% 6px, 100% 100%, 0 100%); }
+@keyframes rc-drop { from { transform: none; } 20% { transform: translateY(8px) rotate(1deg); } to { transform: translateY(110vh) rotate(9deg); } }
+.gv-receipt-layer.is-torn .rc-bar { animation: rc-fade .3s ease .25s reverse forwards; }
+@media (max-width: 560px) { .rc-paper { padding: 22px 18px 30px; font-size: 13.5px; } .rc-paper h2 { font-size: 18px; } .rc-paper header b { font-size: 18px; } .rc-bar { margin: 0 -8px; } }
+@media (prefers-reduced-motion: reduce) { .rc-feed { animation: none; } }
