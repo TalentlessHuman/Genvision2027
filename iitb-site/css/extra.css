@@ -1432,6 +1432,4 @@ button.gv-lightbox-frame { border: 0; font: inherit; color: inherit; cursor: zoo
 }
 @media (prefers-reduced-motion: reduce) { .gv-tc { animation: none; } #root .gv-set-head h1, .gv-pack-foil { animation: none; } }
 #root .gv-set-head p, #root .gv-set-hint { text-align: center !important; margin-left: auto; margin-right: auto; }
-@media (min-width: 601px) { .gv-packs { flex-wrap: wrap; overflow: visible; } }
-.gv-pack b { overflow-wrap: anywhere; }
-.gv-pack b { word-break: break-word; }
+@media (min-width: 601px) { .gv-packs { flex-wrap: wrap; overflow: visible; gap: 10px; } .gv-pack { flex: 1 1 0; min-width: 92px; max-width: 120px; } .gv-pack b { font-size: 15px; } }
