@@ -436,9 +436,8 @@
                 const code = `SPK-${String(i + 1).padStart(2, '0')}${(words[0]?.[0] || '').toUpperCase()}${(words[words.length - 1]?.[0] || '').toUpperCase()}`;
                 const day = (text(sp.talkDate).match(/Day\s*\d/i) || [''])[0].toUpperCase();
                 return `<a class="gv-idc" href="${esc(speakerHref(slugs[i]))}" style="--d:${(i * .37 % 1.6).toFixed(2)}s">
-                    ${LANYARD_CLIP}
                     <span class="gv-idc-card">
-                        <i class="gv-idc-slot" aria-hidden="true"></i>
+                        <span class="gv-idc-face">
                         <span class="gv-idc-head"><b>GENVISION</b><small>2027 · IIT BOMBAY</small></span>
                         <span class="gv-idc-role-tag">SPEAKER</span>
                         <span class="gv-idc-photo">${sp.img ? `<img src="${esc(cloudImg(img(sp.img), 'w_300'))}" alt="" loading="lazy">` : `<b>${esc((words[0]?.[0] || '') + (words[words.length - 1]?.[0] || ''))}</b>`}</span>
@@ -446,6 +445,8 @@
                         <span class="gv-idc-org">${esc(text(sp.role) || text(sp.org))}</span>
                         <span class="gv-idc-foot"><i class="gv-idc-bar" aria-hidden="true"></i><small>${code}${day ? ` · ${esc(day)}` : ''}</small></span>
                         <i class="gv-idc-holo" aria-hidden="true"></i>
+                        </span>
+                        ${LANYARD_CLIP}
                     </span>
                 </a>`;
             }).join('')}</div>
