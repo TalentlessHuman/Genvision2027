@@ -2366,3 +2366,8 @@ html.gv-warping main { will-change: transform; }
 /* the page that opens starts on the transition's last frame and fades it away */
 .gv-navfx-in { position: fixed; inset: 0; z-index: 10050; pointer-events: none; }
 .gv-navfx-flash.is-events, .gv-navfx-in.is-events { background: radial-gradient(ellipse at 50% 30%, #1d140c, #0b0806 70%); }
+.gv-navfx-flash.is-events, .gv-navfx-in.is-events { background: radial-gradient(ellipse 70% 40% at 50% 0%, rgba(255,196,100,.16), transparent 70%), repeating-linear-gradient(90deg, rgba(255,255,255,.025) 0 2px, transparent 2px 120px), linear-gradient(180deg, #0b0a1a 0%, #120c1c 45%, #07060f 100%); }
+.gv-fx-mq { position: absolute; left: 0; right: 0; margin: 0 !important; perspective: 900px; color: #fff; }
+
+.gv-fx-mq .gv-marquee-sign h1 { margin: 6px 0 8px; font: 400 clamp(64px, 10vw, 150px)/.9 'Anton', 'Oswald', sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #fffaf0;
+    text-shadow: 0 0 10px rgba(255, 214, 140, .9), 0 0 34px rgba(255, 170, 60, .6), 0 0 80px rgba(255, 150, 40, .35); }
