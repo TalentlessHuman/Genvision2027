@@ -342,6 +342,51 @@
         });
     }
 
+    // ---------- Click: the speaker card or event poster comes out of the screen, then the page opens ----------
+    function wirePopOut(main) {
+        if (reduced()) return;
+        const go = (link, source, opts = {}) => e => {
+            if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || link.target === '_blank') return;
+            const r = source.getBoundingClientRect();
+            if (!r.width || !Element.prototype.animate) return;
+            e.preventDefault();
+            const stage = document.createElement('div');
+            stage.className = 'gv-popout';
+            stage.innerHTML = '<i class="gv-popout-dim"></i>';
+            // the copy rides in a plain wrapper, so no page style on the card or poster can hold it still
+            const copy = source.cloneNode(true);
+            if (opts.strip) copy.querySelectorAll(opts.strip).forEach(n => n.remove());
+            const clone = document.createElement('div');
+            clone.className = 'gv-popout-item';
+            Object.assign(clone.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, borderRadius: getComputedStyle(source).borderRadius });
+            clone.appendChild(copy);
+            stage.appendChild(clone);
+            document.body.appendChild(stage);
+            source.style.visibility = 'hidden';
+            if (opts.hideAlso) opts.hideAlso.style.visibility = 'hidden';
+            const vw = window.innerWidth, vh = window.innerHeight;
+            const dx = vw / 2 - (r.left + r.width / 2), dy = vh / 2 - (r.top + r.height / 2);
+            const fit = Math.min(vw * .7 / r.width, vh * .78 / r.height); // size when it faces you in the middle of the screen
+            const tilt = opts.tilt || 0;
+            clone.animate([
+                { transform: `translate3d(0, 0, 0) rotateZ(${tilt}deg) rotateX(0deg) scale(1)`, boxShadow: '0 10px 20px rgba(0,0,0,.4)' },
+                { offset: .18, transform: `translate3d(${dx * .08}px, ${dy * .08 - 18}px, 60px) rotateZ(${tilt * .5}deg) rotateX(14deg) scale(1.04)`, boxShadow: '0 30px 40px rgba(0,0,0,.5)' },
+                { offset: .55, transform: `translate3d(${dx}px, ${dy}px, 120px) rotateZ(0deg) rotateX(0deg) scale(${fit})`, boxShadow: '0 60px 90px rgba(0,0,0,.6)' },
+                { offset: .72, transform: `translate3d(${dx}px, ${dy}px, 160px) rotateX(-4deg) scale(${fit * 1.04})`, boxShadow: '0 70px 100px rgba(0,0,0,.6)', opacity: 1 },
+                { transform: `translate3d(${dx}px, ${dy}px, 900px) rotateX(0deg) scale(${fit * 1.25})`, boxShadow: '0 90px 120px rgba(0,0,0,0)', opacity: 0 }
+            ], { duration: 1150, easing: 'cubic-bezier(.55,.05,.25,1)', fill: 'forwards' });
+            stage.querySelector('.gv-popout-dim').animate([{ opacity: 0 }, { opacity: 1, offset: .5 }, { opacity: 1 }], { duration: 1150, fill: 'forwards' });
+            setTimeout(() => { window.location.href = link.href; }, 1080);
+        };
+        main.querySelectorAll('a.gv-idc').forEach(a => { const card = a.querySelector('.gv-idc-card'); if (card) a.addEventListener('click', go(a, card, { strip: '.gv-idc-clip', tilt: 0 })); });
+        main.querySelectorAll('a.gv-lb-film').forEach(a => { const sheet = a.querySelector('.gv-lb-sheet'); if (sheet) a.addEventListener('click', go(a, sheet, { tilt: parseFloat(a.style.getPropertyValue('--r')) || 0, hideAlso: a.querySelector('.gv-lb-clip') })); });
+        // coming back with the Back button: put everything back
+        window.addEventListener('pageshow', ev => { if (!ev.persisted) return;
+            document.querySelectorAll('.gv-popout').forEach(n => n.remove());
+            main.querySelectorAll('.gv-idc-card, .gv-lb-sheet, .gv-lb-clip').forEach(n => { n.style.visibility = ''; });
+        });
+    }
+
     function render(data, { announcements = [], seats = {} }) {
         const h = data.home;
         const when = D.formatEventDates(h.dates);
@@ -509,6 +554,7 @@
                 wireHelix(main);
                 wire3D(main);
                 wireCards(main);
+                wirePopOut(main);
                 wireSponsorTiles(main);
                 wireBottles(main);
                 // real 3D bottles (WebGL); the CSS bottles stay if WebGL or modules are unavailable
