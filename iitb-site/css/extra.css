@@ -2147,3 +2147,10 @@ button.gv-lightbox-frame { border: 0; font: inherit; color: inherit; cursor: zoo
     .gv-b3 { --w: 70px; }
     .gv-b3.is-sponsor { --w: 140px; }
 }
+/* WebGL shelf: drawn over the HTML bottles, which stay for layout, links and screen readers */
+.gv-shelf-gl { position: absolute; left: -60px; right: -60px; top: -70px; bottom: -14px; width: calc(100% + 120px); height: calc(100% + 84px); pointer-events: none; z-index: 2;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent), linear-gradient(180deg, transparent, #000 10%);
+    -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent), linear-gradient(180deg, transparent, #000 10%); mask-composite: intersect; }
+.gv-shelf.is-3d .gv-b3 { opacity: 0; }
+.gv-shelf.is-3d .gv-shelf-board { opacity: 0; }
+.gv-shelf-sec > h2, .gv-shelf-sec > .gv-shelf-sub, .gv-shelf-sec > .gv-shelf-cta { position: relative; z-index: 3; }
