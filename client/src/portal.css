@@ -298,3 +298,80 @@ html:has(.gv-portal-login) {
 .gv-event-submission dt{font-weight:700;opacity:.8}
 .gv-event-submission dd{margin:2px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .gv-event-submission p{margin:0;opacity:.65}
+
+/* ===== Student dashboard: delegate badge, journey line and cleaner cards (old look at /participant?classic) ===== */
+.gv-sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#root .gv-dash{--teal:#00a3b0;--amber:#ffb21e;--ok:#3ddc97}
+#root .gv-dash-top{display:grid;grid-template-columns:300px minmax(0,1fr);gap:22px;align-items:start;margin-bottom:22px}
+#root .gv-journey{margin-top:26px}
+/* the badge */
+#root .gv-badge{position:relative;display:flex;flex-direction:column;background:#f4f0e6;color:#161616;border-radius:8px;overflow:visible;box-shadow:0 24px 50px rgba(0,0,0,.45);margin-top:26px}
+#root .gv-badge::before{content:'';position:absolute;left:50%;top:-34px;width:34px;height:40px;margin-left:-17px;background:linear-gradient(90deg,#007f8a,#00a3b0 50%,#007f8a);clip-path:polygon(18% 0,82% 0,100% 100%,0 100%)}
+#root .gv-badge-clip{position:absolute;left:50%;top:-10px;width:46px;height:20px;margin-left:-23px;border-radius:4px;background:linear-gradient(180deg,#d9dde1,#8d949a);box-shadow:0 2px 4px rgba(0,0,0,.4);z-index:2}
+#root .gv-badge-clip::after{content:'';position:absolute;left:12px;right:12px;top:7px;height:5px;border-radius:3px;background:#3d4247}
+#root .gv-badge-head{display:flex;justify-content:space-between;align-items:center;padding:20px 18px 12px;background:#00879a;color:#fff;border-radius:8px 8px 0 0}
+#root .gv-badge-head b{font:800 1rem/1 'Poppins',sans-serif;letter-spacing:.04em}
+#root .gv-badge-head span{font:700 .7rem 'DM Sans',sans-serif;letter-spacing:.18em;text-transform:uppercase;opacity:.85}
+#root .gv-badge-body{flex:1;display:grid;justify-items:center;gap:6px;padding:20px 18px 16px;text-align:center}
+#root .gv-badge-avatar{width:78px;height:78px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(135deg,#00879a,#7a3e9d);color:#fff;font:800 1.7rem 'Poppins',sans-serif;box-shadow:0 0 0 4px #f4f0e6,0 0 0 6px rgba(0,135,154,.35)}
+#root .gv-badge-body h3{margin:8px 0 0;font:800 1.35rem/1.2 'Poppins',sans-serif;color:#161616;overflow-wrap:anywhere}
+#root .gv-badge-inst{margin:0;font-size:.86rem;line-height:1.35;color:#5f5a50}
+#root .gv-badge-id{margin:8px 0 2px;display:grid;gap:1px}
+#root .gv-badge-id small{font:700 .66rem 'DM Sans',sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#7a7468}
+#root .gv-badge-id strong{font:700 1.4rem 'Courier New',ui-monospace,monospace;letter-spacing:.12em;color:#161616}
+#root .gv-badge-stamps{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:6px}
+#root .gv-stamp{padding:4px 8px;border-radius:2px;font:800 .7rem 'DM Sans',sans-serif;letter-spacing:.1em;text-transform:uppercase;transform:rotate(-2deg)}
+#root .gv-stamp:nth-child(2){transform:rotate(1.5deg)} #root .gv-stamp:nth-child(3){transform:rotate(-1deg)}
+#root .gv-stamp.ok{color:#1b7a46;box-shadow:inset 0 0 0 2px #1b7a46;background:rgba(27,122,70,.06)}
+#root .gv-stamp.warn{color:#b86b00;box-shadow:inset 0 0 0 2px #c77700;background:rgba(199,119,0,.07)}
+#root .gv-stamp.muted{color:#6b665c;box-shadow:inset 0 0 0 2px #9a948a}
+#root .gv-badge-foot{display:flex;justify-content:space-between;gap:8px;padding:10px 18px;background:#e8e2d4;border-radius:0 0 8px 8px;font:700 .74rem 'DM Sans',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#5f5a50}
+/* the journey */
+#root .gv-journey{display:flex;flex-direction:column;gap:20px;padding:24px 26px;border-radius:8px;background:linear-gradient(160deg,rgba(14,34,62,.92),rgba(8,20,40,.92));box-shadow:0 24px 50px rgba(0,0,0,.4)}
+#root .gv-journey-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+#root .gv-journey-head h3{margin:0;font:800 clamp(1.25rem,2.4vw,1.6rem)/1.2 'Poppins',sans-serif;color:#fff}
+#root .gv-dash .gv-dash-logout{flex:none;padding:8px 14px;border:0;border-radius:3px;background:rgba(255,255,255,.08);color:#d7e3ee;cursor:pointer;font:600 .85rem 'DM Sans',sans-serif}
+#root .gv-dash .gv-dash-logout:hover{background:rgba(255,255,255,.16)}
+#root .gv-journey-line{list-style:none;margin:6px 0 0;padding:0;display:flex}
+#root .gv-journey-line li{position:relative;flex:1;display:grid;justify-items:center;gap:10px;text-align:center;min-width:0}
+#root .gv-journey-line li::before{content:'';position:absolute;top:11px;left:-50%;right:50%;height:6px;background:rgba(255,255,255,.12)}
+#root .gv-journey-line li:first-child::before{display:none}
+#root .gv-journey-line li.is-done::before,#root .gv-journey-line li.is-done+li::before{background:var(--teal)}
+#root .gv-journey-line i{position:relative;z-index:1;width:28px;height:28px;border-radius:50%;background:#0c1c33;box-shadow:inset 0 0 0 4px rgba(255,255,255,.22);display:grid;place-items:center}
+#root .gv-journey-line li.is-done i{background:var(--teal);box-shadow:none}
+#root .gv-journey-line li.is-done i::after{content:'';width:9px;height:5px;margin-top:-3px;border-left:3px solid #04161b;border-bottom:3px solid #04161b;transform:rotate(-45deg)}
+#root .gv-journey-line li.is-next i{background:#fff;box-shadow:0 0 0 5px var(--amber),0 0 0 11px rgba(255,178,30,.2);animation:gvNextPulse 1.8s ease-in-out infinite}
+@keyframes gvNextPulse{50%{box-shadow:0 0 0 5px var(--amber),0 0 0 15px rgba(255,178,30,.08)}}
+#root .gv-journey-line span{font:600 .82rem/1.25 'DM Sans',sans-serif;color:#8fa6bb;padding:0 4px}
+#root .gv-journey-line li.is-done span{color:#d7f6f8}
+#root .gv-journey-line li.is-next span{color:#fff;font-weight:800}
+#root .gv-journey-next{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 18px;padding:16px 18px;border-radius:6px;background:rgba(255,178,30,.1)}
+#root .gv-journey-next small{grid-column:1/-1;font:800 .7rem 'DM Sans',sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--amber)}
+#root .gv-journey-next p{margin:0;font-size:1rem;line-height:1.5;color:#f1f5f9}
+#root .gv-dash .gv-journey-next .gv-portal-primary{grid-row:2;grid-column:2;white-space:nowrap;text-decoration:none;text-align:center}
+/* cards */
+#root .gv-dash .gv-portal-grid{gap:16px}
+#root .gv-dash .gv-portal-grid article{border:0;border-radius:8px;background:rgba(12,28,52,.82);box-shadow:0 18px 40px rgba(0,0,0,.32);padding:22px;scroll-margin-top:90px}
+#root .gv-dash .gv-portal-grid article>small{font:800 .72rem 'DM Sans',sans-serif;letter-spacing:.16em;color:var(--teal)}
+#root .gv-dash .gv-portal-grid article>b{font:800 1.3rem 'Poppins',sans-serif;text-transform:capitalize}
+#root .gv-dash .gv-portal-primary{border-radius:3px;padding:12px 20px;font-weight:800}
+#root .gv-dash input:not([type=radio]):not([type=checkbox]),#root .gv-dash select,#root .gv-dash textarea{border-radius:4px}
+#root .gv-dash .gv-portal-event{padding:14px 16px;margin-bottom:10px;border-bottom:0;border-radius:6px;background:rgba(255,255,255,.04)}
+#root .gv-dash .gv-portal-event>span:first-child{font:700 1.02rem 'Poppins',sans-serif}
+#root .gv-dash .gv-portal-event button{border-radius:3px;border:0;background:rgba(255,255,255,.1);font-weight:700}
+#root .gv-dash .gv-event-join button{background:var(--teal);color:#04161b}
+#root .gv-dash .gv-portal-event.gv-selected-event{box-shadow:inset 0 0 0 2px var(--teal)}
+#root .gv-dash .gv-event-note,#root .gv-dash .gv-team-request,#root .gv-dash .gv-payment-notice,#root .gv-dash .gv-portal-message{border-radius:4px}
+@media (max-width:860px){
+  #root .gv-dash-top{grid-template-columns:minmax(0,1fr)}
+  #root .gv-badge{max-width:360px;width:100%;justify-self:center}
+}
+@media (max-width:560px){
+  #root .gv-journey{padding:18px 16px}
+  #root .gv-journey-line{flex-direction:column;gap:0}
+  #root .gv-journey-line li{grid-template-columns:28px 1fr;justify-items:start;align-items:center;gap:12px;text-align:left;padding:6px 0}
+  #root .gv-journey-line li::before{top:-50%;bottom:50%;left:11px;right:auto;width:6px;height:auto}
+  #root .gv-journey-next{grid-template-columns:1fr}
+  #root .gv-dash .gv-journey-next .gv-portal-primary{grid-row:auto;grid-column:auto}
+}
+@media (prefers-reduced-motion:reduce){#root .gv-journey-line li.is-next i{animation:none}}

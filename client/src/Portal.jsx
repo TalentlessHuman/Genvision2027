@@ -35,6 +35,8 @@ const REGISTRATION_URL = import.meta.env.VITE_REGISTRATION_URL || 'https://genvi
 
 function Portal({ onClose }) {
   const selectedEventId = new URLSearchParams(window.location.search).get('event');
+  // New dashboard look (delegate badge + journey line); the previous look stays at /participant?classic
+  const classic = new URLSearchParams(window.location.search).has('classic');
   const [config, setConfig] = useState(null);
   const [user, setUser] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -336,7 +338,8 @@ function Portal({ onClose }) {
         {!config ? (
           <p>Loading registration settings…</p>
         ) : user ? (
-          <>
+          <div className={classic ? '' : 'gv-dash'}>
+            {classic ? (
             <div className="gv-portal-welcome">
               <div>
                 <span>WELCOME</span>
@@ -345,6 +348,72 @@ function Portal({ onClose }) {
               </div>
               <button onClick={logout}>Log out</button>
             </div>
+            ) : (() => {
+              // Delegate badge and journey line: what is done and what to do next.
+              const paid = user.paymentStatus === 'paid';
+              const detailsDone = paid || user.paymentDetailsComplete;
+              const eventCount = (user.events || []).length;
+              const room = user.accommodationStatus;
+              const roomAsked = !!user.accommodationRequested;
+              const go = id => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              const steps = [
+                { key: 'reg', label: 'Registered', done: true },
+                { key: 'details', label: 'Room choice & ID', done: detailsDone },
+                { key: 'pay', label: 'Paid', done: paid },
+                { key: 'events', label: 'Events chosen', done: eventCount > 0 },
+                ...(roomAsked ? [{ key: 'room', label: room === 'allotted' ? 'Room allotted' : room === 'waitlisted' ? 'Room waitlist' : room === 'cancelled' ? 'No room' : 'Room', done: ['allotted', 'cancelled'].includes(room) }] : []),
+                { key: 'go', label: 'See you on 9 Jan', done: false, last: true }
+              ];
+              const next = steps.find(step => !step.done && !step.last);
+              const nextText = !next ? { text: "You're all set. See you on 9 January at Convocation Hall, IIT Bombay!", link: ['Open the schedule', '/schedule'] }
+                : next.key === 'details' ? { text: 'Choose whether you need accommodation and upload your college ID, then continue to payment.', go: ['Continue', 'participant-payment'] }
+                : next.key === 'pay' ? { text: config.paymentsPaused ? `Payments are paused right now. ${config.paymentsPausedMessage || ''}` : `Pay ₹${config.fee} to confirm your place and unlock event sign-ups.`, go: config.paymentsPaused ? null : ['Go to payment', 'participant-payment'] }
+                : next.key === 'events' ? { text: 'Pick the events you want to take part in. Seats are limited, so sign up soon.', go: ['Choose events', 'participant-events'] }
+                : { text: room === 'waitlisted' ? "You're on the accommodation waitlist. We'll email you if a room becomes available." : "Your accommodation request is being reviewed. We'll update it here.", go: ['View accommodation', 'participant-room'] };
+              const initials = String(user.name || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+              const stamps = [
+                paid ? ['Paid', 'ok'] : user.paymentStatus === 'created' ? ['Payment pending', 'warn'] : ['Not paid', 'warn'],
+                ...(roomAsked ? [room === 'allotted' ? ['Room allotted', 'ok'] : room === 'waitlisted' ? ['Room waitlist', 'warn'] : room === 'cancelled' ? ['No room', 'muted'] : ['Room requested', 'muted']] : []),
+                ...(eventCount ? [[`${eventCount} ${eventCount === 1 ? 'event' : 'events'}`, 'ok']] : [])
+              ];
+              return (
+                <section className="gv-dash-top">
+                  <div className="gv-badge" aria-label="Your delegate badge">
+                    <span className="gv-badge-clip" aria-hidden="true" />
+                    <div className="gv-badge-head"><b>GENVISION 2027</b><span>Delegate</span></div>
+                    <div className="gv-badge-body">
+                      <span className="gv-badge-avatar" aria-hidden="true">{initials}</span>
+                      <h3>{user.name}</h3>
+                      <p className="gv-badge-inst">{[user.institute, user.degree].filter(Boolean).join(' · ')}</p>
+                      <p className="gv-badge-id"><small>Login ID</small><strong>{user.registrationId}</strong></p>
+                      <div className="gv-badge-stamps">{stamps.map(([text, tone]) => <span key={text} className={`gv-stamp ${tone}`}>{text}</span>)}</div>
+                    </div>
+                    <div className="gv-badge-foot"><span>9–10 January 2027</span><span>IIT Bombay</span></div>
+                  </div>
+                  <div className="gv-journey">
+                    <div className="gv-journey-head">
+                      <h3>Hi {String(user.name || '').trim().split(/\s+/)[0]}, here's your journey</h3>
+                      <button type="button" className="gv-dash-logout" onClick={logout}>Log out</button>
+                    </div>
+                    <ol className="gv-journey-line">
+                      {steps.map(step => (
+                        <li key={step.key} className={`${step.done ? 'is-done' : ''}${next && step.key === next.key ? ' is-next' : ''}${step.last ? ' is-last' : ''}${!next && step.last ? ' is-next' : ''}`}>
+                          <i aria-hidden="true" />
+                          <span>{step.label}</span>
+                          <em className="gv-sr">{step.done ? '(done)' : next && step.key === next.key ? '(next step)' : ''}</em>
+                        </li>
+                      ))}
+                    </ol>
+                    <div className="gv-journey-next">
+                      <small>{next ? 'Next step' : 'All done'}</small>
+                      <p>{nextText.text}</p>
+                      {nextText.go && <button type="button" className="gv-portal-primary" onClick={() => go(nextText.go[1])}>{nextText.go[0]}</button>}
+                      {nextText.link && <a className="gv-portal-primary" href={nextText.link[1]}>{nextText.link[0]}</a>}
+                    </div>
+                  </div>
+                </section>
+              );
+            })()}
 
             <div className="gv-portal-grid">
               <article id="participant-payment">
@@ -402,7 +471,7 @@ function Portal({ onClose }) {
                 )}
               </article>
 
-              <article>
+              <article id="participant-room">
                 <small>ACCOMMODATION</small>
                 {isSchoolStudent(user) && !user.accommodationRequested ? <>
                   <b>Not available</b>
@@ -526,13 +595,12 @@ function Portal({ onClose }) {
                                   const value = form.answers?.[i] || '';
                                   const set = v => setEventForm(event.id, { answers: Object.assign([...(form.answers || [])], { [i]: v }) });
                                   const label = <>{q.question}{q.required ? <em aria-hidden="true"> *</em> : <small> (optional)</small>}</>;
-                                  const limit = q.type === 'textarea' ? 4000 : q.type === 'email' ? 200 : q.type === 'number' ? 40 : 300;
+                                  const limit = q.type === 'textarea' ? 10000 : q.type === 'email' ? 200 : q.type === 'number' ? 40 : 300;
                                   return (
                                     <label key={i} className="gv-event-question">
                                       <span>{label}</span>
                                       {q.type === 'textarea' ? (
-                                        <><textarea rows={6} maxLength={limit} required={q.required} value={value} onChange={e => set(e.target.value)} />
-                                          <small className="gv-event-count">{value.length}/{limit}</small></>
+                                        <textarea rows={8} maxLength={limit} required={q.required} value={value} onChange={e => set(e.target.value)} />
                                       ) : (q.type === 'select' || q.type === 'radio') && q.options?.length ? (
                                         <select required={q.required} value={value} onChange={e => set(e.target.value)}>
                                           <option value="">Choose…</option>
@@ -615,7 +683,7 @@ function Portal({ onClose }) {
                 {!config.events.length && !user.events?.length && <p>No events published yet.</p>}
               </article>
             </div>
-          </>
+          </div>
         ) : (
           <>
             {selectedEvent && authMode === 'login' && <p>Log in to register for <strong>{selectedEvent.name}</strong>.</p>}
