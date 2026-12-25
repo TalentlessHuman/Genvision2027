@@ -2427,3 +2427,13 @@ html.gv-warping main { will-change: transform; }
 @media (max-width: 860px) { .gv-fx-lamp { width: 64px; height: 44px; } }
 .gv-fx-wash { width: 30%; mix-blend-mode: screen; background: radial-gradient(ellipse 50% 60% at 50% 50%, rgba(255,170,150,.22), transparent 70%); filter: blur(10px);
     -webkit-mask-image: linear-gradient(180deg, transparent, #000 25%, #000 75%, transparent); mask-image: linear-gradient(180deg, transparent, #000 25%, #000 75%, transparent); }
+
+/* Voices: on air, equaliser, the title drops in to the beat */
+.gv-navfx-flash.is-testimonials, .gv-navfx-in.is-testimonials { background: radial-gradient(ellipse 70% 50% at 50% 100%, rgba(91,75,255,.25), transparent 70%), #03050d; }
+.gv-fx-eq { position: absolute; left: 0; right: 0; bottom: 0; height: 62%; display: flex; align-items: flex-end; gap: .45%; padding: 0 1%; opacity: .55; }
+.gv-fx-eq i { flex: 1; height: 100%; border-radius: 2px 2px 0 0; transform-origin: bottom; transform: scaleY(0); background: linear-gradient(180deg, #5ce1e6, #5b4bff 70%, rgba(91,75,255,.2)); box-shadow: 0 0 14px rgba(92,225,230,.45); }
+.gv-fx-onair { position: absolute; left: 0; right: 0; margin: 0; display: flex; justify-content: center; align-items: center; gap: 10px; font: 500 13px 'Oswald', 'Poppins', sans-serif; letter-spacing: .32em; text-transform: uppercase; color: #5ce1e6; opacity: 0; }
+.gv-fx-onair .dot { width: 9px; height: 9px; border-radius: 50%; background: #ff4d5e; box-shadow: 0 0 12px #ff4d5e; }
+.gv-fx-voicetitle { position: absolute; margin: 0; text-align: center !important; font: 400 clamp(40px, 6.4vw, 92px)/.95 'Anton', 'Oswald', sans-serif; letter-spacing: .03em; text-transform: uppercase; color: #fff; text-shadow: 0 0 40px rgba(92,225,230,.35); }
+.gv-fx-voicetitle .w { display: inline-block; white-space: nowrap; }
+.gv-fx-voicetitle .c { display: inline-block; opacity: 0; }
