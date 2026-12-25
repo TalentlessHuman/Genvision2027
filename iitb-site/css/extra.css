@@ -2397,15 +2397,19 @@ html.gv-warping main { will-change: transform; }
 .gv-fx-teamhead p { margin: 10px auto 12px; font: 600 12.5px 'Poppins', sans-serif; letter-spacing: .26em; text-transform: uppercase; color: rgba(238,244,251,.65); }
 .gv-fx-teamhead p { text-align: center !important; }
 
-/* Speakers: an ID card swings in, you fly into its photo, the giant word rises */
+/* Speakers: spotlights search the stage and light up the giant word letter by letter */
 .gv-navfx-flash.is-speakers, .gv-navfx-in.is-speakers { background: radial-gradient(ellipse 60% 45% at 50% 100%, rgba(92,225,230,.30), transparent 70%), radial-gradient(ellipse 80% 60% at 50% 0%, rgba(53,51,205,.45), transparent 70%), linear-gradient(180deg, #030912 0%, #0a0f33 55%, #02060f 100%); }
-.gv-fx-badge { position: absolute; left: 50%; top: 50%; width: 150px; margin: -119px 0 0 -75px; transform-origin: 50% -90px; perspective: 700px; will-change: transform; }
-.gv-fx-strap { position: absolute; left: 50%; bottom: 100%; width: 14px; height: 60vh; margin-left: -7px; background: linear-gradient(90deg, rgba(0,0,0,.3), transparent 30% 70%, rgba(0,0,0,.3)), repeating-linear-gradient(90deg, #0e6f8a 0 3px, #12839f 3px 6px); }
-.gv-fx-card { --cw: 150px; --ch: 238px; display: block; position: relative; width: 150px; height: 238px; border-radius: 9px; box-shadow: 0 1px 0 #d9dee6, 0 2px 0 #cbd2dc, 0 3px 0 #bcc4d0, 0 20px 30px rgba(0,0,0,.5); }
-.gv-fx-photo i { position: absolute; inset: 0; background: radial-gradient(circle at 50% 38%, #f2d2b6 0 16%, transparent 17%), radial-gradient(ellipse 34% 30% at 50% 92%, #2e4a7a 0 98%, transparent 100%), radial-gradient(circle at 50% 40%, #dbe9fb, #9fbde6); }
 .gv-fx-stagelight { position: absolute; inset: 0; opacity: 0; background: conic-gradient(from 168deg at 18% -6%, transparent 0 6deg, rgba(160,200,255,.14) 10deg, transparent 22deg), conic-gradient(from 172deg at 82% -6%, transparent 0 6deg, rgba(160,200,255,.14) 12deg, transparent 22deg), conic-gradient(from 176deg at 50% -8%, transparent 0 2deg, rgba(92,225,230,.12) 4deg, transparent 8deg); }
 .gv-fx-spkword { position: absolute; left: 0; right: 0; display: flex; justify-content: center; line-height: .8; }
 .gv-fx-spkword span { font: 400 1em/.8 'Anton', 'Oswald', 'Poppins', sans-serif; text-transform: uppercase; letter-spacing: .02em; white-space: nowrap;
     background: linear-gradient(180deg, rgba(255,255,255,.22), rgba(92,225,230,.06) 70%, transparent); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-stroke: 1px rgba(92,225,230,.35); }
 .gv-fx-spkkicker { position: absolute; left: 0; right: 0; margin: 0; text-align: center !important; font: 500 14px 'Oswald', 'Poppins', sans-serif; letter-spacing: .32em; text-transform: uppercase; color: #5ce1e6; }
-.gv-fx-zoomer { position: absolute; inset: 0; will-change: transform; }
+
+.gv-fx-dark { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at 50% 40%, rgba(2,4,12,.55), rgba(1,2,8,.92)); }
+.gv-fx-beam { position: absolute; width: min(46vw, 520px); height: 135vh; margin-left: calc(min(46vw, 520px) / -2); transform-origin: 50% 0; opacity: 0; mix-blend-mode: screen; pointer-events: none; }
+.gv-fx-beam > i { position: absolute; inset: 0; clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%); filter: blur(6px);
+    background: linear-gradient(180deg, rgba(230,245,255,.55), rgba(180,215,255,.22) 45%, rgba(140,190,255,.04) 100%); }
+.gv-fx-beam.b1 > i { background: linear-gradient(180deg, rgba(200,255,255,.6), rgba(92,225,230,.22) 45%, rgba(92,225,230,.04) 100%); }
+.gv-fx-spkword.is-letters > span { display: inline-flex; background: none; -webkit-text-stroke: 0; }
+.gv-fx-spkword.is-letters span span { display: inline-block; font: inherit; line-height: .8;
+    background: linear-gradient(180deg, rgba(255,255,255,.22), rgba(92,225,230,.06) 70%, transparent); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-stroke: 1px rgba(92,225,230,.35); }
