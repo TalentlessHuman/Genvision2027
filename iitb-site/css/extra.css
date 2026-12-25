@@ -2381,8 +2381,11 @@ html.gv-warping main { will-change: transform; }
 .gv-fx-lines { display: flex; gap: 4px; margin-top: 14px; }
 .gv-fx-lines i { width: 46px; height: 8px; background: #00879a; }
 .gv-fx-lines i.l1 { background: #7a3e9d; } .gv-fx-lines i.l2 { background: #e0a100; }
-.gv-fx-rail { position: absolute; left: 0; right: 0; height: 4px; transform-origin: 100% 50%; background: linear-gradient(90deg, #00879a, #00879a 50%, #7a3e9d 50%, #7a3e9d); box-shadow: 0 1px 0 rgba(0,0,0,.4); opacity: 0; }
-.gv-fx-train { position: absolute; left: 0; filter: drop-shadow(0 6px 8px rgba(0,0,0,.45)); will-change: transform; }
+.gv-fx-rail { position: absolute; left: 0; right: 0; transform-origin: 100% 50%; background-repeat: repeat-x; background-position: 0 0; opacity: 0; }
+.gv-fx-train { position: absolute; left: 0; will-change: transform; }
+.gv-fx-train img { position: absolute; top: 0; max-width: none; display: block; }
+.gv-fx-lamp-beam { position: absolute; right: 100%; width: 46vw; height: 140px; margin-top: -70px; pointer-events: none;
+    background: radial-gradient(ellipse 100% 50% at 100% 50%, rgba(255,246,214,.30), rgba(255,240,200,.08) 45%, transparent 75%); mix-blend-mode: screen; }
 
 /* Team: night sky, stars, a constellation and the title shining in */
 .gv-navfx-flash.is-team, .gv-navfx-in.is-team { background: radial-gradient(ellipse 80% 50% at 50% 0%, #1a1946 0%, transparent 70%), radial-gradient(ellipse 60% 40% at 80% 90%, rgba(60,30,110,.45), transparent 70%), linear-gradient(180deg, #070a1f, #03040d 60%, #050515); }
@@ -2468,3 +2471,4 @@ html.gv-warping main { will-change: transform; }
 .gv-fx-chathead small { display: flex; align-items: center; gap: 7px; margin-top: 3px; font-size: .82rem; color: rgba(246,241,227,.65); }
 .gv-fx-chathead small i { width: 8px; height: 8px; border-radius: 50%; background: #5fe39a; box-shadow: 0 0 8px #5fe39a; }
 .gv-fx-hello { display: inline-block; margin: 22px 18px 0; max-width: 78%; padding: 10px 14px; border-radius: 14px; border-bottom-left-radius: 3px; background: #f6f1e3; color: #1d2b26; font: 400 .98rem/1.5 'DM Sans', system-ui, sans-serif; opacity: 0; }
+.gv-fx-doors3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
