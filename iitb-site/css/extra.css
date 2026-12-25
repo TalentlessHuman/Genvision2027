@@ -2455,3 +2455,16 @@ html.gv-warping main { will-change: transform; }
 .gv-fx-key { position: absolute; left: 50%; top: 50%; width: 120px; height: 30px; margin-left: 0; z-index: 4; transform-origin: 0 50%; filter: drop-shadow(0 4px 4px rgba(0,0,0,.5)); }
 .gv-fx-sfhead { position: absolute; text-align: left; }
 .gv-fx-sfhead h1 { margin: 0; font: 400 clamp(46px, 7vw, 84px)/1.05 'Playfair Display', 'IM Fell English', Georgia, serif; color: #f6e6c8; text-align: left; letter-spacing: -.01em; text-shadow: 0 0 30px rgba(255,190,110,.25); }
+
+/* Contact: a typing bubble grows into the chat window */
+.gv-navfx-flash.is-contact, .gv-navfx-in.is-contact { background: radial-gradient(ellipse 60% 50% at 50% 30%, rgba(40,90,110,.35), transparent 70%), linear-gradient(180deg, #071620, #030b12); }
+.gv-fx-bubble { position: absolute; left: 50%; top: 50%; display: flex; gap: 6px; align-items: center; justify-content: center; width: 86px; height: 44px; border-radius: 22px 22px 22px 6px; background: #f6f1e3; box-shadow: 0 10px 24px rgba(0,0,0,.45); }
+.gv-fx-bubble i { width: 9px; height: 9px; border-radius: 50%; background: #6b7c75; opacity: .5; }
+.gv-fx-chat { position: absolute; overflow: hidden; transform-origin: 50% 50%; background: linear-gradient(rgba(10,28,24,.92), rgba(6,18,16,.96)); box-shadow: 0 30px 60px rgba(0,0,0,.5); text-align: left; }
+.gv-fx-chathead { display: flex; align-items: center; gap: 14px; padding: 16px 20px; background: rgba(255,255,255,.05); box-shadow: 0 1px 0 rgba(255,255,255,.06); opacity: 0; }
+.gv-fx-chathead .av { width: 48px; height: 48px; border-radius: 50%; background: #06120f; display: grid; place-items: center; flex: none; box-shadow: 0 0 0 3px rgba(120,220,170,.25); }
+.gv-fx-chathead .av img { width: 36px; height: 36px; object-fit: contain; }
+.gv-fx-chathead b { display: block; font: 700 1.2rem/1.2 'DM Sans', system-ui, sans-serif; color: #f6f1e3; }
+.gv-fx-chathead small { display: flex; align-items: center; gap: 7px; margin-top: 3px; font-size: .82rem; color: rgba(246,241,227,.65); }
+.gv-fx-chathead small i { width: 8px; height: 8px; border-radius: 50%; background: #5fe39a; box-shadow: 0 0 8px #5fe39a; }
+.gv-fx-hello { display: inline-block; margin: 22px 18px 0; max-width: 78%; padding: 10px 14px; border-radius: 14px; border-bottom-left-radius: 3px; background: #f6f1e3; color: #1d2b26; font: 400 .98rem/1.5 'DM Sans', system-ui, sans-serif; opacity: 0; }
