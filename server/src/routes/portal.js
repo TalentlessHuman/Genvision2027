@@ -204,7 +204,7 @@ const teamProgress = user => Promise.all((user?.eventTeams || []).map(async entr
 
 // Questions an event asks at sign-up (set in the main site admin, Events → Registration questionnaire).
 const QUESTION_TYPES = ['text', 'textarea', 'email', 'number', 'select', 'radio'];
-const ANSWER_LIMITS = { text: 300, textarea: 4000, email: 200, number: 40, select: 200, radio: 200 };
+const ANSWER_LIMITS = { text: 300, textarea: 10000, email: 200, number: 40, select: 200, radio: 200 };
 const cleanQuestionnaire = list => (Array.isArray(list) ? list : [])
   .filter(q => String(q?.question || '').trim())
   .slice(0, 12)
