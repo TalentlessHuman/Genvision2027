@@ -431,6 +431,43 @@
             status.animate([{ opacity: 1 }, { opacity: 0 }], { duration: at(200), delay: at(1880), fill: 'forwards', composite: 'replace' });
             return at(2280);
         },
+        // Register now: the page goes to the desk, the admission form slides in on its clipboard, a pen writes the
+        // first line, and we lean in to the form as the registration page opens
+        register(stage, lite) {
+            const vw = window.innerWidth, vh = window.innerHeight, T = lite ? .92 : 1, at = ms => ms * T, f = { fill: 'both' };
+            const w = Math.round(Math.min(520, vw * .86)), h = Math.round(Math.min(vh * .86, w * 1.32));
+            const left = Math.round((vw - w) / 2), top = Math.round((vh - h) / 2 + 16);
+            const rows = Array.from({ length: 6 }, (_, i) => `<div class="fld${i === 0 ? ' first' : ''}"><b>0${i + 1}.</b><i></i>${i === 0 ? '<em>Your name here</em>' : ''}</div>`).join('');
+            stage.innerHTML = `<i class="gv-navfx-flash is-register"></i>
+                <div class="gv-fx-board" style="left:${left}px;top:${top}px;width:${w}px;height:${h}px">
+                    <i class="clip"></i>
+                    <div class="sheet">
+                        <div class="lh"><i class="logo"></i><div><small>Indian Institute of Technology Bombay · BSBE</small><strong>Participant admission form</strong><span>Genvision 2027 · 9–10 January 2027</span></div></div>
+                        <p class="sec">Section A · Participant details</p>${rows}
+                    </div>
+                </div>
+                <i class="gv-fx-pen"></i>`;
+            const board = stage.querySelector('.gv-fx-board'), pen = stage.querySelector('.gv-fx-pen');
+            const first = stage.querySelector('.fld.first'), fb = first.getBoundingClientRect(), fr = { x: fb.left + 30, y: fb.bottom - 4 }; // measured before the board moves
+            stage.querySelector('.gv-navfx-flash').animate([{ opacity: 0 }, { opacity: 1 }], { duration: at(280), easing: 'ease-in', ...f });
+            // the clipboard slides onto the desk and settles askew
+            board.animate([{ transform: `translateY(${vh}px) rotate(5deg)` }, { transform: 'translateY(-10px) rotate(-2deg)', offset: .8 }, { transform: 'rotate(-1.2deg)' }],
+                { duration: at(640), delay: at(120), easing: 'cubic-bezier(.2,.8,.3,1)', ...f });
+            // the pen comes in and writes the first answer
+            const line = first.querySelector('em');
+            pen.animate([
+                { transform: `translate(${vw + 80}px, ${vh * .7}px) rotate(-38deg)`, opacity: 1 },
+                { transform: `translate(${fr.x}px, ${fr.y - 30}px) rotate(-38deg)`, opacity: 1, offset: .55 },
+                { transform: `translate(${fr.x}px, ${fr.y - 10}px) rotate(-38deg)`, opacity: 1, offset: .62 },
+                { transform: `translate(${fr.x + w * .3}px, ${fr.y - 12}px) rotate(-36deg)`, opacity: 1 }
+            ], { duration: at(1000), delay: at(620), easing: 'ease-in-out', ...f });
+            line.animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: at(380), delay: at(1240), easing: 'linear', ...f });
+            // lean in to the form; the desk stays as the registration page opens on the same desk
+            const zoom = [{ transform: 'rotate(-1.2deg)', opacity: 1 }, { transform: 'translateY(30px) scale(1.9) rotate(0deg)', opacity: 0 }];
+            board.animate(zoom, { duration: at(460), delay: at(1660), easing: 'cubic-bezier(.6,0,.9,.5)', fill: 'forwards', composite: 'replace' });
+            pen.animate([{ opacity: 1 }, { opacity: 0 }], { duration: at(260), delay: at(1660), fill: 'forwards', composite: 'replace' });
+            return at(2140);
+        },
         // Contact: a chat bubble pops up with typing dots, grows into the chat window where it sits on the Contact
         // page, and the team's header and first message appear
         contact(stage, lite) {
@@ -535,7 +572,11 @@
     if (!window.__gvNavFxWired) {
         window.__gvNavFxWired = true;
         document.addEventListener('click', e => {
-            const reg = e.target.closest?.('a.register-top, .side-menu a[href$="/participant"]');
+            const toForm = e.target.closest?.(`a[href^="${REGISTRATION_URL}"]`);
+            if (toForm && !e.defaultPrevented && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && toForm.target !== '_blank' && !navReduced() && Element.prototype.animate) {
+                e.preventDefault(); runNavFx('register', toForm.href); return;
+            }
+            const reg = e.target.closest?.('a.register-top, .side-menu a[href$="/participant"], a[href*="/participant?event="]');
             if (reg && !e.defaultPrevented && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && !navReduced() && Element.prototype.animate) {
                 e.preventDefault(); document.querySelector('.gv-menu-layer')?.setAttribute('hidden', ''); runNavFx('portal', reg.href); return;
             }
