@@ -2280,3 +2280,10 @@ svg.gv-lb-clip::after { content: none; }
 .gv-idc:hover { translate: 0 0 24px; scale: 1.04; }
 /* one-piece lanyard drawing: its bottom sits on the card's slot (card top + 7 px) */
 .gv-idc-clip { top: -90px !important; width: 60px !important; height: 104px !important; }
+/* speaker cards: every card is its own 3D object with its own perspective (the section itself stays flat);
+   hovering turns the card toward the cursor on its lanyard; size never changes */
+.gv-inst > .gv-badges { transform: none !important; transform-style: flat !important; }
+.gv-idc:hover { translate: none !important; scale: none !important; }
+@keyframes gvIdSwing { 0%, 100% { transform: perspective(700px) rotateZ(-1.6deg) rotateY(-12deg); } 50% { transform: perspective(700px) rotateZ(1.6deg) rotateY(12deg); } }
+.gv-idc { transition: transform .35s cubic-bezier(.2,.8,.3,1); }
+.gv-idc:hover { animation: none; transform: perspective(700px) rotateX(var(--tx, 0deg)) rotateY(var(--ty, 0deg)); transition: transform .12s linear; }
