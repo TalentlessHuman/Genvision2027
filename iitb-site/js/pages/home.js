@@ -20,7 +20,9 @@
     // A sponsor's bottle label takes the logo's own background colour (read from its corners),
     // so a logo on black sits on a black label instead of a black box on white.
     function wireSponsorTiles(main) {
-        main.querySelectorAll('.gv-bottle-label.is-sponsor img').forEach(shown => {
+        main.querySelectorAll('.gv-b3.is-sponsor').forEach(bottle => {
+            const shown = bottle.querySelector('.b3-label img');
+            if (!shown) return;
             const probe = new Image();
             probe.crossOrigin = 'anonymous';
             probe.onload = () => {
@@ -34,9 +36,11 @@
                     const spread = Math.max(...[0, 1, 2].map(i => Math.max(...corners.map(c => c[i])) - Math.min(...corners.map(c => c[i]))));
                     if (spread > 40) return;
                     const avg = i => Math.round(corners.reduce((sum, c) => sum + c[i], 0) / 4);
-                    const [r, g, b] = [avg(0), avg(1), avg(2)], label = shown.parentElement;
-                    label.style.background = `rgb(${r}, ${g}, ${b})`;
-                    label.classList.toggle('is-dark', (r * 299 + g * 587 + b * 114) / 1000 < 128);
+                    const [r, g, b] = [avg(0), avg(1), avg(2)];
+                    bottle.querySelectorAll('.b3-label').forEach(label => {
+                        label.style.backgroundColor = `rgb(${r}, ${g}, ${b})`;
+                        label.classList.toggle('is-dark', (r * 299 + g * 587 + b * 114) / 1000 < 128);
+                    });
                 } catch (e) { /* keep the white label */ }
             };
             probe.src = shown.currentSrc || shown.src;
@@ -238,6 +242,50 @@
         });
     }
 
+    // ---------- Sponsor shelf: bottles built as real 3D glass cylinders ----------
+    // The body is a ring of N thin faces (a faceted cylinder); the label is cut into strips over the
+    // front faces, so it wraps round the glass and turns with the bottle. Neck and cap are smaller rings.
+    const ring = (n, cls, inner = () => '') => Array.from({ length: n }, (_, k) => `<i class="b3-f ${cls}" style="--k:${k}">${inner(k)}</i>`).join('');
+    function bottle3d({ label, glass, liquid, cls, name = '', url = '', hidden = false }) {
+        const N = 24, LABEL = 3; // label covers faces -3..3 (105° of the round)
+        const strip = k => {
+            const j = k > N / 2 ? k - N : k; // -11..12, 0 faces front
+            return Math.abs(j) <= LABEL ? `<span class="b3-label${cls.includes('sponsor') ? ' is-sponsor' : ''}" style="--j:${j + LABEL}"><span class="b3-label-in">${label}</span></span>` : '';
+        };
+        const body = `<span class="b3-body">${ring(N, 'b3-glass', strip)}<i class="b3-disc b3-top"></i><i class="b3-disc b3-liq"></i><i class="b3-disc b3-base"></i></span>`;
+        const neck = `<span class="b3-neck">${ring(12, 'b3-neckf')}</span>`;
+        const cap = `<span class="b3-cap">${ring(16, 'b3-capf')}<i class="b3-disc b3-captop"></i></span>`;
+        const inner = `<span class="b3" aria-hidden="true">${cap}${neck}${body}</span><i class="b3-shine" aria-hidden="true"></i><i class="b3-shadow" aria-hidden="true"></i>${name ? `<span class="gv-sr">${esc(name)}</span>` : ''}`;
+        return `<li class="gv-b3 ${cls} is-${glass}" style="--liquid:${liquid}"${hidden ? ' aria-hidden="true"' : ''}>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${inner}</a>` : inner}</li>`;
+    }
+    // bottles turn slowly on their own; the one under the cursor turns its label to you
+    function wireBottles(main) {
+        const row = main.querySelector('.gv-shelf-row');
+        if (!row || reduced()) return;
+        const bottles = [...row.querySelectorAll('.gv-b3')];
+        const t0 = performance.now();
+        let hover = null, mx = 0, raf = 0, visible = true;
+        bottles.forEach((b, i) => { b._a = 0; b._p = i * 1.7; });
+        row.addEventListener('pointermove', e => {
+            hover = e.target.closest('.gv-b3');
+            if (hover) { const r = hover.getBoundingClientRect(); mx = (e.clientX - r.left) / r.width * 2 - 1; }
+        });
+        row.addEventListener('pointerleave', () => { hover = null; });
+        const loop = now => {
+            const t = (now - t0) / 1000;
+            bottles.forEach(b => {
+                const want = b === hover ? mx * 25 : Math.sin(t * .45 + b._p) * 38;
+                b._a += (want - b._a) * (b === hover ? .15 : .05);
+                b.style.setProperty('--spin', `${b._a.toFixed(2)}deg`);
+            });
+            raf = visible ? requestAnimationFrame(loop) : 0;
+        };
+        raf = requestAnimationFrame(loop);
+        if ('IntersectionObserver' in window) new IntersectionObserver(([en]) => {
+            visible = en.isIntersecting; if (visible && !raf) raf = requestAnimationFrame(loop);
+        }).observe(row);
+    }
+
     function render(data, { announcements = [], seats = {} }) {
         const h = data.home;
         const when = D.formatEventDates(h.dates);
@@ -374,14 +422,13 @@
 
         // sponsors as labelled reagent bottles on a lab shelf, between everyday reagents
         const fillers = [['PBS 1×', 'pH 7.4', 'clear', '#7fc8ff'], ['AGAR', 'Bacto · 500 g', 'amber', '#d9a441'], ['ETHANOL', '70% v/v', 'clear', '#bfe6ff'], ['TRIS-HCl', '1 M · pH 8.0', 'amber', '#c98a2f']];
-        const filler = ([name, sub, glass, liquid], i) => `<li class="gv-bottle is-filler is-${glass} f${i}" aria-hidden="true" style="--liquid:${liquid}"><i class="gv-bottle-cap"></i><i class="gv-bottle-neck"></i><span class="gv-bottle-body"><span class="gv-bottle-label"><b>${name}</b><small>${sub}</small></span></span></li>`;
+        const fillerBottle = ([name, sub, glass, liquid], i) => bottle3d({ label: `<b>${name}</b><small>${sub}</small>`, glass, liquid, cls: `is-filler f${i}`, hidden: true });
         const sponsorBottles = sponsors.map(item => {
             const logo = D.siteImage(item.logo);
-            const label = `<span class="gv-bottle-label is-sponsor">${logo ? `<img src="${esc(img(logo))}" alt="${esc(item.name || 'Sponsor')}" loading="lazy">` : `<b>${esc(item.name)}</b>`}${item.tier?.trim() ? `<small>${esc(item.tier.trim())}</small>` : ''}</span>`;
-            const inner = `<i class="gv-bottle-cap"></i><i class="gv-bottle-neck"></i><span class="gv-bottle-body">${label}</span>`;
-            return `<li class="gv-bottle is-sponsor" style="--liquid:#5ce1e6">${/^https?:\/\//.test(item.url || '') ? `<a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">${inner}</a>` : inner}</li>`;
+            const label = `${logo ? `<img src="${esc(img(logo))}" alt="" loading="lazy">` : `<b>${esc(item.name)}</b>`}${item.tier?.trim() ? `<small>${esc(item.tier.trim())}</small>` : ''}`;
+            return bottle3d({ label, glass: 'clear', liquid: '#5ce1e6', cls: 'is-sponsor', name: item.name || 'Sponsor', url: /^https?:\/\//.test(item.url || '') ? item.url : '' });
         });
-        const sponsorTiles = [filler(fillers[0], 0), filler(fillers[1], 1), ...sponsorBottles, filler(fillers[2], 2), filler(fillers[3], 3)].join('');
+        const sponsorTiles = [fillerBottle(fillers[0], 0), fillerBottle(fillers[1], 1), ...sponsorBottles, fillerBottle(fillers[2], 2), fillerBottle(fillers[3], 3)].join('');
         const sponsorSection = `
             <section class="gv-shelf-sec" aria-labelledby="home-sponsors-title">
                 <h2 id="home-sponsors-title">${esc(data.sponsors?.title || 'Our Sponsors')}</h2>
@@ -399,6 +446,7 @@
                 wireHelix(main);
                 wire3D(main);
                 wireSponsorTiles(main);
+                wireBottles(main);
                 main.querySelectorAll('[data-announcement]').forEach(button =>
                     button.addEventListener('click', () => openAnnouncement(announcements[Number(button.dataset.announcement)])));
                 const io = 'IntersectionObserver' in window ? new IntersectionObserver(entries => entries.forEach(en => {
