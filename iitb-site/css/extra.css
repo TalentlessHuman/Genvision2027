@@ -2292,3 +2292,5 @@ svg.gv-lb-clip::after { content: none; }
 .gv-idc-face { position: absolute; inset: 0; display: grid; grid-template-rows: 46px 18px 1fr auto auto 32px; justify-items: center; overflow: hidden; border-radius: inherit;
     background: linear-gradient(180deg, #ffffff, #f2f5f9); }
 .gv-idc-card > .gv-idc-clip { position: absolute; left: 50%; top: -90px !important; transform: translateX(-50%); z-index: 6 !important; }
+/* a site-wide "arrow nudge" rule moves any SVG inside a hovered link; the lanyard must stay put */
+.gv-idc .gv-idc-card > .gv-idc-clip, .gv-idc:hover .gv-idc-card > .gv-idc-clip, .gv-idc:focus-visible .gv-idc-card > .gv-idc-clip { transform: translateX(-50%) !important; transition: none !important; }
