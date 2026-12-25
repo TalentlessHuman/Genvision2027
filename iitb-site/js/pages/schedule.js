@@ -130,7 +130,7 @@
                 <div class="mt-sheet">
                     <div class="mt-sheet-top">
                         <div class="mt-head">
-                            <h1>${esc(sch.title || data.navigation.schedule || 'Schedule')}</h1>
+                            <h1><span>Next stop:</span> Genvision</h1>
                             ${sch.sub ? `<p>${esc(sch.sub)}</p>` : ''}
                             <span class="mt-head-lines" aria-hidden="true">${days.map((_, i) => `<i class="l${i % 3}"></i>`).join('')}</span>
                         </div>
@@ -145,7 +145,7 @@
                     </div>
                     <div class="mt-map">${days.map(line).join('')}</div>
                 </div>`
-                : `<div class="mt-sheet"><div class="mt-head"><h1>${esc(sch.title || 'Schedule')}</h1></div><p class="mt-empty">${esc(sch.emptyText || 'The schedule will be announced soon. Stay tuned!')}</p></div>`}
+                : `<div class="mt-sheet"><div class="mt-head"><h1><span>Next stop:</span> Genvision</h1></div><p class="mt-empty">${esc(sch.emptyText || 'The schedule will be announced soon. Stay tuned!')}</p></div>`}
             </section>`;
 
         return {
