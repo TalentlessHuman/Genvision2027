@@ -43,54 +43,49 @@
         main.restore();
     }
 
-    // ---------- Honeycomb: wax cells under a stereo microscope ----------
+    // ---------- Honeycomb filled with honey, lit from behind ----------
+    // Translucent amber cells, pale wax walls glowing between them, and crystallised honey
+    // showing a cracked pattern in some cells. Cells are hexagonal with wax-rounded corners.
     function honeycomb(g) {
-        const R = rng(11), a = 30, dx = Math.sqrt(3) * a, cx0 = 250, cy0 = 260;
-        g.fillStyle = '#160b02'; g.fillRect(cx0 - 340, cy0 - 340, 680, 680);
-        for (let j = -2; j < 16; j++) for (let i = -2; i < 14; i++) {
-            const cx = cx0 - 330 + i * dx + (j & 1) * dx / 2, cy = cy0 - 330 + j * 1.5 * a;
-            const pts = [];
-            for (let k = 0; k < 6; k++) { const ang = Math.PI / 6 + k * Math.PI / 3, jr = a * (.97 + R() * .06); pts.push([cx + jr * Math.cos(ang) + (R() - .5) * 1.6, cy + jr * Math.sin(ang) + (R() - .5) * 1.6]); }
-            const wall = g.createLinearGradient(cx - a, cy - a, cx + a, cy + a);
-            wall.addColorStop(0, '#f2c46e'); wall.addColorStop(.5, '#c88a32'); wall.addColorStop(1, '#5e360b');
-            poly(g, pts); g.fillStyle = wall; g.fill();
-            const inner = pts.map(([x, y]) => [cx + (x - cx) * .8, cy + (y - cy) * .8]);
-            poly(g, inner);
-            // A brood frame: capped and open brood in the middle, a band of pollen, honey at the edge
-            const d = Math.hypot((cx - cx0) / 300, (cy - cy0 - 20) / 280) + (R() - .5) * .12, roll = R();
-            const kind = d < .42 ? (roll < .72 ? 'brood' : roll < .9 ? 'larva' : 'empty')
-                : d < .6 ? (roll < .65 ? 'pollen' : roll < .8 ? 'honey' : 'empty')
-                : (roll < .55 ? 'capped' : roll < .9 ? 'honey' : 'empty');
-            if (kind === 'brood') { // capped brood: tan, convex, porous wax
-                const dm = g.createRadialGradient(cx - 6, cy - 7, 1, cx, cy, a * .85);
-                dm.addColorStop(0, '#e6c08a'); dm.addColorStop(.45, '#b88446'); dm.addColorStop(.85, '#7a4f20'); dm.addColorStop(1, '#3d260c');
-                g.fillStyle = dm; g.fill();
-                for (let k = 0; k < 26; k++) { const t = R() * TAU, rr = Math.sqrt(R()) * a * .62; g.beginPath(); g.arc(cx + Math.cos(t) * rr, cy + Math.sin(t) * rr, .5 + R() * .9, 0, TAU); g.fillStyle = 'rgba(70,40,12,.45)'; g.fill(); }
-            } else if (kind === 'capped') { // capped honey: pale, almost flat white wax
-                const dm = g.createRadialGradient(cx - 5, cy - 6, 1, cx, cy, a * .85);
-                dm.addColorStop(0, '#fffaf0'); dm.addColorStop(.6, '#efe2c2'); dm.addColorStop(1, '#a88a55');
-                g.fillStyle = dm; g.fill();
-            } else if (kind === 'honey') { // uncapped nectar/honey, glossy surface
-                const dm = g.createRadialGradient(cx + 4, cy + 6, 2, cx, cy, a * .85);
-                dm.addColorStop(0, '#ffb12a'); dm.addColorStop(.6, '#b65d00'); dm.addColorStop(1, '#4a2100');
-                g.fillStyle = dm; g.fill();
-                g.beginPath(); g.ellipse(cx - 6, cy - 9, 9, 3.2, -.5, 0, TAU); g.fillStyle = 'rgba(255,248,220,.55)'; g.fill();
-            } else if (kind === 'pollen') { // bee bread: packed pollen in many colours
-                const hue = [48, 40, 32, 24, 14, 44][R() * 6 | 0]; // yellows, oranges, reds: the usual pollen colours
-                const dm = g.createRadialGradient(cx, cy, 1, cx, cy, a * .85);
-                dm.addColorStop(0, `hsl(${hue},85%,52%)`); dm.addColorStop(.8, `hsl(${hue},80%,34%)`); dm.addColorStop(1, '#2d1704');
-                g.fillStyle = dm; g.fill();
-                for (let k = 0; k < 14; k++) { const t = R() * TAU, rr = Math.sqrt(R()) * a * .6; g.beginPath(); g.arc(cx + Math.cos(t) * rr, cy + Math.sin(t) * rr, 1 + R() * 1.6, 0, TAU); g.fillStyle = `hsla(${hue + (R() - .5) * 20},90%,${55 + R() * 20}%,.6)`; g.fill(); }
-            } else { // empty cell (and larva, which lies curled in the bottom of an open cell)
-                const dm = g.createRadialGradient(cx + 3, cy + 5, 1, cx, cy, a * .85);
-                dm.addColorStop(0, '#120801'); dm.addColorStop(.65, '#2f1906'); dm.addColorStop(1, '#93591a');
-                g.fillStyle = dm; g.fill();
-                if (kind === 'larva') {
-                    const t0 = R() * TAU;
-                    g.beginPath(); g.arc(cx + 2, cy + 2, a * .32, t0, t0 + 4.6); g.strokeStyle = '#f4efe2'; g.lineWidth = a * .26; g.lineCap = 'round'; g.stroke();
-                    g.beginPath(); g.arc(cx + 2, cy + 2, a * .32, t0, t0 + 4.6); g.strokeStyle = 'rgba(190,175,150,.6)'; g.lineWidth = 1; g.setLineDash([1.2, 2.4]); g.stroke(); g.setLineDash([]);
+        const R = rng(11), a = 34, dx = Math.sqrt(3) * a, cx0 = 250, cy0 = 260;
+        const wall = g.createRadialGradient(cx0 - 60, cy0 - 80, 20, cx0, cy0, 420);
+        wall.addColorStop(0, '#fff6d6'); wall.addColorStop(.6, '#f3d58c'); wall.addColorStop(1, '#c9953a');
+        g.fillStyle = wall; g.fillRect(cx0 - 360, cy0 - 360, 720, 720);
+        for (let j = -2; j < 15; j++) for (let i = -2; i < 13; i++) {
+            const cx = cx0 - 340 + i * dx + (j & 1) * dx / 2 + (R() - .5) * 3, cy = cy0 - 340 + j * 1.5 * a + (R() - .5) * 3;
+            const ri = a * (.9 + (R() - .5) * .04), pts = [];
+            for (let k = 0; k < 6; k++) { const ang = Math.PI / 6 + k * Math.PI / 3, jr = ri * (.95 + R() * .1); pts.push([cx + jr * Math.cos(ang), cy + jr * Math.sin(ang)]); }
+            const cell = (sc = 1) => {
+                const P = pts.map(([x, y]) => [cx + (x - cx) * sc, cy + (y - cy) * sc]), mid = (p1, p2) => [(p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2], m0 = mid(P[5], P[0]);
+                g.beginPath(); g.moveTo(m0[0], m0[1]);
+                for (let k = 0; k < 6; k++) { const m = mid(P[k], P[(k + 1) % 6]); g.arcTo(P[k][0], P[k][1], m[0], m[1], a * .42 * sc); }
+                g.closePath();
+            };
+            const roll = R(), dark = roll < .16, pale = roll > .8;
+            const hue = dark ? 26 + R() * 6 : 36 + R() * 10, lit = dark ? 40 + R() * 8 : pale ? 72 + R() * 8 : 54 + R() * 12;
+            cell();
+            const f = g.createRadialGradient(cx - a * .2, cy - a * .25, 2, cx, cy, ri * 1.05);
+            f.addColorStop(0, `hsl(${hue + 4},95%,${Math.min(88, lit + 16)}%)`); f.addColorStop(.6, `hsl(${hue},92%,${lit}%)`); f.addColorStop(1, `hsl(${hue - 6},90%,${lit - 18}%)`);
+            g.fillStyle = f; g.fill();
+            g.save(); cell(); g.clip();
+            if (!dark && R() < .75) { // crystallised honey: a net of fine cracks
+                const st = 9 + R() * 3, pt = {}; // crystals crack into a net of small polygons
+                for (let yy = -ri; yy <= ri + st; yy += st) for (let xx = -ri; xx <= ri + st; xx += st) pt[xx + ',' + yy] = [cx + xx + (R() - .5) * st * .8, cy + yy + (R() - .5) * st * .8];
+                for (let yy = -ri; yy <= ri; yy += st) for (let xx = -ri; xx <= ri; xx += st) {
+                    const p1 = pt[xx + ',' + yy];
+                    for (const q of [pt[(xx + st) + ',' + yy], pt[xx + ',' + (yy + st)]]) {
+                        if (!q || R() < .1) continue;
+                        g.beginPath(); g.moveTo(p1[0], p1[1]); g.lineTo(q[0], q[1]); g.strokeStyle = 'rgba(150,80,15,.2)'; g.lineWidth = 1.5; g.stroke();
+                        g.beginPath(); g.moveTo(p1[0] - .5, p1[1] - .5); g.lineTo(q[0] - .5, q[1] - .5); g.strokeStyle = 'rgba(255,244,210,.5)'; g.lineWidth = .75; g.stroke();
+                    }
                 }
+            } else if (dark) { // darker honey: faint swirl of light through it
+                g.beginPath(); g.ellipse(cx + 4, cy + 6, ri * .55, ri * .35, R() * Math.PI, 0, TAU); g.fillStyle = 'rgba(255,170,60,.25)'; g.fill();
             }
+            g.beginPath(); g.ellipse(cx - ri * .3, cy - ri * .35, ri * .35, ri * .18, -.6, 0, TAU); g.fillStyle = 'rgba(255,255,240,.18)'; g.fill(); // soft sheen
+            g.restore();
+            cell(.95); g.strokeStyle = 'rgba(130,62,8,.35)'; g.lineWidth = 3.5; g.stroke();   // honey deepens at the wall
+            cell(); g.strokeStyle = 'rgba(255,250,225,.75)'; g.lineWidth = 1.6; g.stroke();   // light through the thin wax edge
         }
     }
 
@@ -322,80 +317,96 @@
         g.restore();
     }
 
-    // ---------- Butterfly wing: iridescent scales with ridges ----------
+    // ---------- Butterfly wing (light microscope): large iridescent scales with fine ridges ----------
     function scales(g, S) {
         const R = rng(41), cx = 470, cy = 700;
-        g.fillStyle = '#04061a'; g.fillRect(cx - 360, cy - 260, 720, 520);
-        const len = 50, wid = 23;
-        for (let j = 26; j >= -2; j--) for (let i = -1; i < 30; i++) {
-            const x = cx - 360 + i * 25 + (j & 1) * 12.5 + (R() - .5) * 3, y = cy - 290 + j * 21 + (R() - .5) * 3, rot = -.2 + (R() - .5) * .14;
-            const cover = !(j & 1), hue = (cover ? 205 : 214) + 22 * Math.sin(x / 140 + y / 95) + (R() - .5) * 10;
+        g.fillStyle = '#0b0604'; g.fillRect(cx - 380, cy - 280, 760, 560);
+        g.save(); g.translate(cx, cy); g.rotate(-.42);
+        const L = 92, Wd = 54, hueAt = (x, y) => { // colour drifts across the wing in broad bands
+            const t = (Math.sin(x / 170 + .8) + Math.sin(y / 120 - x / 260)) * .5;
+            return [24, 48, 110, 205, 265, 300][Math.floor((t + 1) / 2 * 5.99)];
+        };
+        for (let j = 9; j >= -9; j--) for (let i = -9; i <= 9; i++) {
+            const x = i * (Wd * .95) + (j & 1) * Wd * .48 + (R() - .5) * 4, y = j * L * .62 + (R() - .5) * 4;
+            const h0 = hueAt(x, y) + (R() - .5) * 24, rot = (R() - .5) * .06;
             g.save(); g.translate(x, y); g.rotate(rot);
-            if (cover) g.globalAlpha = .72;
-            const path = () => {
-                g.beginPath(); g.moveTo(-wid * .22, 0);
-                g.quadraticCurveTo(-wid * .55, len * .5, -wid * .5, len * .9);
-                const teeth = 4;
-                for (let t = 0; t < teeth; t++) { const x0 = -wid * .5 + wid * t / teeth; g.quadraticCurveTo(x0 + wid / teeth / 2, len * 1.04, x0 + wid / teeth, len * .9); }
-                g.quadraticCurveTo(wid * .55, len * .5, wid * .22, 0); g.closePath();
+            const shape = () => { // socket end narrow, broad body, gently scalloped tip
+                g.beginPath(); g.moveTo(-Wd * .3, -L / 2);
+                g.quadraticCurveTo(-Wd * .52, -L * .3, -Wd * .5, L * .38);
+                const n = 3; for (let k = 0; k < n; k++) { const x0 = -Wd * .5 + Wd * k / n; g.quadraticCurveTo(x0 + Wd / n / 2, L * .52, x0 + Wd / n, L * .38 + (k === n - 1 ? 0 : 2)); }
+                g.quadraticCurveTo(Wd * .52, -L * .3, Wd * .3, -L / 2); g.closePath();
             };
-            path(); g.shadowColor = 'rgba(0,0,0,.75)'; g.shadowBlur = 6 * S; g.shadowOffsetX = 1.5 * S; g.shadowOffsetY = 3 * S;
-            const f = g.createLinearGradient(0, 0, 0, len);
-            f.addColorStop(0, `hsl(${hue + 25},70%,18%)`); f.addColorStop(.55, `hsl(${hue},92%,50%)`); f.addColorStop(1, `hsl(${hue - 12},100%,${62 + R() * 10}%)`);
-            g.fillStyle = f; g.fill();
-            g.shadowColor = 'transparent';
-            if (cover) { g.strokeStyle = 'rgba(200,235,255,.45)'; g.lineWidth = .6; g.stroke(); }
-            g.save(); path(); g.clip();
-            const ridges = cover ? 9 : 6; // longitudinal ridges carry the light-scattering lamellae
-            for (let k = -ridges; k <= ridges; k++) { const sp = wid / (ridges * 2.2); g.beginPath(); g.moveTo(k * sp * .85, 0); g.lineTo(k * sp, len); g.strokeStyle = cover ? 'rgba(255,255,255,.22)' : 'rgba(160,220,255,.28)'; g.lineWidth = .5; g.stroke(); }
-            for (let k = 4; k < len; k += 5) { g.beginPath(); g.moveTo(-wid, k); g.lineTo(wid, k); g.strokeStyle = 'rgba(0,0,30,.18)'; g.lineWidth = .4; g.stroke(); }
+            shape(); g.shadowColor = 'rgba(0,0,0,.7)'; g.shadowBlur = 8 * S; g.shadowOffsetY = 4 * S;
+            const f = g.createLinearGradient(-Wd / 2, -L / 2, Wd / 2, L / 2); // thin-film colour shifts along the scale
+            f.addColorStop(0, `hsla(${h0 - 30},90%,${30 + R() * 10}%,.95)`); f.addColorStop(.45, `hsla(${h0},95%,${52 + R() * 12}%,.92)`); f.addColorStop(1, `hsla(${h0 + 35},90%,${40 + R() * 15}%,.95)`);
+            g.fillStyle = f; g.fill(); g.shadowColor = 'transparent';
+            g.save(); shape(); g.clip();
+            if (R() < .5) { const bd = g.createLinearGradient(0, -L / 2, 0, L / 2); bd.addColorStop(0, 'rgba(0,0,0,0)'); bd.addColorStop(.5 + (R() - .5) * .3, 'rgba(0,0,0,.35)'); bd.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = bd; g.fillRect(-Wd, -L, Wd * 2, L * 2); }
+            for (let k = -Wd / 2; k <= Wd / 2; k += 2.1) { g.beginPath(); g.moveTo(k * .62, -L / 2); g.lineTo(k, L / 2); g.strokeStyle = 'rgba(30,12,4,.38)'; g.lineWidth = .55; g.stroke(); g.beginPath(); g.moveTo(k * .62 + .7, -L / 2); g.lineTo(k + .7, L / 2); g.strokeStyle = 'rgba(255,235,200,.16)'; g.lineWidth = .4; g.stroke(); }
+            for (let k = -L / 2; k < L / 2; k += 3) { g.beginPath(); g.moveTo(-Wd, k); g.lineTo(Wd, k); g.strokeStyle = 'rgba(0,0,0,.07)'; g.lineWidth = .4; g.stroke(); }
             g.restore();
+            shape(); g.strokeStyle = 'rgba(150,95,55,.55)'; g.lineWidth = .9; g.stroke();
             g.restore();
         }
+        g.restore();
     }
 
-    // ---------- Shark skin: placoid denticles (SEM) ----------
+    // ---------- Shark skin (SEM): shield-shaped placoid scales, all pointing tail-ward ----------
     function denticles(g, S) {
         const R = rng(51), cx = 1120, cy = 720;
-        g.fillStyle = '#090c10'; g.fillRect(cx - 330, cy - 250, 660, 500);
-        for (let j = -1; j < 14; j++) for (let i = -1; i < 18; i++) {
-            const x = cx - 330 + i * 40 + (j & 1) * 20 + (R() - .5) * 5, y = cy - 250 + j * 34 + (R() - .5) * 5;
-            g.save(); g.translate(x, y); g.rotate(.3 + (R() - .5) * .06); const k = .92 + R() * .16; g.scale(k, k);
-            g.beginPath(); g.moveTo(-20, -13); g.quadraticCurveTo(5, -19, 22, -8); g.lineTo(14, -4); g.lineTo(29, 0); g.lineTo(14, 4); g.lineTo(22, 8); g.quadraticCurveTo(5, 19, -20, 13); g.quadraticCurveTo(-27, 0, -20, -13); g.closePath();
-            g.shadowColor = 'rgba(0,0,0,.85)'; g.shadowBlur = 8 * S; g.shadowOffsetX = 3 * S; g.shadowOffsetY = 4 * S;
-            const f = g.createLinearGradient(-15, -18, 10, 18);
-            f.addColorStop(0, '#e3e9ef'); f.addColorStop(.45, '#8794a2'); f.addColorStop(1, '#232a32');
+        g.fillStyle = '#4b4b47'; g.fillRect(cx - 350, cy - 270, 700, 540);
+        for (let k = 0; k < 2500; k++) { g.fillStyle = `rgba(${R() < .5 ? '0,0,0' : '255,255,255'},${.05 + R() * .08})`; g.fillRect(cx - 350 + R() * 700, cy - 270 + R() * 540, 1.5, 1.5); }
+        const outline = () => {
+            g.beginPath(); g.moveTo(0, -27);
+            g.bezierCurveTo(7, -20, 12, -15, 13, -9); g.bezierCurveTo(17, -6, 19, 2, 17, 8);
+            g.bezierCurveTo(15, 15, 9, 21, 0, 22); g.bezierCurveTo(-9, 21, -15, 15, -17, 8);
+            g.bezierCurveTo(-19, 2, -17, -6, -13, -9); g.bezierCurveTo(-12, -15, -7, -20, 0, -27); g.closePath();
+        };
+        for (let j = -1; j < 20; j++) for (let i = -1; i < 22; i++) {
+            const x = cx - 350 + i * 34 + (j & 1) * 17 + (R() - .5) * 5, y = cy - 270 + j * 29 + (R() - .5) * 5;
+            g.save(); g.translate(x, y); g.rotate(.12 + (R() - .5) * .12); const k = .85 + R() * .25; g.scale(k, k);
+            outline(); g.shadowColor = 'rgba(0,0,0,.75)'; g.shadowBlur = 7 * S; g.shadowOffsetX = 2 * S; g.shadowOffsetY = 5 * S;
+            const f = g.createRadialGradient(-6, -10, 2, 0, 0, 26); f.addColorStop(0, '#dedcd6'); f.addColorStop(.55, '#a3a19b'); f.addColorStop(1, '#5d5c57');
             g.fillStyle = f; g.fill(); g.shadowColor = 'transparent';
-            for (const [a, b, c2, d] of [[-14, -7, 20, -7.4], [-16, 0, 27, 0], [-14, 7, 20, 7.4]]) {
-                g.beginPath(); g.moveTo(a, b + 1.3); g.lineTo(c2, d + 1.3); g.strokeStyle = 'rgba(10,14,20,.45)'; g.lineWidth = 1.4; g.stroke();
-                g.beginPath(); g.moveTo(a, b); g.lineTo(c2, d); g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1.1; g.stroke();
+            g.save(); outline(); g.clip();
+            for (const [x0, x1] of [[0, 0], [-8, -10], [8, 10]]) { // three low keels
+                g.beginPath(); g.moveTo(x0 * .5, -22); g.quadraticCurveTo(x0, -2, x1, 18); g.strokeStyle = 'rgba(60,60,56,.35)'; g.lineWidth = 3; g.stroke();
+                g.beginPath(); g.moveTo(x0 * .5 - 1, -22); g.quadraticCurveTo(x0 - 1.2, -2, x1 - 1.2, 18); g.strokeStyle = 'rgba(255,255,250,.3)'; g.lineWidth = 1.4; g.stroke();
             }
+            for (let n = 0; n < 40; n++) { g.fillStyle = `rgba(${R() < .5 ? '40,40,36' : '255,255,250'},${.12 + R() * .18})`; g.beginPath(); g.arc((R() - .5) * 34, (R() - .5) * 46, .5 + R() * .9, 0, TAU); g.fill(); }
+            g.restore();
+            outline(); g.strokeStyle = 'rgba(255,255,250,.5)'; g.lineWidth = 1.1; g.stroke(); // SEM edge brightening
             g.restore();
         }
     }
 
-    // ---------- Gecko toe: lamellae of setae with spatula tips (SEM) ----------
+    // ---------- Gecko toe (SEM): fans of setae arching off each lamella, frayed tips ----------
     function setae(g) {
         const R = rng(61), cx = 1500, cy = 620;
-        g.fillStyle = '#0c0b0a'; g.fillRect(cx - 280, cy - 320, 560, 640);
+        g.fillStyle = '#1c1b19'; g.fillRect(cx - 300, cy - 340, 600, 680);
         g.lineCap = 'round';
         for (let band = 0; band < 6; band++) {
-            const base = y0 => cy - 300 + band * 115 + 30 * Math.sin((y0 - cx) / 160);
-            const shade = g.createLinearGradient(0, base(cx) - 80, 0, base(cx) + 10);
-            shade.addColorStop(0, 'rgba(0,0,0,0)'); shade.addColorStop(1, 'rgba(0,0,0,.85)');
-            g.fillStyle = shade; g.fillRect(cx - 280, base(cx) - 80, 560, 90);
-            for (let k = 0; k < 230; k++) {
-                const x = cx - 290 + R() * 580, y = base(x) + R() * 6, l = 70 + R() * 45, lean = .5 + R() * .35;
-                const tx = x + l * Math.sin(lean) * .55, ty = y - l * Math.cos(lean * .4);
-                const tone = 150 + R() * 90 | 0, al = .35 + R() * .5;
-                g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + l * .05, y - l * .6, tx, ty);
-                g.strokeStyle = `rgba(${tone},${tone - 8},${tone - 22},${al})`; g.lineWidth = .7 + R() * .8; g.stroke();
-                for (let s = 0; s < 5; s++) { // branching spatulae
-                    const a = -1.2 + s * .45 + (R() - .5) * .2;
-                    g.beginPath(); g.moveTo(tx, ty); g.lineTo(tx + Math.cos(a) * 6, ty - 3 + Math.sin(a) * 4);
-                    g.strokeStyle = `rgba(${tone + 30},${tone + 20},${tone},${al * .7})`; g.lineWidth = .4; g.stroke();
+            const baseY = x => cy - 280 + band * 118 + 34 * Math.sin((x - cx) / 180 + band);
+            const hairs = [];
+            for (let k = 0; k < 170; k++) {
+                const bx = cx - 310 + (k / 170) * 620 + (R() - .5) * 4, by = baseY(bx), l = 135 + R() * 50;
+                for (let q = 0; q < 3; q++) hairs.push({ x: bx + q * 2.2, y: by + R() * 3, l: l * (.94 + R() * .12), z: R() });
+            }
+            hairs.sort((a, b) => a.z - b.z);
+            for (const h of hairs) {
+                const ex = h.x + h.l * .78, ey = h.y - h.l * .02, c1x = h.x + h.l * .04, c1y = h.y - h.l * .72, c2x = h.x + h.l * .62, c2y = h.y - h.l * .62;
+                const curve = (o, w, col) => { g.beginPath(); g.moveTo(h.x + o, h.y); g.bezierCurveTo(c1x + o, c1y + o, c2x + o, c2y + o, ex + o, ey); g.strokeStyle = col; g.lineWidth = w; g.stroke(); };
+                const t = 120 + h.z * 90 | 0;
+                curve(0, 3.4, `rgba(30,29,27,.9)`);
+                curve(-.4, 2.4, `rgb(${t},${t - 4},${t - 10})`);
+                curve(-.9, .8, `rgba(240,236,228,${.35 + h.z * .4})`);
+                for (let s2 = 0; s2 < 6; s2++) { // spatulae: the tip splits into a fine brush
+                    const a = .9 + s2 * .14 + (R() - .5) * .1, ll = 6 + R() * 5;
+                    g.beginPath(); g.moveTo(ex, ey); g.lineTo(ex + Math.cos(a) * ll * .5, ey + Math.sin(a) * ll); g.strokeStyle = `rgba(${t + 40},${t + 36},${t + 30},.6)`; g.lineWidth = .5; g.stroke();
                 }
             }
+            // the lamella's fibrous rim
+            for (let x = cx - 300; x < cx + 300; x += 2) { const y = baseY(x); g.fillStyle = `rgba(${150 + R() * 60 | 0},${145 + R() * 60 | 0},${135 + R() * 60 | 0},.7)`; g.fillRect(x, y - 2 + R() * 6, 1.6, 1.6); }
         }
     }
 
@@ -412,7 +423,7 @@
         region(g, S, { cx: 760, cy: 200, rx: 400, ry: 260 }, membrane, { fade: .7 });
         // scale bars (each specimen is shown at its own magnification)
         g.save(); g.scale(S, S);
-        for (const [x, y, len, label] of [[330, 470, 48, '5 mm'], [540, 420, 100, '5 nm'], [1470, 545, 80, '500 µm'], [610, 905 - 40, 50, '100 µm'], [1250, 880, 50, '200 µm'], [1560, 880, 42, '50 µm']]) {
+        for (const [x, y, len, label] of [[330, 470, 55, '5 mm'], [540, 420, 100, '5 nm'], [1390, 95, 80, '500 µm'], [610, 905 - 40, 50, '100 µm'], [1250, 880, 50, '200 µm'], [1560, 880, 42, '50 µm']]) {
             g.fillStyle = 'rgba(2,5,12,.55)'; g.fillRect(x - 6, y - 18, len + 12, 26);
             g.fillStyle = '#fff'; g.fillRect(x, y, len, 3);
             g.font = '600 11px system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(label, x + len / 2, y - 5);
