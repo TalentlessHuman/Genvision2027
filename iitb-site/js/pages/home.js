@@ -525,14 +525,7 @@
                 else if (nb && more && more.href === href) { nb.classList.add('is-turning'); flyOut(href, nb, { tilt: 0, back: true, onBack: () => nb.classList.remove('is-turning') }); }
             });
         };
-        // About: "Read more" turns the notebook's page, then the notebook comes out of the screen
-        const nb = main.querySelector('.gv-nb'), more = nb?.querySelector('.gv-nb-link');
-        if (nb && more) more.addEventListener('click', e => {
-            if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !Element.prototype.animate) return;
-            e.preventDefault();
-            nb.classList.add('is-turning');
-            setTimeout(() => flyOut(more.href, nb, { tilt: 0, kind: 'nb' }), 820);
-        });
+        // About: "Read more" uses the site's About transition (the lab notebook opens), wired in common.js
         // coming back with the Back button: put everything back
         window.addEventListener('pageshow', ev => { if (!ev.persisted) return;
             document.querySelectorAll('.gv-popout').forEach(n => n.remove());
