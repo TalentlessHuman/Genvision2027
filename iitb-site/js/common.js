@@ -49,7 +49,7 @@
         veil.className = `gv-navfx-in is-${kind}`;
         document.documentElement.appendChild(veil);
         navArrive = { kind, veil, t0: 0 };
-        const fade = () => { if (!veil.isConnected) return; veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ['events', 'schedule', 'team', 'speakers', 'gallery'].includes(kind) ? 260 : 650, easing: 'cubic-bezier(.3,.6,.3,1)', fill: 'forwards' }).onfinish = () => veil.remove(); };
+        const fade = () => { if (!veil.isConnected) return; veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ['events', 'schedule', 'team', 'speakers', 'gallery', 'testimonials'].includes(kind) ? 260 : 650, easing: 'cubic-bezier(.3,.6,.3,1)', fill: 'forwards' }).onfinish = () => veil.remove(); };
         if (!NAV_ARRIVE[kind]) {
             const lift = () => setTimeout(fade, 120);
             if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', lift, { once: true }); else lift();
@@ -259,8 +259,42 @@
             head.querySelector('.gv-fx-wash').animate([{ transform: 'translateX(-30%) skewX(-12deg)', opacity: 0 }, { opacity: .9, offset: .3 }, { transform: 'translateX(130%) skewX(-12deg)', opacity: 0 }],
                 { duration: 900 * T, delay: 850 * T, easing: 'ease-in-out', fill: 'both' });
             return 1950 * T;
+        },
+        // Voices: the studio goes dark, the ON AIR light flicks on, the equaliser surges up and the title drops in
+        // letter by letter to the beat
+        testimonials(stage, lite) {
+            let title = 'Voices';
+            try { const c = JSON.parse(localStorage.getItem('gv_static_content') || 'null'); title = (c?.testimonials?.title || c?.navigation?.testimonials || title).trim(); } catch { /* default */ }
+            const box = navVoicesBox(), T = lite ? .85 : 1, nb = window.innerWidth <= 560 ? 22 : 44;
+            const words = title.split(/\s+/).map(w => `<span class="w">${[...w].map(ch => `<span class="c">${esc(ch)}</span>`).join('')}</span>`).join(' ');
+            stage.innerHTML = `<i class="gv-navfx-flash is-testimonials"></i>
+                <div class="gv-fx-eq">${Array.from({ length: nb }, () => '<i></i>').join('')}</div>
+                <p class="gv-fx-onair" style="top:${box.top - 34}px"><span class="dot"></span>On air · 29<sup>th</sup> Genvision</p>
+                <h1 class="gv-fx-voicetitle" style="top:${box.top}px;left:${box.left}px;width:${box.width}px">${words}</h1>`;
+            stage.querySelector('.gv-navfx-flash').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300 * T, easing: 'ease-in', fill: 'forwards' });
+            const onair = stage.querySelector('.gv-fx-onair');
+            onair.animate([{ opacity: 0 }, { opacity: 1, offset: .2 }, { opacity: .2, offset: .35 }, { opacity: 1, offset: .55 }, { opacity: 1 }], { duration: 500 * T, delay: 320 * T, fill: 'both' });
+            onair.querySelector('.dot').animate([{ transform: 'scale(.4)', boxShadow: '0 0 0 #ff4d5e' }, { transform: 'scale(1.3)', boxShadow: '0 0 24px #ff4d5e', offset: .5 }, { transform: 'scale(1)', boxShadow: '0 0 12px #ff4d5e' }], { duration: 420 * T, delay: 360 * T, fill: 'both' });
+            // equaliser bars surge up and bounce to a beat
+            stage.querySelectorAll('.gv-fx-eq i').forEach((bar, i) => {
+                const base = .25 + .55 * Math.abs(Math.sin(i * .7)), beats = Array.from({ length: 6 }, (_, k) => Math.min(1, base * (.5 + Math.random() * .9) + (k % 2 ? .15 : 0)));
+                bar.animate([{ transform: 'scaleY(0)' }, ...beats.map(h => ({ transform: `scaleY(${h.toFixed(2)})` })), { transform: `scaleY(${(base * .8).toFixed(2)})` }],
+                    { duration: 1500 * T, delay: (380 + Math.abs(i - nb / 2) * 12) * T, easing: 'ease-in-out', fill: 'both' });
+            });
+            // letters drop in, one per beat-ish
+            const cs = stage.querySelectorAll('.gv-fx-voicetitle .c');
+            cs.forEach((c, i) => c.animate([{ opacity: 0, transform: 'translateY(-40%) scale(1.7)', filter: 'blur(6px)' }, { opacity: 1, transform: 'translateY(4%) scale(.96)', filter: 'blur(0)', offset: .7 }, { opacity: 1, transform: 'none', filter: 'blur(0)' }],
+                { duration: 380 * T, delay: (720 + i * (700 / Math.max(1, cs.length - 1))) * T, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'both' }));
+            return 2000 * T;
         }
     };
+    function navVoicesBox() { // where the Voices page's title sits (remembered from the last visit at this width, else estimated)
+        try { const m = JSON.parse(localStorage.getItem('gvVoicesBox') || 'null'); if (m && Math.abs(m.w - window.innerWidth) < 40) return m; } catch { /* estimate */ }
+        const w = window.innerWidth, h = window.innerHeight, phone = w <= 560;
+        if (phone) return { top: 172, left: 20, width: w - 40 };
+        const pad = Math.max(18, Math.min(90, w * .06));
+        return { top: Math.round(82 + Math.max(50, Math.min(100, h * .09)) + 52), left: Math.round(pad), width: Math.round(w - 2 * pad) };
+    }
     function navGalleryBox() { // where the Gallery page's title sits (remembered from the last visit at this width, else estimated)
         try { const m = JSON.parse(localStorage.getItem('gvGalleryBox') || 'null'); if (m && Math.abs(m.w - window.innerWidth) < 40) return m; } catch { /* estimate */ }
         const w = window.innerWidth, phone = w <= 560, pad = phone ? 14 : Math.max(16, Math.min(70, w * .05)), width = Math.min(1200, w - 2 * pad);
@@ -622,6 +656,9 @@
             result.after?.(root.querySelector('main'), data);
             matchLogoBackgrounds(root.querySelector('main'));
             navArrived(root);
+            const voiceH1 = page === 'testimonials' && root.querySelector('.gv-onair h1');
+            if (voiceH1) try { const r = voiceH1.getBoundingClientRect(), cs = getComputedStyle(voiceH1), pl = parseFloat(cs.paddingLeft) || 0, pr = parseFloat(cs.paddingRight) || 0; // the text box, without padding
+                localStorage.setItem('gvVoicesBox', JSON.stringify({ w: window.innerWidth, top: Math.round(r.top + window.scrollY + (parseFloat(cs.paddingTop) || 0)), left: Math.round(r.left + pl), width: Math.round(r.width - pl - pr) })); } catch { /* ignore */ }
             const galH1 = page === 'gallery' && root.querySelector('.gv-dr-head h1');
             if (galH1) try { const r = galH1.getBoundingClientRect(), l = root.querySelector('.gv-dr-lamp')?.getBoundingClientRect();
                 localStorage.setItem('gvGalleryBox', JSON.stringify({ w: window.innerWidth, top: Math.round(r.top + window.scrollY), left: Math.round(r.left), width: Math.round(r.width),
