@@ -33,7 +33,7 @@
         const topics = [
             { key: 'events', label: 'Events & registration', replies: [
                 `For anything about events, registration or payments, write to us and we'll get back to you.`,
-                `<div class="gv-chat-acts">${email ? btn(mail('Genvision 2027: events & registration'), email, 'Mail') : ''}${btn('events.html', 'View events', 'CalendarDays')}${btn('faq.html', 'Read the FAQs', 'BookOpen')}</div>`
+                `<div class="gv-chat-acts">${email ? btn(mail('Genvision 2027: events & registration'), email, 'Mail') : ''}${btn('events.html', 'View events', 'CalendarDays')}</div>`
             ] },
             { key: 'stay', label: 'Stay & food', replies: [
                 `Coming from outside Mumbai? We've listed places to stay and eat near IIT Bombay.`,
