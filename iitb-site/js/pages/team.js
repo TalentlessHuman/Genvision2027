@@ -2,7 +2,7 @@
  * Team page as a night sky: every member is a star, every team a constellation.
  * Overall Coordinators are the golden guiding stars; Managers shine brighter than Coordinators.
  * Hover or tap a star to see the person's portrait (face-centred crop), name and role.
- * Other versions: team-cards.html (trading cards) and team-classic.html (the original page).
+ * Backup of the original page: team-classic.html (js/pages/team-classic.js).
  */
 (function () {
     'use strict';
@@ -86,7 +86,7 @@
                     </button>`;
                 }).join('')}
                 </div>
-                <figcaption><b>${esc(g.title)}</b><small>${g.people.length} star${g.people.length > 1 ? 's' : ''}</small></figcaption>
+                <figcaption><b>${esc(g.title)}</b></figcaption>
             </figure>`;
         };
 
@@ -95,9 +95,8 @@
                 <canvas class="gv-sky-stars" aria-hidden="true"></canvas>
                 <header class="gv-sky-head">
                     <h1>${esc(data.team.title || 'Our Team')}</h1>
-                    <p>${total} stars · ${groups.length} constellations · hover or tap a star</p>
+                    <p>Hover or tap a star</p>
                     <ul class="gv-sky-key" aria-label="Star key"><li class="k0"><i></i>Overall Coordinators</li><li class="k1"><i></i>Managers</li><li class="k2"><i></i>Coordinators</li></ul>
-                    <a class="gv-sky-switch" href="team-cards.html">See the team as trading cards →</a>
                 </header>
                 ${total ? `<div class="gv-sky-map">${groups.map(constellation).join('')}</div>`
                     : `<p class="gv-coming-soon">${esc(data.team.emptyText || 'Our coordinators will be announced soon. Stay tuned!')}</p>`}
