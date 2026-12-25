@@ -538,11 +538,13 @@
         return { top: phone ? 102 : 132, left: Math.round((w - width) / 2), width: Math.round(width), lampTop: phone ? 42 : 52, lampRight: Math.round(Math.max(20, Math.min(160, w * .09))) };
     }
     function navSpeakerWord() { // where the giant word sits on the Speakers page (remembered from the last visit at this width, else estimated)
-        try { const m = JSON.parse(localStorage.getItem('gvSpeakerWord') || 'null'); if (m && Math.abs(m.w - window.innerWidth) < 40 && Math.abs(m.h - window.innerHeight) < 60) return m; } catch { /* estimate */ }
+        try { const m = JSON.parse(localStorage.getItem('gvSpeakerWord2') || 'null'); if (m && Math.abs(m.w - window.innerWidth) < 40 && Math.abs(m.h - window.innerHeight) < 60) return m; } catch { /* estimate */ }
+        // estimate for the broadcast layout: kicker, optional sub-title, then the word
         const w = window.innerWidth, h = window.innerHeight, phone = w <= 560;
-        const fs = phone ? w * .27 : Math.max(110, Math.min(380, w * .23));
-        const top = phone ? 66 + 181 - fs * (.4 + .176) : 82 + Math.min(h, 920) / 2 - fs * (.4 + .112); // top of the word as drawn (it sits 14–22% above centre)
-        return { fs, top: Math.round(top), kicker: phone ? 117 : Math.round(82 + Math.max(28, Math.min(64, h * .06))) };
+        let hasSub = true; try { const c = JSON.parse(localStorage.getItem('gv_static_content') || 'null'); if (c) hasSub = !!String(c.speakers?.sub || '').trim(); } catch { /* keep */ }
+        const fs = Math.max(84, Math.min(250, w * .15));
+        const kicker = Math.round((phone ? 66 : 82) + Math.max(22, Math.min(40, h * .04)));
+        return { fs, top: Math.round(kicker + 52 + fs * .17 - (hasSub ? 0 : 26)), kicker };
     }
     function navTeamTop() { // where the Team page's title sits (remembered from the last visit at this width, else estimated)
         try { const m = JSON.parse(localStorage.getItem('gvTeamTop') || 'null'); if (m && Math.abs(m.w - window.innerWidth) < 40) return m.top; } catch { /* estimate */ }
@@ -1040,7 +1042,7 @@
             } catch { /* ignore */ }
             const spkWord = page === 'speakers' && root.querySelector('.gv-lineup-title span');
             if (spkWord) try { const r = spkWord.getBoundingClientRect(), k = root.querySelector('.gv-lineup-kicker')?.getBoundingClientRect();
-                localStorage.setItem('gvSpeakerWord', JSON.stringify({ w: window.innerWidth, h: window.innerHeight, fs: parseFloat(getComputedStyle(spkWord).fontSize), top: Math.round(r.top + window.scrollY), kicker: k ? Math.round(k.top + window.scrollY) : 130 }));
+                localStorage.setItem('gvSpeakerWord2', JSON.stringify({ w: window.innerWidth, h: window.innerHeight, fs: parseFloat(getComputedStyle(spkWord).fontSize), top: Math.round(r.top + window.scrollY), kicker: k ? Math.round(k.top + window.scrollY) : 130 }));
             } catch { /* ignore */ }
             const teamH1 = page === 'team' && root.querySelector('.gv-sky-head h1');
             if (teamH1) try { localStorage.setItem('gvTeamTop', JSON.stringify({ w: window.innerWidth, top: Math.round(teamH1.getBoundingClientRect().top + window.scrollY) })); } catch { /* ignore */ }
