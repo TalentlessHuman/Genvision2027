@@ -16,7 +16,10 @@
     window.GV.start(data => {
         const items = (data.speakers.items || []).filter(item => text(item.name));
         const slugs = speakerSlugs(items);
-        const index = slugs.indexOf(wanted);
+        // Links keep working when a speaker's title changes (Prof. -> Dr.): match without the title if needed.
+        const bare = v => String(v || '').replace(/^(prof|dr|ms|mrs|mr|shri|smt)-/, '');
+        let index = slugs.indexOf(wanted);
+        if (index < 0) { const hits = slugs.map((v, i) => bare(v) === bare(wanted) ? i : -1).filter(i => i >= 0); if (hits.length === 1) index = hits[0]; }
         const s = items[index];
         const back = `<a class="ev-back gv-pm-back gv-sp-back" href="speakers.html">${icon('ArrowLeft', 18)} All speakers</a>`;
         if (!s) {
