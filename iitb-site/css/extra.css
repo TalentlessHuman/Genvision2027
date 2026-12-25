@@ -2263,3 +2263,11 @@ svg.gv-lb-clip::after { content: none; }
 .gv-badges { row-gap: 100px !important; }
 .gv-idc-holo { right: 10px; bottom: auto; top: 50px; width: 18px; height: 18px; }
 .gv-idc-name { overflow-wrap: anywhere; hyphens: auto; }
+/* no overlap: the lanyard (straps + clip) fits inside the gap above each card */
+.gv-idc-lanyard i { height: 50px !important; }
+.gv-badges { row-gap: 112px !important; padding-top: 100px !important; }
+/* phones: two cards to a row; every card is scaled by the same amount, so they stay identical */
+@media (max-width: 560px) {
+    .gv-badges { grid-template-columns: repeat(2, 132px) !important; column-gap: 14px !important; row-gap: 100px !important; padding-top: 90px !important; }
+    .gv-idc { zoom: .88; }
+}
