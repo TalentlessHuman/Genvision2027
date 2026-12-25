@@ -2154,3 +2154,56 @@ button.gv-lightbox-frame { border: 0; font: inherit; color: inherit; cursor: zoo
 .gv-shelf.is-3d .gv-b3 { opacity: 0; }
 .gv-shelf.is-3d .gv-shelf-board { opacity: 0; }
 .gv-shelf-sec > h2, .gv-shelf-sec > .gv-shelf-sub, .gv-shelf-sec > .gv-shelf-cta { position: relative; z-index: 3; }
+
+/* ================= Events light box, made to look like the real thing =================
+   brushed aluminium case with screws and a rating plate, an opal acrylic panel lit by tubes behind it,
+   backlit prints that curl a little off the glass, steel binder clips, captions in marker on masking tape */
+.gv-lb { padding: 22px 22px 34px !important; border-radius: 10px !important;
+    background:
+        repeating-linear-gradient(90deg, rgba(255,255,255,.035) 0 1px, rgba(0,0,0,.035) 1px 2px, transparent 2px 3px),
+        linear-gradient(180deg, #c9ced4 0%, #9aa1a9 8%, #868d95 50%, #6f767e 92%, #5b6168 100%) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.75), inset 0 -2px 0 rgba(0,0,0,.25), inset 1px 0 0 rgba(255,255,255,.3), inset -1px 0 0 rgba(0,0,0,.2),
+        0 1px 0 #50565d, 0 2px 0 #4b5158, 0 3px 0 #464c53, 0 4px 0 #42474e, 0 5px 0 #3d4249, 0 6px 0 #393e44, 0 7px 0 #34393f, 0 8px 0 #30343a, 0 9px 0 #2b2f35, 0 10px 0 #272a30, 0 11px 0 #22262b, 0 12px 0 #1e2126,
+        0 40px 50px rgba(0,0,0,.55) !important; }
+/* the panel sits in a chamfered recess */
+.gv-lb-panel { position: relative; border-radius: 2px !important; padding: 34px 22px 26px !important; gap: 30px 20px !important;
+    background:
+        radial-gradient(ellipse 120% 90% at 50% 50%, transparent 55%, rgba(120,140,170,.28) 100%),
+        linear-gradient(180deg, transparent 0 14%, rgba(255,255,255,.55) 20%, transparent 27% 47%, rgba(255,255,255,.55) 53%, transparent 60% 80%, rgba(255,255,255,.55) 86%, transparent 93%),
+        linear-gradient(180deg, #eef4fb, #f7faff 50%, #e9f0f8) !important;
+    box-shadow: 0 0 0 3px #545a61, 0 0 0 4px #b5bbc2, inset 0 2px 6px rgba(40,60,90,.35), 0 0 34px 6px rgba(220,236,255,.45) !important; }
+.gv-lb-panel::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(125deg, rgba(255,255,255,.35) 0 12%, transparent 30%); mix-blend-mode: screen; }
+/* backlit prints: bright, the light bleeds round their edges, the bottom corners lift and curl */
+.gv-lb-film { z-index: 1; }
+.gv-lb-sheet { position: relative; overflow: visible !important; border-radius: 1px; background: #fff !important;
+    box-shadow: 0 0 0 1px rgba(0,0,0,.08), 0 0 10px 2px rgba(255,255,255,.95), 0 0 24px 4px rgba(200,225,255,.6), 2px 6px 8px -2px rgba(30,50,80,.28), 4px 18px 16px -10px rgba(30,50,80,.45) !important;
+    transform-origin: 50% 0; transform: perspective(500px) rotateX(-4deg); }
+.gv-lb-sheet img { position: relative; display: block; opacity: 1 !important; filter: brightness(1.12) saturate(1.08) contrast(1.02) !important; }
+.gv-lb-sheet::before { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background: linear-gradient(115deg, rgba(255,255,255,.28) 0 10%, rgba(255,255,255,0) 26% 62%, rgba(255,255,255,.12) 70%, rgba(255,255,255,0) 80%),
+        linear-gradient(180deg, rgba(0,0,0,0) 78%, rgba(0,0,0,.14) 100%),
+        linear-gradient(90deg, rgba(0,0,0,.12), rgba(0,0,0,0) 5% 95%, rgba(0,0,0,.12)); }
+.gv-lb-sheet::after { content: ''; position: absolute; right: -1px; bottom: -1px; width: 22%; aspect-ratio: 1; z-index: 2; pointer-events: none;
+    background: linear-gradient(315deg, rgba(255,255,255,0) 44%, rgba(0,0,0,.22) 50%, rgba(255,255,255,.55) 56%, rgba(255,255,255,0) 72%); }
+.gv-lb-film:hover .gv-lb-sheet { transform: perspective(500px) rotateX(0deg) translateY(-2px); }
+.gv-lb-film:hover .gv-lb-sheet img { filter: brightness(1.16) saturate(1.12) !important; }
+/* steel binder clip (SVG) */
+svg.gv-lb-clip { position: absolute; left: 50%; top: -24px; width: 46px; height: 34px; transform: translateX(-50%) translateZ(8px) !important; z-index: 3;
+    background: none !important; box-shadow: none !important; border-radius: 0; filter: drop-shadow(0 3px 2px rgba(0,0,0,.35)); overflow: visible; }
+svg.gv-lb-clip::after { content: none; }
+/* captions: marker on a strip of masking tape */
+.gv-lb-film em { position: relative; align-self: center; margin-top: 12px !important; padding: 5px 14px 6px !important; color: #1b2a55 !important;
+    font: 700 19px/1.05 'Caveat', cursive !important; transform: rotate(calc(var(--r) * -1.6)); text-align: center;
+    background: linear-gradient(180deg, rgba(255,255,255,.25), rgba(0,0,0,.04)), rgba(236,222,180,.82);
+    clip-path: polygon(2% 8%, 6% 0, 12% 6%, 20% 1%, 30% 5%, 42% 0, 55% 6%, 66% 1%, 78% 5%, 88% 0, 96% 6%, 100% 2%, 98% 50%, 100% 96%, 94% 100%, 86% 94%, 74% 99%, 62% 94%, 50% 100%, 38% 95%, 26% 100%, 14% 94%, 6% 99%, 0 95%, 2% 50%); }
+.gv-lb-film em small { font: 700 14px/1.1 'Caveat', cursive !important; color: #a3262c !important; margin-top: 1px !important; }
+/* case furniture */
+.gv-lb-screw { position: absolute; width: 9px; height: 9px; border-radius: 50%; z-index: 2;
+    background: radial-gradient(circle at 35% 30%, #f4f6f8, #8d949b 55%, #4b5157); box-shadow: 0 1px 1px rgba(0,0,0,.5), inset 0 0 0 1px rgba(0,0,0,.15); }
+.gv-lb-screw::after { content: ''; position: absolute; left: 1.5px; right: 1.5px; top: 4px; height: 1.2px; background: #3a3f45; transform: rotate(35deg); }
+.gv-lb-screw.s1 { left: 7px; top: 7px; } .gv-lb-screw.s2 { right: 7px; top: 7px; } .gv-lb-screw.s3 { left: 7px; bottom: 9px; } .gv-lb-screw.s4 { right: 7px; bottom: 9px; }
+.gv-lb-plate { position: absolute; left: 24px; bottom: 9px; padding: 2px 8px; border-radius: 2px; font: 700 8.5px 'Courier Prime', monospace; letter-spacing: .18em; color: #2c3137;
+    background: linear-gradient(180deg, #e6e9ec, #b7bcc2); box-shadow: inset 0 1px 0 rgba(255,255,255,.8), 0 1px 1px rgba(0,0,0,.35); }
+.gv-lb-switch { right: 26px !important; bottom: 8px !important; width: 30px !important; height: 15px !important; border-radius: 3px !important;
+    background: linear-gradient(180deg, #2a2d32, #121418) !important; box-shadow: inset 0 1px 2px rgba(0,0,0,.8), 0 1px 0 rgba(255,255,255,.4) !important; }
+.gv-lb-switch > i { position: absolute; left: 3px; top: 2px; width: 13px; height: 11px; border-radius: 2px; background: linear-gradient(180deg, #19c07c, #0d7a4d); box-shadow: 0 0 8px rgba(25,192,124,.9), inset 0 1px 0 rgba(255,255,255,.45); }
