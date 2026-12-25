@@ -2889,3 +2889,10 @@ html.gv-warping main { will-change: transform; }
 }
 /* the bottom strip keeps just the arrows */
 .gv-bc-foot { justify-content: flex-end; padding: 0 12px; }
+/* phones: show the whole portrait (4:5) instead of a tight crop, so the face is clear */
+@media (max-width: 860px) {
+    .gv-bc-photo { width: min(68%, 300px); height: auto; aspect-ratio: 4 / 5; margin: 20px auto 0; clip-path: polygon(0 0, 100% 0, 100% 92%, 0 100%); box-shadow: 0 0 0 1px rgba(92, 225, 230, .3); }
+    .gv-bc-photo img { object-position: 50% 30%; }
+    .gv-bc-photo::after { background: linear-gradient(180deg, transparent 70%, rgba(2, 6, 15, .45)); }
+    .gv-bc-info { padding-top: 14px; }
+}
