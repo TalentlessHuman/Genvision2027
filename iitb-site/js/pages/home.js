@@ -255,7 +255,7 @@
 
     // ---------- 3D: instruments rest at an angle, lean toward the cursor, and rock gently with scroll ----------
     function wire3D(main) {
-        const items = [...main.querySelectorAll('.gv-inst > .gv-uv, .gv-inst > .gv-nb, .gv-inst > .gv-lb, .gv-inst > .gv-pcr, .gv-inst > .gv-badges')];
+        const items = [...main.querySelectorAll('.gv-inst > .gv-uv, .gv-inst > .gv-nb, .gv-inst > .gv-lb, .gv-inst > .gv-pcr')]; // speaker cards tilt one by one (wireCards)
         if (!items.length || reduced()) return;
         const fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
         const state = new Map(items.map(el => [el, { px: 0, py: 0 }]));
@@ -326,6 +326,20 @@
         if ('IntersectionObserver' in window) new IntersectionObserver(([en]) => {
             visible = en.isIntersecting; if (visible && !raf) raf = requestAnimationFrame(loop);
         }).observe(row);
+    }
+
+    // each speaker card is its own 3D object: it swings on its lanyard and, under the cursor, turns toward it
+    function wireCards(main) {
+        if (reduced() || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+        main.querySelectorAll('.gv-idc').forEach(card => {
+            card.addEventListener('pointermove', e => {
+                const b = card.getBoundingClientRect();
+                const x = Math.max(-1, Math.min(1, (e.clientX - b.left) / b.width * 2 - 1)), y = Math.max(-1, Math.min(1, (e.clientY - b.top) / b.height * 2 - 1));
+                card.style.setProperty('--ty', `${(x * 18).toFixed(1)}deg`);
+                card.style.setProperty('--tx', `${(-y * 10).toFixed(1)}deg`);
+            });
+            card.addEventListener('pointerleave', () => { card.style.removeProperty('--ty'); card.style.removeProperty('--tx'); });
+        });
     }
 
     function render(data, { announcements = [], seats = {} }) {
@@ -493,6 +507,7 @@
                 if (hasCountdown) wireClock(main, h.countdownDate);
                 wireHelix(main);
                 wire3D(main);
+                wireCards(main);
                 wireSponsorTiles(main);
                 wireBottles(main);
                 // real 3D bottles (WebGL); the CSS bottles stay if WebGL or modules are unavailable
