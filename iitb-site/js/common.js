@@ -187,52 +187,47 @@
             stage.querySelector('.gv-fx-cons').animate([{ opacity: 1 }, { opacity: .25 }], { duration: 500 * T, delay: 1300 * T, fill: 'forwards' });
             return 1950 * T;
         },
-        // Speakers: a speaker's ID card drops in on its lanyard and swings, turns to face you, and you fly into its
-        // photo window; the stage lights come up and the giant "SPEAKERS" rises into place
+        // Speakers: the stage goes dark, three spotlight beams sweep across searching, meet on the middle and light
+        // up "SPEAKERS" letter by letter; then the stage lights come up
         speakers(stage, lite) {
             let title = 'Speakers';
             try { const c = JSON.parse(localStorage.getItem('gv_static_content') || 'null'); title = (c?.speakers?.title || c?.navigation?.speakers || title).trim(); } catch { /* default */ }
-            const vw = window.innerWidth, vh = window.innerHeight, word = navSpeakerWord();
-            stage.innerHTML = `<i class="gv-navfx-flash is-speakers"></i>
-                <div class="gv-fx-badge"><i class="gv-fx-strap"></i>
-                    <span class="gv-idc-card gv-fx-card"><span class="gv-idc-face">
-                        <span class="gv-idc-head"><b>GENVISION</b><small>2027 · IIT BOMBAY</small></span>
-                        <span class="gv-idc-role-tag">SPEAKER</span>
-                        <span class="gv-idc-photo gv-fx-photo"><i></i></span>
-                        <b class="gv-idc-name">Meet the speakers</b><span class="gv-idc-org">29th Genvision · BIOVINCI</span>
-                        <span class="gv-idc-foot"><i class="gv-idc-bar"></i><small>SPK · ALL LABS</small></span>
-                    </span></span>
-                </div>
+            const vw = window.innerWidth, vh = window.innerHeight, word = navSpeakerWord(), T = lite ? .85 : 1;
+            const letters = [...title.toUpperCase()].map((ch, i) => `<span style="--i:${i}">${ch === ' ' ? '&nbsp;' : esc(ch)}</span>`).join('');
+            const origins = [[.12, -.04], [.5, -.08], [.88, -.04]];
+            stage.innerHTML = `<i class="gv-navfx-flash is-speakers"></i><i class="gv-fx-dark"></i>
                 <i class="gv-fx-stagelight"></i>
-                <div class="gv-fx-spkword" style="top:${word.top}px;font-size:${word.fs}px"><span>${esc(title)}</span></div>
+                <div class="gv-fx-spkword is-letters" style="top:${word.top}px;font-size:${word.fs}px"><span>${letters}</span></div>
+                ${origins.map(([x, y], i) => `<i class="gv-fx-beam b${i}" style="left:${x * 100}%;top:${y * 100}%"><i></i></i>`).join('')}
                 <p class="gv-fx-spkkicker" style="top:${word.kicker}px">29<sup>th</sup> Genvision · BIOVINCI</p>`;
-            const T = lite ? .85 : 1, badge = stage.querySelector('.gv-fx-badge'), card = stage.querySelector('.gv-fx-card'), photo = stage.querySelector('.gv-fx-photo');
-            // measured at rest, before anything moves: the zoom later flies into this window
-            const pr = photo.getBoundingClientRect(), br = badge.getBoundingClientRect();
-            const k = Math.max(vw / pr.width, vh / pr.height) * 1.25, ox = pr.left + pr.width / 2, oy = pr.top + pr.height / 2;
-            stage.querySelector('.gv-navfx-flash').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320 * T, easing: 'ease-in', fill: 'forwards' });
-            // drops in on its lanyard and swings to rest
-            badge.animate([
-                { transform: `translateY(${-vh * .7}px) rotate(0deg)` },
-                { transform: 'translateY(0) rotate(9deg)', offset: .4, easing: 'ease-out' },
-                { transform: 'translateY(0) rotate(-5deg)', offset: .62, easing: 'ease-in-out' },
-                { transform: 'translateY(0) rotate(2deg)', offset: .82, easing: 'ease-in-out' },
-                { transform: 'translateY(0) rotate(0deg)' }
-            ], { duration: 950 * T, delay: 120 * T, fill: 'backwards' });
-            card.animate([{ transform: 'rotateY(-35deg)' }, { transform: 'rotateY(18deg)', offset: .5 }, { transform: 'rotateY(0deg)' }], { duration: 950 * T, delay: 120 * T, easing: 'ease-in-out', fill: 'both' });
-            // then fly into the photo window until it fills the screen
-            const zoomer = document.createElement('div');
-            zoomer.className = 'gv-fx-zoomer';
-            badge.replaceWith(zoomer); zoomer.appendChild(badge);
-            zoomer.style.transformOrigin = `${ox}px ${oy}px`;
-            zoomer.animate([{ transform: 'none' }, { transform: `translate(${vw / 2 - ox}px, ${vh / 2 - oy}px) scale(${k})` }], { duration: 460 * T, delay: 1080 * T, easing: 'cubic-bezier(.6,0,.85,.4)', fill: 'both' });
-            zoomer.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200 * T, delay: 1440 * T, fill: 'both' });
-            // stage lights come up and the giant word rises into place
-            stage.querySelector('.gv-fx-stagelight').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500 * T, delay: 1380 * T, fill: 'both' });
-            stage.querySelector('.gv-fx-spkword span').animate([{ opacity: 0, transform: 'translateY(45%) scaleY(.6)', filter: 'blur(6px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }],
-                { duration: 560 * T, delay: 1420 * T, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'both' });
-            stage.querySelector('.gv-fx-spkkicker').animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 380 * T, delay: 1650 * T, fill: 'both' });
-            return 2100 * T;
+            stage.querySelector('.gv-navfx-flash').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300 * T, easing: 'ease-in', fill: 'forwards' });
+            const dark = stage.querySelector('.gv-fx-dark');
+            dark.animate([{ opacity: 0 }, { opacity: 1, offset: .2 }, { opacity: 1, offset: .75 }, { opacity: 0 }], { duration: 2000 * T, fill: 'both' });
+            // each beam sweeps, crosses the others, then settles pointing at the word
+            const ty = word.top + word.fs * .4, spots = [vw * .3, vw * .5, vw * .7];
+            const aim = (x0, y0, tx, ty2) => -Math.atan2(tx - x0, ty2 - y0) * 180 / Math.PI;
+            stage.querySelectorAll('.gv-fx-beam').forEach((beam, i) => {
+                const x0 = origins[i][0] * vw, y0 = origins[i][1] * vh;
+                const sweep = [[-38, 30, -20], [28, -32, 18], [34, -26, 22]][i];
+                beam.animate([
+                    { transform: `rotate(${sweep[0]}deg)`, opacity: 0 },
+                    { transform: `rotate(${sweep[0] * .8}deg)`, opacity: 1, offset: .12 },
+                    { transform: `rotate(${sweep[1]}deg)`, offset: .45 },
+                    { transform: `rotate(${sweep[2]}deg)`, offset: .7 },
+                    { transform: `rotate(${aim(x0, y0, spots[i], ty)}deg)`, opacity: 1 }
+                ], { duration: 1250 * T, delay: 250 * T, easing: 'cubic-bezier(.45,.05,.4,1)', fill: 'both' });
+                beam.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400 * T, delay: 1750 * T, fill: 'forwards', composite: 'replace' });
+            });
+            // letters light up one by one, left to right, as the beams arrive
+            const spans = stage.querySelectorAll('.gv-fx-spkword span span');
+            spans.forEach((sp, i) => sp.animate([
+                { opacity: .04, filter: 'brightness(1)' },
+                { opacity: 1, filter: 'brightness(2.6) drop-shadow(0 0 18px rgba(92,225,230,.9))', offset: .35 },
+                { opacity: 1, filter: 'brightness(1)' }
+            ], { duration: 520 * T, delay: (1150 + i * (420 / Math.max(1, spans.length - 1))) * T, easing: 'ease-out', fill: 'both' }));
+            stage.querySelector('.gv-fx-stagelight').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500 * T, delay: 1650 * T, fill: 'both' });
+            stage.querySelector('.gv-fx-spkkicker').animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 360 * T, delay: 1800 * T, fill: 'both' });
+            return 2250 * T;
         }
     };
     function navSpeakerWord() { // where the giant word sits on the Speakers page (remembered from the last visit at this width, else estimated)
