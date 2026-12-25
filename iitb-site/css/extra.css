@@ -1433,3 +1433,61 @@ button.gv-lightbox-frame { border: 0; font: inherit; color: inherit; cursor: zoo
 @media (prefers-reduced-motion: reduce) { .gv-tc { animation: none; } #root .gv-set-head h1, .gv-pack-foil { animation: none; } }
 #root .gv-set-head p, #root .gv-set-hint { text-align: center !important; margin-left: auto; margin-right: auto; }
 @media (min-width: 601px) { .gv-packs { flex-wrap: wrap; overflow: visible; gap: 10px; } .gv-pack { flex: 1 1 0; min-width: 92px; max-width: 120px; } .gv-pack b { font-size: 15px; } }
+
+/* ================= Team: constellations in a night sky ================= */
+.gv-sky { position: relative; width: 100vw; margin-left: calc(50% - 50vw); padding: clamp(40px, 6vw, 80px) clamp(14px, 4vw, 48px) 90px; overflow: hidden; color: #eef4fb;
+    background: radial-gradient(ellipse 80% 50% at 50% 0%, #1a1946 0%, transparent 70%), radial-gradient(ellipse 60% 40% at 80% 90%, rgba(60, 30, 110, .45), transparent 70%), linear-gradient(180deg, #070a1f, #03040d 60%, #050515); }
+.gv-sky-stars { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.gv-sky > *:not(canvas) { position: relative; }
+.gv-sky-head { max-width: 900px; margin: 0 auto 30px; text-align: center; }
+#root .gv-sky-head h1 { margin: 0; font: italic 400 clamp(52px, 8vw, 110px)/1 'IM Fell English', Georgia, serif; color: #fff6e0; text-shadow: 0 0 30px rgba(255, 220, 150, .35); text-align: center; }
+#root .gv-sky-head p { margin: 10px auto 12px; font: 600 12.5px 'Poppins', sans-serif; letter-spacing: .26em; text-transform: uppercase; color: rgba(238, 244, 251, .65); text-align: center !important; }
+.gv-sky-switch { font: 600 13px 'Poppins', sans-serif; color: #9ff3ff !important; text-decoration: none; }
+.gv-sky-switch:hover { text-decoration: underline; }
+.gv-sky-map { max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px 34px; }
+.gv-const { position: relative; height: var(--h); margin: 0; }
+.gv-const.is-guiding { grid-column: 1 / -1; width: min(560px, 100%); justify-self: center; }
+.gv-const-field { position: absolute; inset: 0 0 52px; }
+.gv-const-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.gv-const-lines line { stroke: var(--tint); stroke-opacity: .35; stroke-width: 1.2; vector-effect: non-scaling-stroke; stroke-dasharray: 2 3; }
+.gv-const:hover .gv-const-lines line { stroke-opacity: .75; stroke-dasharray: none; }
+.gv-const figcaption { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; }
+.gv-const figcaption b { display: block; font: italic 400 clamp(22px, 2.2vw, 28px)/1 'IM Fell English', Georgia, serif; color: var(--tint); text-shadow: 0 0 14px color-mix(in srgb, var(--tint) 50%, transparent); }
+.gv-const figcaption small { font: 600 10.5px 'Poppins', sans-serif; letter-spacing: .24em; text-transform: uppercase; color: rgba(238, 244, 251, .45); }
+.gv-const.is-guiding figcaption b { font-size: clamp(28px, 3vw, 38px); }
+
+/* stars (positioned inside the box above the caption) */
+.gv-star { position: absolute; width: calc(var(--s) * 2.4); height: calc(var(--s) * 2.4); margin: calc(var(--s) * -1.2) 0 0 calc(var(--s) * -1.2); padding: 0; border: 0; background: none; cursor: pointer; z-index: 1; }
+.gv-star-core { position: absolute; left: 50%; top: 50%; width: var(--s); height: var(--s); transform: translate(-50%, -50%); border-radius: 50%;
+    background: radial-gradient(circle, #fff 0 22%, color-mix(in srgb, var(--tint) 80%, #fff) 40%, transparent 72%); box-shadow: 0 0 calc(var(--s) * .9) color-mix(in srgb, var(--tint) 70%, transparent), 0 0 calc(var(--s) * 2) color-mix(in srgb, var(--tint) 35%, transparent);
+    animation: gvTwinkle 3.2s ease-in-out infinite; animation-delay: calc(-1 * var(--d)); }
+.gv-star-core::before, .gv-star-core::after { content: ''; position: absolute; left: 50%; top: 50%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .85), transparent); transform: translate(-50%, -50%); }
+.gv-star-core::before { width: calc(var(--s) * 2.6); height: 1px; }
+.gv-star-core::after { width: 1px; height: calc(var(--s) * 2.6); background: linear-gradient(180deg, transparent, rgba(255, 255, 255, .85), transparent); }
+.gv-star.r2 .gv-star-core::before, .gv-star.r2 .gv-star-core::after, .gv-star.r3 .gv-star-core::before, .gv-star.r3 .gv-star-core::after { opacity: .5; }
+@keyframes gvTwinkle { 0%, 100% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 50% { opacity: .7; transform: translate(-50%, -50%) scale(.82); } }
+.gv-star:hover .gv-star-core, .gv-star:focus-visible .gv-star-core, .gv-star.is-on .gv-star-core { animation: none; transform: translate(-50%, -50%) scale(1.6); }
+.gv-star:focus-visible { outline: none; }
+
+/* the portrait that appears from a star */
+.gv-star-card { position: absolute; left: 50%; bottom: calc(100% + 8px); z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 190px; padding: 14px 12px 12px; border-radius: 6px; text-align: center; pointer-events: none;
+    background: rgba(8, 10, 30, .92); box-shadow: 0 16px 40px rgba(0, 0, 0, .6), 0 0 30px color-mix(in srgb, var(--tint) 30%, transparent);
+    opacity: 0; transform: translate(-50%, 8px) scale(.92); transition: opacity .2s, transform .25s; }
+.gv-star.is-below .gv-star-card { bottom: auto; top: calc(100% + 8px); transform: translate(-50%, -8px) scale(.92); }
+.gv-star.is-left .gv-star-card { left: auto; right: -20px; transform: translateY(8px) scale(.92); }
+.gv-star.is-right .gv-star-card { left: -20px; transform: translateY(8px) scale(.92); }
+.gv-star:hover .gv-star-card, .gv-star:focus-visible .gv-star-card, .gv-star.is-on .gv-star-card { opacity: 1; transform: translate(-50%, 0) scale(1); }
+.gv-star.is-left:hover .gv-star-card, .gv-star.is-left:focus-visible .gv-star-card, .gv-star.is-left.is-on .gv-star-card,
+.gv-star.is-right:hover .gv-star-card, .gv-star.is-right:focus-visible .gv-star-card, .gv-star.is-right.is-on .gv-star-card { transform: none; }
+.gv-star:hover, .gv-star:focus-visible, .gv-star.is-on { z-index: 6; }
+.gv-star-card img, .gv-star-card em { width: 92px; height: 92px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 3px color-mix(in srgb, var(--tint) 70%, transparent), 0 0 24px color-mix(in srgb, var(--tint) 50%, transparent); }
+.gv-star-card em { display: grid; place-items: center; font: 400 30px 'Anton', sans-serif; font-style: normal; color: #fff; background: #1b1f45; }
+.gv-star-card b { font: 600 14px/1.25 'Poppins', sans-serif; color: #fff; }
+.gv-star-card small { font: 500 11.5px/1.35 'Poppins', sans-serif; color: color-mix(in srgb, var(--tint) 80%, #fff); }
+
+@media (max-width: 980px) { .gv-sky-map { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 600px) {
+    .gv-sky-map { grid-template-columns: 1fr; gap: 26px; }
+    .gv-star-card { width: 160px; }
+}
+@media (prefers-reduced-motion: reduce) { .gv-star-core { animation: none; } }
