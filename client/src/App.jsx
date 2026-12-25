@@ -37,6 +37,7 @@ import {
 
 import api from './api';
 import Portal from './Portal';
+import BioArcade from './arcade';
 import { publicUrl } from './publicSite';
 import EventPage, { eventSlug } from './EventPage';
 import PortalAdmin from './PortalAdmin';
@@ -2064,13 +2065,18 @@ setAnnouncements(res.data);
 
                 {page === 'game' && (
 
-                    <section className="page-section">
+                    // Bio-Arcade cabinet; the previous Game Corner stays available at /game?classic
+                    new URLSearchParams(window.location.search).has('classic')
+                        ? (
+                            <section className="page-section">
 
-                        {pageHeader('game')}
+                                {pageHeader('game')}
 
-                        <Games content={data.game} />
+                                <Games content={data.game} />
 
-                    </section>
+                            </section>
+                        )
+                        : <BioArcade content={data.game} api={api} games={games} title={data.navigation?.game} />
 
                 )}
 
