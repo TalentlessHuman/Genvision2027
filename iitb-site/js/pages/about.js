@@ -1,6 +1,6 @@
 /*
  * About page as a magazine feature: Genvision's own "Issue Nº 29".
- * Cover (painted leaf as the cover photo, masthead, cover lines), cover story with a
+ * Cover (painted butterfly-wing scales as the cover photo, masthead, cover lines), cover story with a
  * pull quote and an "At a glance" box, a numbered spread of the theme examples, and a back page.
  * Backup of the previous design: about-classic.html (js/pages/about-classic.js).
  */
@@ -85,9 +85,9 @@
             html,
             title: 'About',
             after(main) {
-                // the cover photo is the painted leaf, made off the main thread
+                // the cover photo: iridescent butterfly-wing scales, painted off the main thread
                 const cv = main.querySelector('.gv-cover-photo');
-                if (cv && window.GVArt) GVArt.leafImage(window.innerWidth < 700 ? 1.1 : 1.6).then(img => {
+                if (cv && window.GVArt) GVArt.panelImage('scales', window.innerWidth < 700 ? 1.1 : 1.6).then(img => {
                     cv.width = img.width; cv.height = img.height;
                     cv.getContext('2d').drawImage(img, 0, 0);
                     cv.classList.add('is-in');
