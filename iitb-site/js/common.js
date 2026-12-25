@@ -49,7 +49,10 @@
         document.documentElement.appendChild(veil);
         navArrive = { kind, veil, t0: 0 };
         const fade = () => { if (!veil.isConnected) return; veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ['events', 'schedule', 'team', 'speakers', 'gallery', 'testimonials', 'nearby', 'contact'].includes(kind) ? 260 : 650, easing: 'cubic-bezier(.3,.6,.3,1)', fill: 'forwards' }).onfinish = () => veil.remove(); };
-        if (!NAV_ARRIVE[kind]) {
+        if (kind === 'home') {
+            // the home page lifts the veil once its microscope slide is painted (from the saved picture this is quick)
+            window.addEventListener('gv:home-painted', () => setTimeout(fade, 60), { once: true });
+        } else if (!NAV_ARRIVE[kind]) {
             const lift = () => setTimeout(fade, 120);
             if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', lift, { once: true }); else lift();
         }
@@ -797,6 +800,12 @@
             if (navReduced()) return;
             ['train-head', 'train-mid', 'train-track', 'arcade-cabinet', 'printer'].forEach(n => { const im = new Image(); im.src = navFxAsset(n); });
             let gl = false; try { gl = !!document.createElement('canvas').getContext('webgl2'); } catch { /* no WebGL */ }
+            // paint and save the home page's microscope pictures now, in a worker, so the Home transition lands on a ready page
+            if (!document.body.matches('[data-page="home"]')) {
+                const warm = () => window.GVArt?.warm?.();
+                if (window.GVArt) warm();
+                else { const sc = document.createElement('script'); sc.src = new URL('js/home-art.js', document.baseURI).href; sc.onload = warm; document.head.appendChild(sc); }
+            }
             if (gl && !document.body.matches('[data-page="nearby"]')) import(new URL('js/pages/doors3d.js', document.baseURI).href).then(m => { window.__gvDoors3d = m; }).catch(() => {});
         };
         const idle = window.requestIdleCallback || (f => setTimeout(f, 1200));

@@ -600,13 +600,10 @@
     if (IN_WORKER) {
         self.onmessage = e => {
             const { id, job, scale } = e.data;
-            if (job === 'field') {
-                const c = paintField(canvas(1, 1), scale);
-                const bmp = c.transferToImageBitmap();
-                self.postMessage({ id, job, bmp }, [bmp]);
-            } else if (job.startsWith('panel:')) {
-                const bmp = paintPanel(job.slice(6), scale).transferToImageBitmap();
-                self.postMessage({ id, job, bmp }, [bmp]);
+            if (job === 'field' || job.startsWith('panel:')) {
+                // painted once, then saved as a picture so later visits skip the painting
+                const c = job === 'field' ? paintField(canvas(1, 1), scale) : paintPanel(job.slice(6), scale);
+                c.convertToBlob({ type: 'image/webp', quality: .92 }).then(blob => self.postMessage({ id, job, blob }));
             } else if (job === 'ambient') {
                 paintAmbient(blob => self.postMessage({ id, job, blob }));
             }
@@ -627,24 +624,42 @@
             } catch (err) { reject(err); }
         });
     }
-    // Paint the slide (bitmap) and the backdrop (image URL), off the main thread when possible.
-    // Each picture is painted once per page view; later renders reuse it.
+    // Paint the slide and the backdrop off the main thread, and keep the finished pictures in the browser's
+    // cache: the painting takes a few seconds, so later visits (and the Home transition) show them at once.
+    const VER = 'v1', CACHE = 'gv-art';
+    const keyURL = k => new URL('__gv-art/' + k + '-' + VER + '.webp', document.baseURI).href;
+    const toBlob = c => new Promise(r => c.toBlob ? c.toBlob(r, 'image/webp', .92) : c.convertToBlob({ type: 'image/webp', quality: .92 }).then(r));
+    async function cachedBlob(key, make) {
+        let store = null;
+        try { store = await caches.open(CACHE); const hit = await store.match(keyURL(key)); if (hit) return await hit.blob(); } catch { /* no cache storage */ }
+        const blob = await make();
+        try { if (store && blob) { await store.put(keyURL(key), new Response(blob, { headers: { 'content-type': 'image/webp' } })); markReady(key); } } catch { /* full or blocked */ }
+        return blob;
+    }
+    function markReady(key) { try { localStorage.setItem('gvArt-' + key, VER); } catch { /* ignore */ } }
     const memo = {};
     function fieldImage(scale) {
-        return memo['f' + scale] || (memo['f' + scale] = paintFieldImage(scale));
-    }
-    function paintFieldImage(scale) {
-        return inWorker('field', scale).then(d => d.bmp).catch(() => new Promise(r => setTimeout(() => r(paintField(document.createElement('canvas'), scale)), 50)));
+        return memo['f' + scale] || (memo['f' + scale] = cachedBlob('field-' + scale, () => inWorker('field', scale).then(d => d.blob)
+            .catch(() => new Promise(r => setTimeout(() => r(toBlob(paintField(document.createElement('canvas'), scale))), 50))))
+            .then(b => createImageBitmap(b))
+            .catch(() => paintField(document.createElement('canvas'), scale)));
     }
     function panelImage(name, scale) {
         const key = 'p' + name + scale;
-        return memo[key] || (memo[key] = inWorker('panel:' + name, scale).then(d => d.bmp)
-            .catch(() => new Promise(r => setTimeout(() => r(paintPanel(name, scale)), 30))));
+        return memo[key] || (memo[key] = cachedBlob('panel-' + name + '-' + scale, () => inWorker('panel:' + name, scale).then(d => d.blob)
+            .catch(() => new Promise(r => setTimeout(() => r(toBlob(paintPanel(name, scale))), 30))))
+            .then(b => createImageBitmap(b))
+            .catch(() => paintPanel(name, scale)));
     }
     function ambientURL() {
-        return memo.amb || (memo.amb = inWorker('ambient').then(d => URL.createObjectURL(d.blob))
-            .catch(() => new Promise(r => setTimeout(() => paintAmbient(b => r(URL.createObjectURL(b))), 50))));
+        return memo.amb || (memo.amb = cachedBlob('ambient', () => inWorker('ambient').then(d => d.blob)
+            .catch(() => new Promise(r => setTimeout(() => paintAmbient(r), 50))))
+            .then(b => URL.createObjectURL(b)));
     }
+    // true when the home slide for this screen size is already saved
+    function ready() { const s = window.innerWidth < 860 ? 1.1 : 1.5; try { return localStorage.getItem('gvArt-field-' + s) === VER && localStorage.getItem('gvArt-ambient') === VER; } catch { return false; } }
+    // paint and save the home pictures ahead of time (called on other pages while they are idle)
+    function warm() { if (ready()) return; fieldImage(window.innerWidth < 860 ? 1.1 : 1.5).catch(() => {}); ambientURL().catch(() => {}); }
 
-    window.GVArt = { paintField, drawHelix, paintAmbient, fieldImage, panelImage, ambientURL, W, H };
+    window.GVArt = { paintField, drawHelix, paintAmbient, fieldImage, panelImage, ambientURL, ready, warm, W, H };
 })();
