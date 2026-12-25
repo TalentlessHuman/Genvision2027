@@ -1518,7 +1518,7 @@ button.gv-lightbox-frame { border: 0; font: inherit; color: inherit; cursor: zoo
   background: linear-gradient(180deg, rgba(10, 28, 24, .92), rgba(6, 18, 16, .96)); border-radius: 6px; overflow: hidden;
   box-shadow: 0 30px 80px rgba(0, 0, 0, .45), 0 0 60px rgba(120, 220, 170, .08); }
 #root .gv-chat-head { display: flex; align-items: center; gap: 14px; padding: 16px 20px; background: rgba(255, 255, 255, .05); box-shadow: 0 1px 0 rgba(255,255,255,.06); }
-#root .gv-chat-avatar { width: 48px; height: 48px; border-radius: 50%; background: #f6f1e3; display: grid; place-items: center; flex: none; box-shadow: 0 0 0 3px rgba(120, 220, 170, .25); }
+#root .gv-chat-avatar { width: 48px; height: 48px; border-radius: 50%; background: #06120f; display: grid; place-items: center; flex: none; box-shadow: 0 0 0 3px rgba(120, 220, 170, .25); }
 #root .gv-chat-avatar img { width: 36px; height: 36px; object-fit: contain; }
 #root .gv-chat-head div { flex: 1; min-width: 0; }
 #root .gv-chat-head h1 { margin: 0; font-size: 1.2rem; line-height: 1.2; color: #f6f1e3; text-align: left; letter-spacing: .01em; }
