@@ -66,6 +66,7 @@
     // Paint the slide once, then show it twice: sharp under the lens, blurred around it.
     // the loading screen in index.html stays up until the microscope slide is on screen
     function bootDone() {
+        window.dispatchEvent(new Event('gv:home-painted'));
         const boot = document.getElementById('gv-boot');
         if (!boot || boot.classList.contains('is-focused')) return;
         // the logo snaps into sharp focus, then the page appears
@@ -708,11 +709,18 @@
                 wireBottles(main);
                 // real 3D bottles (WebGL); the CSS bottles stay if WebGL or modules are unavailable
                 const shelf = main.querySelector('.gv-shelf');
+                // started only when the shelf is close to the screen: setting up WebGL briefly freezes the page,
+                // so it must not happen while the first screen is appearing
                 if (shelf && !shelf.dataset.gl) {
                     shelf.dataset.gl = '1';
-                    import(new URL('js/pages/shelf3d.js', document.baseURI).href)
-                        .then(m => document.fonts.ready.then(() => m.mountShelf3D(shelf)))
+                    const mount = () => import(new URL('js/pages/shelf3d.js', document.baseURI).href)
+                        .then(m => document.fonts.ready.then(() => { if (shelf.isConnected) m.mountShelf3D(shelf); }))
                         .catch(() => {});
+                    const idle = window.requestIdleCallback || (f => setTimeout(f, 200));
+                    if ('IntersectionObserver' in window) {
+                        const io3 = new IntersectionObserver(es => { if (es.some(en => en.isIntersecting)) { io3.disconnect(); idle(mount, { timeout: 600 }); } }, { rootMargin: '900px 0px' });
+                        io3.observe(shelf);
+                    } else idle(mount, { timeout: 3000 });
                 }
                 main.querySelectorAll('[data-announcement]').forEach(button =>
                     button.addEventListener('click', () => openAnnouncement(announcements[Number(button.dataset.announcement)])));
