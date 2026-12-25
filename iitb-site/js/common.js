@@ -592,7 +592,7 @@
         // while the page is idle, fetch what the transitions show: the rendered train, and the 3D doors (WebGL only)
         const preload = () => {
             if (navReduced()) return;
-            ['train-head', 'train-mid', 'train-track', 'arcade-cabinet'].forEach(n => { const im = new Image(); im.src = navFxAsset(n); });
+            ['train-head', 'train-mid', 'train-track', 'arcade-cabinet', 'printer'].forEach(n => { const im = new Image(); im.src = navFxAsset(n); });
             let gl = false; try { gl = !!document.createElement('canvas').getContext('webgl2'); } catch { /* no WebGL */ }
             if (gl && !document.body.matches('[data-page="nearby"]')) import(new URL('js/pages/doors3d.js', document.baseURI).href).then(m => { window.__gvDoors3d = m; }).catch(() => {});
         };
@@ -806,12 +806,12 @@
                 <p class="hd">Genvision 2027<br><span>New announcement</span></p>
                 <p class="meta"><span>${esc(item.category || 'Update')}</span><span>${esc(when)}</span></p>
                 <h3>${esc(item.title)}</h3>
-                ${text ? `<p class="tx">${esc(text.length > 120 ? text.slice(0, 118).trimEnd() + '…' : text)}</p>` : ''}
+                ${text ? `<p class="tx">${esc(text.length > 96 ? text.slice(0, 94).trimEnd() + '…' : text)}</p>` : ''}
                 ${fresh.length > 1 ? `<p class="more">+ ${fresh.length - 1} more on the home page</p>` : ''}
                 <div class="acts"><button type="button" class="read">Read it</button><button type="button" class="tear">Tear off</button></div>
                 <i class="edge"></i>
             </div></div>
-            <div class="gv-printer-body" aria-hidden="true"><i class="slot"></i><i class="led"></i><b>GV · LAB</b><i class="vent"></i></div>`;
+            <img class="gv-printer-img" src="${navFxAsset('printer')}" alt=""><i class="gv-printer-led" aria-hidden="true"></i>`;
         document.body.appendChild(el);
         const remember = () => { try { localStorage.setItem('gvAnnSeen', JSON.stringify([...seen, keyOf(item)].slice(-60))); } catch { /* ignore */ } };
         const leave = tear => {
