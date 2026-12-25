@@ -1636,3 +1636,93 @@ button.gv-lightbox-frame { border: 0; font: inherit; color: inherit; cursor: zoo
 .gv-slide-menu .side-menu .menu-link.active { background: rgba(92, 225, 230, .13) !important; color: #fff !important; }
 .gv-slide-menu .side-menu .menu-link.active::before { opacity: 1; filter: drop-shadow(0 0 4px rgba(92, 225, 230, .9)); }
 @media (prefers-reduced-motion: reduce) { .gv-slide-menu .side-menu { animation: none; } }
+
+/* ===== Gallery: darkroom under a red safelight ===== */
+#root > main:has(.gv-dr) { max-width: none; padding: 0; }
+#root .gv-dr { position: relative; overflow: hidden; min-height: 100vh; margin-top: -100px; padding: 150px clamp(16px, 5vw, 70px) 110px; color: #f3d9cf;
+  background: radial-gradient(ellipse 70% 45% at 82% 6%, rgba(220, 30, 20, .32), transparent 70%), radial-gradient(ellipse 90% 60% at 50% 110%, rgba(90, 8, 6, .5), transparent 70%),
+    linear-gradient(180deg, #170706, #0b0303 60%, #090202); }
+#root .gv-dr::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .5; /* film grain */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .1 0 0 0 0 .1 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+/* the safelight */
+#root .gv-dr-lamp { position: absolute; right: clamp(20px, 9vw, 160px); top: 70px; width: 86px; height: 58px; border-radius: 6px 6px 3px 3px; background: linear-gradient(180deg, #2a1a17, #140b09);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .6); }
+#root .gv-dr-lamp::before { content: ''; position: absolute; left: 50%; top: -80px; width: 2px; height: 80px; background: #2b1d1a; }
+#root .gv-dr-lamp i { position: absolute; left: 10px; right: 10px; bottom: 8px; height: 30px; border-radius: 2px; background: radial-gradient(ellipse at 50% 40%, #ff6a4d, #d4160c 55%, #7c0905);
+  box-shadow: 0 0 22px 6px rgba(255, 40, 20, .55), 0 0 90px 30px rgba(220, 20, 10, .25); animation: gvSafelight 5s ease-in-out infinite; }
+@keyframes gvSafelight { 0%, 100% { opacity: 1; } 47% { opacity: .92; } 50% { opacity: .8; } 53% { opacity: .95; } }
+#root .gv-dr-head { position: relative; max-width: 1200px; margin: 0 auto 36px; }
+#root .gv-dr-head h1 { margin: 0; font: italic 400 clamp(54px, 9vw, 112px)/1 'IM Fell English', Georgia, serif; color: #ffd9cc; text-align: left;
+  text-shadow: 0 0 28px rgba(255, 60, 40, .45); letter-spacing: -.01em; }
+#root .gv-dr-head p { margin: 10px 0 0; font: 700 clamp(20px, 2.4vw, 28px) 'Caveat', cursive; color: #e99a8a; text-align: left; }
+/* developing tray with the first print */
+#root .gv-dr-bench { position: relative; max-width: 1200px; margin: 0 auto 70px; display: grid; grid-template-columns: minmax(0, 620px) 1fr; gap: 36px; align-items: center; }
+#root .gv-dr-tray { position: relative; padding: 18px; border-radius: 10px; cursor: pointer; transform: perspective(1200px) rotateX(18deg); transform-origin: 50% 100%;
+  background: linear-gradient(180deg, #3a3634, #1c1a19); box-shadow: inset 0 2px 0 rgba(255,255,255,.12), inset 0 -6px 14px rgba(0,0,0,.6), 0 30px 50px rgba(0,0,0,.6), 0 0 50px rgba(255, 40, 20, .12); }
+#root .gv-dr-liquid { position: relative; overflow: hidden; border-radius: 4px; aspect-ratio: 16 / 10; background: radial-gradient(ellipse at 30% 20%, rgba(255, 90, 60, .25), transparent 60%), #1a0907;
+  box-shadow: inset 0 0 30px rgba(0,0,0,.8); }
+#root .gv-dr-tray-print { position: absolute; inset: 9% 10%; padding: 10px; background: #f1ebe0; transform: rotate(-2deg); box-shadow: 0 6px 16px rgba(0,0,0,.4); }
+#root .gv-dr-tray-print img { width: 100%; height: 100%; object-fit: cover; display: block; filter: grayscale(1) brightness(2.6) contrast(.25); opacity: .12; transition: filter 6s ease, opacity 4.5s ease; }
+#root .gv-dr-tray.is-dev .gv-dr-tray-print img { filter: none; opacity: 1; }
+#root .gv-dr-liquid::after { content: ''; position: absolute; inset: 0; pointer-events: none; /* developer liquid sheen over the print */
+  background: linear-gradient(115deg, transparent 20%, rgba(255, 120, 90, .18) 35%, transparent 50%), rgba(120, 15, 8, .28); mix-blend-mode: screen; animation: gvSheen 7s ease-in-out infinite; }
+@keyframes gvSheen { 0%, 100% { background-position: 0 0; transform: translateX(-6%); } 50% { transform: translateX(6%); } }
+#root .gv-dr-ripple { position: absolute; left: 62%; top: 58%; width: 30px; height: 30px; margin: -15px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(255, 170, 150, .35); animation: gvRipple 4s ease-out infinite; pointer-events: none; z-index: 2; }
+#root .gv-dr-ripple.r2 { left: 30%; top: 35%; animation-delay: 2s; }
+@keyframes gvRipple { from { transform: scale(.2); opacity: .9; } to { transform: scale(7); opacity: 0; } }
+#root .gv-dr-tongs { position: absolute; right: 8%; top: -30px; width: 16px; height: 120px; z-index: 3; transform: rotate(28deg); pointer-events: none;
+  background: linear-gradient(90deg, #8b8f93 0 5px, transparent 5px 11px, #6f7377 11px 16px); border-radius: 3px; filter: drop-shadow(0 6px 6px rgba(0,0,0,.6)); }
+#root .gv-dr-hint { margin: 0; font: 700 clamp(22px, 2.6vw, 30px)/1.3 'Caveat', cursive; color: #f0b2a3; text-align: left; transform: rotate(-2deg); max-width: 380px; }
+#root .gv-dr-bench.is-empty { grid-template-columns: minmax(0, 520px) 1fr; }
+/* drying lines */
+#root .gv-dr-lines { position: relative; max-width: 1200px; margin: 0 auto; display: grid; gap: 64px; }
+#root .gv-dr-line { --g: clamp(16px, 3vw, 44px); position: relative; display: grid; grid-template-columns: repeat(var(--k), calc((100% - (var(--n) - 1) * var(--g)) / var(--n))); justify-content: center; gap: var(--g); padding: 18px 2% 0; }
+#root .gv-dr-string { position: absolute; left: -3%; right: -3%; top: 0; width: 106%; height: 26px; overflow: visible; }
+#root .gv-dr-string path { fill: none; stroke: #b9a497; stroke-width: 1.4; vector-effect: non-scaling-stroke; filter: drop-shadow(0 2px 2px rgba(0,0,0,.6)); }
+#root .gv-print { position: relative; margin: 0; padding: 9px 9px 0; background: #f1ebe0; cursor: pointer; transform-origin: 50% -14px;
+  transform: translateY(var(--drop)) rotate(var(--tilt)); animation: gvSway var(--dur) ease-in-out infinite alternate; box-shadow: 0 14px 28px rgba(0,0,0,.55), 0 0 30px rgba(255, 40, 20, .08);
+  transition: box-shadow .3s; }
+@keyframes gvSway { from { transform: translateY(var(--drop)) rotate(calc(var(--tilt) - 1.2deg)); } to { transform: translateY(var(--drop)) rotate(calc(var(--tilt) + 1.2deg)); } }
+#root .gv-print:hover, #root .gv-print:focus-visible { box-shadow: 0 20px 40px rgba(0,0,0,.65), 0 0 40px rgba(255, 90, 60, .3); outline: none; }
+#root .gv-print-photo { aspect-ratio: 4 / 3; overflow: hidden; background: #ece5d8; }
+#root .gv-print-photo img { width: 100%; height: 100%; object-fit: cover; display: block; filter: grayscale(1) brightness(2.8) contrast(.2); opacity: .08;
+  transition: filter 3.6s ease var(--delay), opacity 2.6s ease var(--delay), transform .5s ease; }
+#root .gv-print.is-dev .gv-print-photo img { filter: none; opacity: 1; }
+#root .gv-print:hover .gv-print-photo img { transform: scale(1.04); }
+#root .gv-print figcaption { padding: 6px 2px 8px; font: 700 clamp(16px, 1.6vw, 20px)/1.2 'Caveat', cursive; color: #5b4a40; text-align: center; overflow-wrap: anywhere; }
+/* wooden peg */
+#root .gv-peg { position: absolute; left: 50%; top: -24px; width: 14px; height: 40px; margin-left: -7px; z-index: 2; border-radius: 2px;
+  background: linear-gradient(90deg, #c7965f, #e6bd85 40%, #b07d47); box-shadow: 0 3px 5px rgba(0,0,0,.5); }
+#root .gv-peg::after { content: ''; position: absolute; left: 1px; right: 1px; top: 14px; height: 7px; background: linear-gradient(180deg, #9aa0a4, #5f6468); border-radius: 1px; }
+/* enlarger lightbox */
+.gv-enl { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 60px 70px; animation: gvEnlIn .35s ease both; }
+.gv-enl.is-closing { animation: gvEnlOut .25s ease both; }
+@keyframes gvEnlIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes gvEnlOut { to { opacity: 0; } }
+.gv-enl-light { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 40%, rgba(255, 248, 235, .16), transparent 60%), rgba(6, 3, 2, .94); }
+.gv-enl-print { position: relative; margin: 0; padding: 12px 12px 0; background: #f3eee5; box-shadow: 0 30px 80px rgba(0,0,0,.7); max-width: min(1100px, 100%); animation: gvEnlPrint .45s cubic-bezier(.2, .9, .3, 1) both; }
+@keyframes gvEnlPrint { from { transform: scale(.92) rotate(-1.5deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.gv-enl-photo { background: #e7e0d3; min-width: min(300px, 70vw); min-height: 200px; display: grid; place-items: center; }
+.gv-enl-photo img { display: block; max-width: 100%; max-height: calc(100vh - 190px); object-fit: contain; opacity: 0; filter: brightness(1.8) contrast(.4); transition: opacity .6s, filter 1s; }
+.gv-enl-photo.is-on img { opacity: 1; filter: none; }
+.gv-enl-cap { padding: 8px 4px 10px; font: 700 22px/1.2 'Caveat', cursive; color: #5b4a40; text-align: center; }
+.gv-enl-close, .gv-enl-nav { position: absolute; z-index: 2; border: 0; border-radius: 3px; background: rgba(255, 255, 255, .1); color: #fbe9e2; cursor: pointer; display: grid; place-items: center; transition: background .2s; }
+.gv-enl-close { top: 16px; right: 16px; width: 44px; height: 44px; font-size: 20px; }
+.gv-enl-nav { top: 50%; width: 48px; height: 64px; margin-top: -32px; font-size: 38px; line-height: 1; }
+.gv-enl-nav.prev { left: 12px; } .gv-enl-nav.next { right: 12px; }
+.gv-enl-close:hover, .gv-enl-nav:hover { background: rgba(255, 90, 60, .45); }
+@media (max-width: 860px) {
+  #root .gv-dr-bench { grid-template-columns: 1fr; gap: 18px; }
+  #root .gv-dr-lamp { width: 64px; height: 44px; top: 60px; }
+  #root .gv-dr-lamp i { height: 22px; }
+}
+@media (max-width: 560px) {
+  #root .gv-dr { padding: 120px 14px 80px; margin-top: -84px; }
+  #root .gv-dr-lines { gap: 50px; }
+  #root .gv-dr-line { --g: 14px; }
+  #root .gv-print { padding: 6px 6px 0; }
+  .gv-enl { padding: 64px 10px; }
+  .gv-enl-nav { top: auto; bottom: 14px; margin: 0; }
+  .gv-enl-nav.prev { left: calc(50% - 60px); } .gv-enl-nav.next { right: calc(50% - 60px); }
+}
+@media (prefers-reduced-motion: reduce) { #root .gv-print, #root .gv-dr-ripple, #root .gv-dr-liquid::after, #root .gv-dr-lamp i { animation: none; } }
