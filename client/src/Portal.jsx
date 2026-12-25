@@ -58,6 +58,19 @@ function Portal({ onClose }) {
     noteEvent(eventId, '');
   };
 
+  // Event posters (from the website's event list) for the event tiles.
+  const [eventPics, setEventPics] = useState({});
+  useEffect(() => {
+    if (classic) return;
+    api.get('/content').then(r => {
+      const pic = url => String(url || '').replace('/image/upload/', '/image/upload/c_fill,g_auto,w_240,h_240,q_auto,f_auto/');
+      setEventPics(Object.fromEntries((r.data?.events?.items || []).flatMap(e => {
+        const url = e.poster || e.img;
+        return url ? [[e.portalId || e.name, pic(url)], [e.name, pic(url)]] : [];
+      })));
+    }).catch(() => {});
+  }, []);
+
   useEffect(() => {
     api.get('/portal/config')
       .then(r => setConfig(r.data))
@@ -416,7 +429,7 @@ function Portal({ onClose }) {
             })()}
 
             <div className="gv-portal-grid">
-              <article id="participant-payment">
+              <article id="participant-payment" className={`gv-card-pay ${user.paymentStatus === 'paid' ? 'is-paid' : 'is-due'}`}>
                 <small>PAYMENT STATUS</small>
                 <b>{user.paymentStatus === 'created' ? 'PAYMENT PENDING' : user.paymentStatus?.toUpperCase()}{user.paymentMethod === 'cash' ? ' (CASH CONFIRMED)' : ''}</b>
                 <p>Registration fee: ₹{user.paymentStatus === 'paid' ? user.amount : config.fee}
@@ -471,7 +484,7 @@ function Portal({ onClose }) {
                 )}
               </article>
 
-              <article id="participant-room">
+              <article id="participant-room" className={`gv-card-room is-${user.accommodationRequested ? (user.accommodationStatus || 'pending') : 'none'}`}>
                 <small>ACCOMMODATION</small>
                 {isSchoolStudent(user) && !user.accommodationRequested ? <>
                   <b>Not available</b>
@@ -532,11 +545,11 @@ function Portal({ onClose }) {
                 ))}
               </article>
 
-              <article id="participant-meals">
+              <article id="participant-meals" className="gv-card-incl">
                 <small>WHAT'S INCLUDED</small>
                 <b>{user.paymentStatus === 'paid' ? 'Included' : 'Included after payment'}</b>
-                <p><strong>Meals:</strong> breakfast, lunch and high tea on both event days.</p>
-                <p><strong>Participation certificate:</strong> one combined certificate listing the events you take part in and any awards you win.</p>
+                <p className="gv-incl gv-incl-meal"><strong>Meals:</strong> breakfast, lunch and high tea on both event days.</p>
+                <p className="gv-incl gv-incl-cert"><strong>Participation certificate:</strong> one combined certificate listing the events you take part in and any awards you win.</p>
               </article>
 
               <article id="participant-events">
@@ -547,7 +560,7 @@ function Portal({ onClose }) {
                 {[...(selectedEvent ? [selectedEvent, ...config.events.filter(event => event.id !== selectedEvent.id)] : config.events), ...(user.events || [])
                   .filter(id => Object.hasOwn(config.eventNames || {}, id) && !config.events.some(event => event.id === id))
                   .map(id => ({ id, name: config.eventNames?.[id] || id }))].map(event => (
-                  <div className={`gv-portal-event${event.id === selectedEventId ? " gv-selected-event" : ""}`} key={event.id}>
+                  <div className={`gv-portal-event${event.id === selectedEventId ? " gv-selected-event" : ""}${user.events?.includes(event.id) ? ' is-in' : ''}${event.full && !user.events?.includes(event.id) ? ' is-full' : ''}`} key={event.id}>
                     {(() => {
                       const registered = user.events?.includes(event.id);
                       const team = user.eventTeams?.find(entry => entry.eventId === event.id);
@@ -565,8 +578,12 @@ function Portal({ onClose }) {
                       const teamSize = Number(form.teamSize) || smallest;
                       const questions = event.questionnaire || [];
                       const submitted = user.eventAnswers?.find(entry => entry.eventId === event.id);
+                      const pic = !classic && (eventPics[event.id] || eventPics[event.name]);
+                      const format = max <= 1 ? 'Individual' : min > 1 ? `Teams of ${smallest === max ? max : `${smallest}–${max}`}` : `Solo or teams up to ${max}`;
                       return <>
-                        <span>
+                        {!classic && (pic ? <img className="gv-event-thumb" src={pic} alt="" loading="lazy" /> : <span className="gv-event-thumb gv-event-thumb-empty" aria-hidden="true">{event.name.trim().charAt(0)}</span>)}
+                        <span className="gv-event-name">
+                          {!classic && <span className="gv-event-tags"><em>{format}</em>{registered && <em className="in">You're in</em>}{event.full && !registered && <em className="full">Full</em>}</span>}
                           {event.name}
                           {registered
                             ? <small className="gv-event-team">{team
