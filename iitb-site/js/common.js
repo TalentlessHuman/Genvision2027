@@ -49,7 +49,7 @@
         veil.className = `gv-navfx-in is-${kind}`;
         document.documentElement.appendChild(veil);
         navArrive = { kind, veil, t0: 0 };
-        const fade = () => { if (!veil.isConnected) return; veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: kind === 'events' || kind === 'schedule' ? 260 : 650, easing: 'cubic-bezier(.3,.6,.3,1)', fill: 'forwards' }).onfinish = () => veil.remove(); };
+        const fade = () => { if (!veil.isConnected) return; veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ['events', 'schedule', 'team'].includes(kind) ? 260 : 650, easing: 'cubic-bezier(.3,.6,.3,1)', fill: 'forwards' }).onfinish = () => veil.remove(); };
         if (!NAV_ARRIVE[kind]) {
             const lift = () => setTimeout(fade, 120);
             if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', lift, { once: true }); else lift();
@@ -145,8 +145,54 @@
             };
             requestAnimationFrame(follow);
             return 300 + D + 260;
+        },
+        // Team: night falls, stars come out, a constellation draws itself, and "Our Team" shines into place
+        team(stage, lite) {
+            let title = 'Our Team';
+            try { const c = JSON.parse(localStorage.getItem('gv_static_content') || 'null'); title = (c?.team?.title || title).trim(); } catch { /* default */ }
+            const vw = window.innerWidth, vh = window.innerHeight, phone = vw <= 560;
+            const top = navTeamTop(), fs = Math.max(52, Math.min(110, vw * .08));
+            const cy = top + fs * .5; // middle of the title line
+            // background stars
+            const dots = Array.from({ length: lite ? 70 : 140 }, () => {
+                const x = Math.random() * 100, y = Math.random() * 100, r = Math.random() < .12 ? 2.2 : Math.random() * 1.4 + .5;
+                return `<i style="left:${x}%;top:${y}%;width:${r}px;height:${r}px;--d:${(Math.random() * 600).toFixed(0)}ms"></i>`;
+            }).join('');
+            // a constellation around the title: a gentle arc of bright stars
+            // a constellation around the title: stars on a loose ring, so its lines never cross the words
+            const n = phone ? 7 : 9, rx = Math.min(vw * .44, 560), ry = Math.max(fs * 1.55, phone ? 120 : 160), ccy = cy + fs * .35;
+            const jitter = [1, .86, 1.08, .93, 1.05, .88, 1.1, .95, 1.02];
+            const pts = Array.from({ length: n }, (_, i) => {
+                const a = (200 + (i / (n - 1)) * 300) * Math.PI / 180, k = jitter[i % jitter.length];
+                return [Math.round(vw / 2 + rx * k * Math.cos(a)), Math.round(Math.max(76, Math.min(vh - 40, ccy + ry * k * Math.sin(a))))];
+            });
+            const path = pts.map((p, i) => `${i ? 'L' : 'M'}${p[0]} ${p[1]}`).join(' ');
+            stage.innerHTML = `<i class="gv-navfx-flash is-team"></i><div class="gv-fx-stars">${dots}</div>
+                <svg class="gv-fx-cons" width="${vw}" height="${vh}" viewBox="0 0 ${vw} ${vh}"><path d="${path}" pathLength="1"/>
+                ${pts.map((p, i) => `<g class="gv-fx-star" style="--i:${i}" transform="translate(${p[0]} ${p[1]})"><circle r="10" class="halo"/><circle r="2.6"/></g>`).join('')}</svg>
+                <div class="gv-fx-teamhead" style="top:${top}px"><h1>${esc(title)}</h1><p>Hover or tap a star</p></div>`;
+            const T = lite ? .85 : 1;
+            stage.querySelector('.gv-navfx-flash').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 350 * T, easing: 'ease-in', fill: 'forwards' });
+            stage.querySelectorAll('.gv-fx-stars i').forEach(d => d.animate([{ opacity: 0, transform: 'scale(.2)' }, { opacity: 1, transform: 'scale(1)' }],
+                { duration: 380, delay: (150 + parseFloat(d.style.getPropertyValue('--d'))) * T, easing: 'ease-out', fill: 'both' }));
+            stage.querySelectorAll('.gv-fx-star').forEach((g, i) => g.animate([{ opacity: 0, transform: `${g.getAttribute('transform')} scale(0)` }, { opacity: 1, transform: `${g.getAttribute('transform')} scale(1.4)`, offset: .6 }, { opacity: 1, transform: `${g.getAttribute('transform')} scale(1)` }],
+                { duration: 320, delay: (420 + i * 80) * T, easing: 'ease-out', fill: 'both' }));
+            const line = stage.querySelector('.gv-fx-cons path');
+            line.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: (380 + n * 70) * T, delay: 460 * T, easing: 'cubic-bezier(.4,.1,.3,1)', fill: 'both' });
+            // the title shines in, and the constellation dims behind it
+            const head = stage.querySelector('.gv-fx-teamhead');
+            head.querySelector('h1').animate([{ opacity: 0, filter: 'blur(8px)', clipPath: 'inset(0 100% 0 0)', letterSpacing: '.12em' }, { opacity: 1, filter: 'blur(0)', clipPath: 'inset(0 0% 0 0)', letterSpacing: '0em' }],
+                { duration: 620 * T, delay: 1050 * T, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'both' });
+            head.querySelector('p').animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 360 * T, delay: 1450 * T, fill: 'both' });
+            stage.querySelector('.gv-fx-cons').animate([{ opacity: 1 }, { opacity: .25 }], { duration: 500 * T, delay: 1300 * T, fill: 'forwards' });
+            return 1950 * T;
         }
     };
+    function navTeamTop() { // where the Team page's title sits (remembered from the last visit at this width, else estimated)
+        try { const m = JSON.parse(localStorage.getItem('gvTeamTop') || 'null'); if (m && Math.abs(m.w - window.innerWidth) < 40) return m.top; } catch { /* estimate */ }
+        const w = window.innerWidth;
+        return w <= 560 ? 106 : w <= 980 ? 128 : 159;
+    }
     function navSheetBox() { // where the Schedule page's printed sheet sits (remembered from the last visit at this width, else estimated)
         try { const m = JSON.parse(localStorage.getItem('gvSheetBox') || 'null'); if (m && Math.abs(m.w - window.innerWidth) < 40) return m; } catch { /* estimate */ }
         const w = window.innerWidth, pad = w <= 560 ? 8 : Math.min(56, Math.max(12, w * .04)), width = Math.min(1120, w - 2 * pad);
@@ -491,6 +537,8 @@
             result.after?.(root.querySelector('main'), data);
             matchLogoBackgrounds(root.querySelector('main'));
             navArrived(root);
+            const teamH1 = page === 'team' && root.querySelector('.gv-sky-head h1');
+            if (teamH1) try { localStorage.setItem('gvTeamTop', JSON.stringify({ w: window.innerWidth, top: Math.round(teamH1.getBoundingClientRect().top + window.scrollY) })); } catch { /* ignore */ }
             const sheetEl = page === 'schedule' && root.querySelector('.mt-sheet');
             if (sheetEl) try { const r = sheetEl.getBoundingClientRect(); localStorage.setItem('gvSheetBox', JSON.stringify({ w: window.innerWidth, top: Math.round(r.top + window.scrollY), left: Math.round(r.left), width: Math.round(r.width) })); } catch { /* ignore */ }
             const mq = page === 'events' && root.querySelector('.gv-marquee-sign');
