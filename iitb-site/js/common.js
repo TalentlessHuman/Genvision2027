@@ -386,6 +386,51 @@
             stage.querySelector('.gv-fx-crtflash').animate([{ opacity: 0 }, { opacity: .95, offset: .6 }, { opacity: 1 }], { duration: at(220), delay: at(2300), ...f });
             return at(2500);
         },
+        // Register/Login: the page goes to the lab corridor wall, an ID card drops in on its lanyard, the scanner reads
+        // it (green), and it swings away as the participant portal opens
+        portal(stage, lite) {
+            const vw = window.innerWidth, vh = window.innerHeight, phone = vw <= 560, T = lite ? .92 : 1, at = ms => ms * T;
+            const cw = phone ? 190 : 230, ch = Math.round(cw * 1.56);
+            stage.innerHTML = `<i class="gv-navfx-flash is-portal"></i>
+                <div class="gv-fx-idwrap" style="left:${Math.round((vw - cw) / 2)}px;top:${Math.round((vh - ch) / 2 + 30)}px;width:${cw}px;height:${ch}px">
+                    <div class="gv-fx-idswing">
+                        <i class="strap"></i><i class="clip"></i>
+                        <div class="face"><div class="band"><b>Genvision 2027</b><span>Delegate</span></div>
+                            <div class="photo"><svg viewBox="0 0 64 64"><circle cx="32" cy="24" r="12"/><path d="M10 60c2-14 11-21 22-21s20 7 22 21z"/></svg></div>
+                            <strong>Participant</strong><small>Login ID</small><code>GV27 · ****</code>
+                            <div class="row"><i class="chip"></i><i class="bar"></i></div><div class="foot">9–10 January 2027 · IIT Bombay</div></div>
+                    </div>
+                    <i class="frame"></i><i class="beam"></i>
+                </div>
+                <p class="gv-fx-idstatus"><i></i><span>Scanning your ID…</span><span class="ok">Access granted</span></p>`;
+            const f = { fill: 'both' };
+            stage.querySelector('.gv-navfx-flash').animate([{ opacity: 0 }, { opacity: 1 }], { duration: at(280), easing: 'ease-in', ...f });
+            const swing = stage.querySelector('.gv-fx-idswing');
+            // drops in on its strap and settles with a damped swing
+            swing.animate([
+                { transform: `translateY(${-vh}px) rotate(0deg)` },
+                { transform: 'translateY(14px) rotate(7deg)', offset: .5 },
+                { transform: 'translateY(-4px) rotate(-5deg)', offset: .68 },
+                { transform: 'translateY(2px) rotate(3deg)', offset: .82 },
+                { transform: 'translateY(0) rotate(-1deg)', offset: .92 },
+                { transform: 'none' }
+            ], { duration: at(820), delay: at(140), easing: 'ease-out', ...f });
+            const frame = stage.querySelector('.frame'), beam = stage.querySelector('.beam'), status = stage.querySelector('.gv-fx-idstatus');
+            frame.animate([{ opacity: 0, transform: 'scale(1.08)' }, { opacity: 1, transform: 'none' }], { duration: at(200), delay: at(900), ...f });
+            status.animate([{ opacity: 0 }, { opacity: 1 }], { duration: at(160), delay: at(920), ...f });
+            beam.animate([{ top: '0%', opacity: 0 }, { top: '0%', opacity: 1, offset: .05 }, { top: '100%', opacity: 1, offset: .5 }, { top: '0%', opacity: 1, offset: .95 }, { top: '0%', opacity: 0 }], { duration: at(620), delay: at(960), easing: 'ease-in-out', ...f });
+            // green: access granted
+            stage.querySelector('.gv-fx-idwrap').animate([{ filter: 'none' }, { filter: 'drop-shadow(0 0 22px rgba(61,220,132,.75))' }], { duration: at(160), delay: at(1580), ...f });
+            frame.animate([{ filter: 'hue-rotate(0deg)' }, { filter: 'hue-rotate(-50deg) saturate(1.4)' }], { duration: at(120), delay: at(1580), ...f });
+            status.classList.add('pending');
+            status.querySelector('.ok').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1, delay: at(1580), ...f });
+            status.querySelector('span').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1, delay: at(1580), ...f });
+            status.querySelector('i').animate([{ background: '#ffb020', boxShadow: '0 0 10px #ffb020' }, { background: '#2fdc72', boxShadow: '0 0 14px #2fdc72' }], { duration: 1, delay: at(1580), ...f });
+            // the card swings up and away, the wall stays: the portal opens on the same wall
+            stage.querySelector('.gv-fx-idwrap').animate([{ transform: 'none', opacity: 1 }, { transform: `translateY(${-vh * .9}px) rotate(-6deg)`, opacity: 1 }], { duration: at(420), delay: at(1840), easing: 'cubic-bezier(.6,0,.9,.5)', fill: 'forwards', composite: 'add' });
+            status.animate([{ opacity: 1 }, { opacity: 0 }], { duration: at(200), delay: at(1880), fill: 'forwards', composite: 'replace' });
+            return at(2280);
+        },
         // Contact: a chat bubble pops up with typing dots, grows into the chat window where it sits on the Contact
         // page, and the team's header and first message appear
         contact(stage, lite) {
@@ -490,6 +535,10 @@
     if (!window.__gvNavFxWired) {
         window.__gvNavFxWired = true;
         document.addEventListener('click', e => {
+            const reg = e.target.closest?.('a.register-top, .side-menu a[href$="/participant"]');
+            if (reg && !e.defaultPrevented && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && !navReduced() && Element.prototype.animate) {
+                e.preventDefault(); document.querySelector('.gv-menu-layer')?.setAttribute('hidden', ''); runNavFx('portal', reg.href); return;
+            }
             const a = e.target.closest?.('.desktop-nav a, .side-menu a.menu-link');
             if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || navReduced() || !Element.prototype.animate) return;
             const key = Object.keys(PAGES).find(k => a.getAttribute('href') === PAGES[k]);
