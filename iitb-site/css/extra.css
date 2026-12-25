@@ -2089,3 +2089,61 @@ button.gv-lightbox-frame { border: 0; font: inherit; color: inherit; cursor: zoo
 .gv-flip > .fh.d { top: auto !important; display: block; }
 .gv-lb { margin-bottom: 36px !important; }
 .gv-pcr, .gv-uv { margin-bottom: 22px; }
+
+/* ================= Sponsor shelf: bottles as real 3D glass cylinders =================
+   .b3-body is a ring of 24 faces (each 15°); label strips sit on the 7 front faces and turn with the glass. */
+.gv-b3 { --w: clamp(84px, 11vw, 124px); --h: calc(var(--w) * 1.08); --capH: 20px; --neckH: 16px;
+    position: relative; flex: none; width: var(--w); perspective: 900px; perspective-origin: 50% 0%; list-style: none; }
+.gv-b3.is-sponsor { --w: clamp(160px, 21vw, 230px); --h: calc(var(--w) * 1.02); --capH: 26px; --neckH: 18px; }
+.gv-b3 a { display: block; color: inherit; text-decoration: none; }
+.b3 { position: relative; display: flex; flex-direction: column; align-items: center; transform-style: preserve-3d; transform: rotateX(-13deg) rotateY(var(--spin, 0deg)); }
+.b3 > span { position: relative; display: block; transform-style: preserve-3d; }
+.b3-body { width: var(--w); height: var(--h); }
+.b3-neck { width: calc(var(--w) * .34); height: var(--neckH); }
+.b3-cap { width: calc(var(--w) * .44); height: var(--capH); }
+/* faces of each ring */
+.b3-f { position: absolute; top: 0; height: 100%; left: 50%; backface-visibility: visible; }
+.b3-glass { --fw: calc(var(--w) * .13165 + .8px); width: var(--fw); margin-left: calc(var(--fw) / -2); transform: rotateY(calc(var(--k) * 15deg)) translateZ(calc(var(--w) / 2));
+    background: linear-gradient(0deg, color-mix(in srgb, var(--liquid) 34%, transparent) 0 58%, color-mix(in srgb, var(--liquid) 60%, #fff) 58% 59.2%, rgba(220, 240, 255, .07) 59.2% 92%, rgba(255, 255, 255, .16) 92%); }
+.gv-b3.is-amber .b3-glass { background: linear-gradient(0deg, color-mix(in srgb, var(--liquid) 45%, rgba(110, 55, 10, .5)) 0 58%, color-mix(in srgb, var(--liquid) 70%, #fff) 58% 59.2%, rgba(150, 80, 20, .3) 59.2% 92%, rgba(220, 150, 70, .35) 92%); }
+.b3-neckf { --fw: calc(var(--w) * .34 * .2679 + .8px); width: var(--fw); margin-left: calc(var(--fw) / -2); transform: rotateY(calc(var(--k) * 30deg)) translateZ(calc(var(--w) * .17)); background: rgba(220, 240, 255, .1); }
+.gv-b3.is-amber .b3-neckf { background: rgba(160, 85, 20, .35); }
+.b3-capf { --fw: calc(var(--w) * .44 * .1989 + .8px); width: var(--fw); margin-left: calc(var(--fw) / -2); transform: rotateY(calc(var(--k) * 22.5deg)) translateZ(calc(var(--w) * .22));
+    background: linear-gradient(90deg, #1b1e23, #3c424b 50%, #1b1e23); }
+.gv-b3.is-sponsor .b3-capf { background: linear-gradient(90deg, #0b5464, #1fa8bb 50%, #0b5464); }
+/* discs: the shoulder, the liquid surface, the base and the cap top */
+.b3-disc { position: absolute; left: 0; width: var(--w); height: var(--w); top: calc(50% - var(--w) / 2); border-radius: 50%; }
+.b3-top { transform: rotateX(90deg) translateZ(calc(var(--h) / 2)); background: radial-gradient(circle, transparent 0 16%, rgba(220, 240, 255, .14) 17% 66%, rgba(255, 255, 255, .28) 70%); }
+.gv-b3.is-amber .b3-top { background: radial-gradient(circle, transparent 0 16%, rgba(150, 80, 20, .4) 17% 66%, rgba(230, 160, 80, .45) 70%); }
+.b3-liq { transform: rotateX(90deg) translateZ(calc(var(--h) * .08)); background: radial-gradient(circle, color-mix(in srgb, var(--liquid) 50%, transparent) 0 64%, color-mix(in srgb, var(--liquid) 75%, #fff) 70%); }
+.b3-base { transform: rotateX(90deg) translateZ(calc(var(--h) / -2)); background: radial-gradient(circle, color-mix(in srgb, var(--liquid) 45%, #000) 0 60%, rgba(255, 255, 255, .25) 70%); }
+.b3-cap .b3-disc { width: calc(var(--w) * .44); height: calc(var(--w) * .44); top: calc(50% - var(--w) * .22); }
+.b3-captop { transform: rotateX(90deg) translateZ(calc(var(--capH) / 2)); background: radial-gradient(circle at 45% 40%, #5a616c, #1d2026 72%); }
+.gv-b3.is-sponsor .b3-captop { background: radial-gradient(circle at 45% 40%, #6fe3ee, #0d6676 72%); }
+/* label strips: each face shows its own slice of one label */
+.b3-label { position: absolute; left: 0; right: -.6px; top: 24%; height: 32%; overflow: hidden; backface-visibility: hidden; background-color: #f4f1e8; }
+.b3-label.is-sponsor { top: 18%; height: 50%; background-color: #ffffff; }
+.b3-label-in { position: absolute; top: 0; bottom: 0; width: calc(var(--fw) * 7); left: calc(var(--fw) * var(--j) * -1); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 6px 12%; box-sizing: border-box; color: #18233a; }
+.b3-label-in b { font: 700 12px 'Courier Prime', monospace; letter-spacing: .08em; white-space: nowrap; }
+.b3-label-in small { font: 700 9px 'Courier Prime', monospace; color: #5b667c; white-space: nowrap; }
+.b3-label.is-sponsor .b3-label-in img { max-width: 100%; max-height: 72%; object-fit: contain; }
+.b3-label.is-sponsor .b3-label-in small { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: #0d6b7a; }
+.b3-label.is-dark .b3-label-in, .b3-label.is-dark .b3-label-in small { color: #fff; }
+/* light that stays put while the glass turns, and the pool of shadow on the shelf */
+.b3-shine { position: absolute; left: 20%; width: 8%; top: calc(var(--capH) + var(--neckH) + 6px); height: calc(var(--h) * .8); border-radius: 10px; pointer-events: none;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .45), rgba(255, 255, 255, .05)); filter: blur(1px); }
+.b3-shine::after { content: ''; position: absolute; left: 820%; width: 50%; top: 10%; height: 70%; border-radius: 6px; background: linear-gradient(180deg, rgba(255, 255, 255, .22), transparent); }
+.b3-shadow { position: absolute; left: -6%; right: -6%; bottom: -10px; height: 18px; border-radius: 50%; background: radial-gradient(ellipse, rgba(0, 0, 0, .55), transparent 70%); pointer-events: none; z-index: -1; }
+.gv-b3.is-sponsor::before { content: ''; position: absolute; inset: 10% -14% -4%; border-radius: 50%; background: radial-gradient(ellipse, rgba(92, 225, 230, .22), transparent 68%); pointer-events: none; z-index: -1; }
+@media (max-width: 860px) {
+    .gv-b3 { --w: 64px; }
+    .gv-b3.is-sponsor { --w: 140px; }
+    .b3-label-in b { font-size: 9px; }
+    .b3-label-in small { font-size: 7px; }
+}
+.gv-b3.is-sponsor { margin-bottom: calc(var(--w) * .17); }
+@media (max-width: 860px) {
+    .gv-b3.f0, .gv-b3.f3 { display: none; }
+    .gv-b3 { --w: 70px; }
+    .gv-b3.is-sponsor { --w: 140px; }
+}
