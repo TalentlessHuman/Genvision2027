@@ -246,7 +246,7 @@
     // The body is a ring of N thin faces (a faceted cylinder); the label is cut into strips over the
     // front faces, so it wraps round the glass and turns with the bottle. Neck and cap are smaller rings.
     const ring = (n, cls, inner = () => '') => Array.from({ length: n }, (_, k) => `<i class="b3-f ${cls}" style="--k:${k}">${inner(k)}</i>`).join('');
-    function bottle3d({ label, glass, liquid, cls, name = '', url = '', hidden = false }) {
+    function bottle3d({ label, glass, liquid, cls, name = '', url = '', hidden = false, data = {} }) {
         const N = 24, LABEL = 3; // label covers faces -3..3 (105° of the round)
         const strip = k => {
             const j = k > N / 2 ? k - N : k; // -11..12, 0 faces front
@@ -256,7 +256,8 @@
         const neck = `<span class="b3-neck">${ring(12, 'b3-neckf')}</span>`;
         const cap = `<span class="b3-cap">${ring(16, 'b3-capf')}<i class="b3-disc b3-captop"></i></span>`;
         const inner = `<span class="b3" aria-hidden="true">${cap}${neck}${body}</span><i class="b3-shine" aria-hidden="true"></i><i class="b3-shadow" aria-hidden="true"></i>${name ? `<span class="gv-sr">${esc(name)}</span>` : ''}`;
-        return `<li class="gv-b3 ${cls} is-${glass}" style="--liquid:${liquid}"${hidden ? ' aria-hidden="true"' : ''}>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${inner}</a>` : inner}</li>`;
+        const attrs = Object.entries({ glass, liquid, ...data }).map(([k, v]) => ` data-${k}="${esc(String(v ?? ''))}"`).join('');
+        return `<li class="gv-b3 ${cls} is-${glass}" style="--liquid:${liquid}"${attrs}${hidden ? ' aria-hidden="true"' : ''}>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${inner}</a>` : inner}</li>`;
     }
     // bottles turn slowly on their own; the one under the cursor turns its label to you
     function wireBottles(main) {
@@ -422,11 +423,11 @@
 
         // sponsors as labelled reagent bottles on a lab shelf, between everyday reagents
         const fillers = [['PBS 1×', 'pH 7.4', 'clear', '#7fc8ff'], ['AGAR', 'Bacto · 500 g', 'amber', '#d9a441'], ['ETHANOL', '70% v/v', 'clear', '#bfe6ff'], ['TRIS-HCl', '1 M · pH 8.0', 'amber', '#c98a2f']];
-        const fillerBottle = ([name, sub, glass, liquid], i) => bottle3d({ label: `<b>${name}</b><small>${sub}</small>`, glass, liquid, cls: `is-filler f${i}`, hidden: true });
+        const fillerBottle = ([name, sub, glass, liquid], i) => bottle3d({ label: `<b>${name}</b><small>${sub}</small>`, glass, liquid, cls: `is-filler f${i}`, hidden: true, data: { kind: 'filler', name, sub } });
         const sponsorBottles = sponsors.map(item => {
             const logo = D.siteImage(item.logo);
             const label = `${logo ? `<img src="${esc(img(logo))}" alt="" loading="lazy">` : `<b>${esc(item.name)}</b>`}${item.tier?.trim() ? `<small>${esc(item.tier.trim())}</small>` : ''}`;
-            return bottle3d({ label, glass: 'clear', liquid: '#5ce1e6', cls: 'is-sponsor', name: item.name || 'Sponsor', url: /^https?:\/\//.test(item.url || '') ? item.url : '' });
+            return bottle3d({ label, glass: 'clear', liquid: '#5ce1e6', cls: 'is-sponsor', name: item.name || 'Sponsor', data: { kind: 'sponsor', name: item.name || '', tier: item.tier?.trim() || '', logo: logo ? img(logo) : '' }, url: /^https?:\/\//.test(item.url || '') ? item.url : '' });
         });
         const sponsorTiles = [fillerBottle(fillers[0], 0), fillerBottle(fillers[1], 1), ...sponsorBottles, fillerBottle(fillers[2], 2), fillerBottle(fillers[3], 3)].join('');
         const sponsorSection = `
@@ -447,6 +448,14 @@
                 wire3D(main);
                 wireSponsorTiles(main);
                 wireBottles(main);
+                // real 3D bottles (WebGL); the CSS bottles stay if WebGL or modules are unavailable
+                const shelf = main.querySelector('.gv-shelf');
+                if (shelf && !shelf.dataset.gl) {
+                    shelf.dataset.gl = '1';
+                    import(new URL('js/pages/shelf3d.js', document.baseURI).href)
+                        .then(m => document.fonts.ready.then(() => m.mountShelf3D(shelf)))
+                        .catch(() => {});
+                }
                 main.querySelectorAll('[data-announcement]').forEach(button =>
                     button.addEventListener('click', () => openAnnouncement(announcements[Number(button.dataset.announcement)])));
                 const io = 'IntersectionObserver' in window ? new IntersectionObserver(entries => entries.forEach(en => {
