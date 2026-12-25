@@ -49,7 +49,7 @@
         veil.className = `gv-navfx-in is-${kind}`;
         document.documentElement.appendChild(veil);
         navArrive = { kind, veil, t0: 0 };
-        const fade = () => { if (!veil.isConnected) return; veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ['events', 'schedule', 'team'].includes(kind) ? 260 : 650, easing: 'cubic-bezier(.3,.6,.3,1)', fill: 'forwards' }).onfinish = () => veil.remove(); };
+        const fade = () => { if (!veil.isConnected) return; veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ['events', 'schedule', 'team', 'speakers'].includes(kind) ? 260 : 650, easing: 'cubic-bezier(.3,.6,.3,1)', fill: 'forwards' }).onfinish = () => veil.remove(); };
         if (!NAV_ARRIVE[kind]) {
             const lift = () => setTimeout(fade, 120);
             if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', lift, { once: true }); else lift();
@@ -186,8 +186,62 @@
             head.querySelector('p').animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 360 * T, delay: 1450 * T, fill: 'both' });
             stage.querySelector('.gv-fx-cons').animate([{ opacity: 1 }, { opacity: .25 }], { duration: 500 * T, delay: 1300 * T, fill: 'forwards' });
             return 1950 * T;
+        },
+        // Speakers: a speaker's ID card drops in on its lanyard and swings, turns to face you, and you fly into its
+        // photo window; the stage lights come up and the giant "SPEAKERS" rises into place
+        speakers(stage, lite) {
+            let title = 'Speakers';
+            try { const c = JSON.parse(localStorage.getItem('gv_static_content') || 'null'); title = (c?.speakers?.title || c?.navigation?.speakers || title).trim(); } catch { /* default */ }
+            const vw = window.innerWidth, vh = window.innerHeight, word = navSpeakerWord();
+            stage.innerHTML = `<i class="gv-navfx-flash is-speakers"></i>
+                <div class="gv-fx-badge"><i class="gv-fx-strap"></i>
+                    <span class="gv-idc-card gv-fx-card"><span class="gv-idc-face">
+                        <span class="gv-idc-head"><b>GENVISION</b><small>2027 · IIT BOMBAY</small></span>
+                        <span class="gv-idc-role-tag">SPEAKER</span>
+                        <span class="gv-idc-photo gv-fx-photo"><i></i></span>
+                        <b class="gv-idc-name">Meet the speakers</b><span class="gv-idc-org">29th Genvision · BIOVINCI</span>
+                        <span class="gv-idc-foot"><i class="gv-idc-bar"></i><small>SPK · ALL LABS</small></span>
+                    </span></span>
+                </div>
+                <i class="gv-fx-stagelight"></i>
+                <div class="gv-fx-spkword" style="top:${word.top}px;font-size:${word.fs}px"><span>${esc(title)}</span></div>
+                <p class="gv-fx-spkkicker" style="top:${word.kicker}px">29<sup>th</sup> Genvision · BIOVINCI</p>`;
+            const T = lite ? .85 : 1, badge = stage.querySelector('.gv-fx-badge'), card = stage.querySelector('.gv-fx-card'), photo = stage.querySelector('.gv-fx-photo');
+            // measured at rest, before anything moves: the zoom later flies into this window
+            const pr = photo.getBoundingClientRect(), br = badge.getBoundingClientRect();
+            const k = Math.max(vw / pr.width, vh / pr.height) * 1.25, ox = pr.left + pr.width / 2, oy = pr.top + pr.height / 2;
+            stage.querySelector('.gv-navfx-flash').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320 * T, easing: 'ease-in', fill: 'forwards' });
+            // drops in on its lanyard and swings to rest
+            badge.animate([
+                { transform: `translateY(${-vh * .7}px) rotate(0deg)` },
+                { transform: 'translateY(0) rotate(9deg)', offset: .4, easing: 'ease-out' },
+                { transform: 'translateY(0) rotate(-5deg)', offset: .62, easing: 'ease-in-out' },
+                { transform: 'translateY(0) rotate(2deg)', offset: .82, easing: 'ease-in-out' },
+                { transform: 'translateY(0) rotate(0deg)' }
+            ], { duration: 950 * T, delay: 120 * T, fill: 'backwards' });
+            card.animate([{ transform: 'rotateY(-35deg)' }, { transform: 'rotateY(18deg)', offset: .5 }, { transform: 'rotateY(0deg)' }], { duration: 950 * T, delay: 120 * T, easing: 'ease-in-out', fill: 'both' });
+            // then fly into the photo window until it fills the screen
+            const zoomer = document.createElement('div');
+            zoomer.className = 'gv-fx-zoomer';
+            badge.replaceWith(zoomer); zoomer.appendChild(badge);
+            zoomer.style.transformOrigin = `${ox}px ${oy}px`;
+            zoomer.animate([{ transform: 'none' }, { transform: `translate(${vw / 2 - ox}px, ${vh / 2 - oy}px) scale(${k})` }], { duration: 460 * T, delay: 1080 * T, easing: 'cubic-bezier(.6,0,.85,.4)', fill: 'both' });
+            zoomer.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200 * T, delay: 1440 * T, fill: 'both' });
+            // stage lights come up and the giant word rises into place
+            stage.querySelector('.gv-fx-stagelight').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500 * T, delay: 1380 * T, fill: 'both' });
+            stage.querySelector('.gv-fx-spkword span').animate([{ opacity: 0, transform: 'translateY(45%) scaleY(.6)', filter: 'blur(6px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }],
+                { duration: 560 * T, delay: 1420 * T, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'both' });
+            stage.querySelector('.gv-fx-spkkicker').animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 380 * T, delay: 1650 * T, fill: 'both' });
+            return 2100 * T;
         }
     };
+    function navSpeakerWord() { // where the giant word sits on the Speakers page (remembered from the last visit at this width, else estimated)
+        try { const m = JSON.parse(localStorage.getItem('gvSpeakerWord') || 'null'); if (m && Math.abs(m.w - window.innerWidth) < 40 && Math.abs(m.h - window.innerHeight) < 60) return m; } catch { /* estimate */ }
+        const w = window.innerWidth, h = window.innerHeight, phone = w <= 560;
+        const fs = phone ? w * .27 : Math.max(110, Math.min(380, w * .23));
+        const top = phone ? 66 + 181 - fs * (.4 + .176) : 82 + Math.min(h, 920) / 2 - fs * (.4 + .112); // top of the word as drawn (it sits 14–22% above centre)
+        return { fs, top: Math.round(top), kicker: phone ? 117 : Math.round(82 + Math.max(28, Math.min(64, h * .06))) };
+    }
     function navTeamTop() { // where the Team page's title sits (remembered from the last visit at this width, else estimated)
         try { const m = JSON.parse(localStorage.getItem('gvTeamTop') || 'null'); if (m && Math.abs(m.w - window.innerWidth) < 40) return m.top; } catch { /* estimate */ }
         const w = window.innerWidth;
@@ -537,6 +591,10 @@
             result.after?.(root.querySelector('main'), data);
             matchLogoBackgrounds(root.querySelector('main'));
             navArrived(root);
+            const spkWord = page === 'speakers' && root.querySelector('.gv-lineup-title span');
+            if (spkWord) try { const r = spkWord.getBoundingClientRect(), k = root.querySelector('.gv-lineup-kicker')?.getBoundingClientRect();
+                localStorage.setItem('gvSpeakerWord', JSON.stringify({ w: window.innerWidth, h: window.innerHeight, fs: parseFloat(getComputedStyle(spkWord).fontSize), top: Math.round(r.top + window.scrollY), kicker: k ? Math.round(k.top + window.scrollY) : 130 }));
+            } catch { /* ignore */ }
             const teamH1 = page === 'team' && root.querySelector('.gv-sky-head h1');
             if (teamH1) try { localStorage.setItem('gvTeamTop', JSON.stringify({ w: window.innerWidth, top: Math.round(teamH1.getBoundingClientRect().top + window.scrollY) })); } catch { /* ignore */ }
             const sheetEl = page === 'schedule' && root.querySelector('.mt-sheet');
