@@ -49,7 +49,7 @@
         veil.className = `gv-navfx-in is-${kind}`;
         document.documentElement.appendChild(veil);
         navArrive = { kind, veil, t0: 0 };
-        const fade = () => { if (!veil.isConnected) return; veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ['events', 'schedule', 'team', 'speakers'].includes(kind) ? 260 : 650, easing: 'cubic-bezier(.3,.6,.3,1)', fill: 'forwards' }).onfinish = () => veil.remove(); };
+        const fade = () => { if (!veil.isConnected) return; veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ['events', 'schedule', 'team', 'speakers', 'gallery'].includes(kind) ? 260 : 650, easing: 'cubic-bezier(.3,.6,.3,1)', fill: 'forwards' }).onfinish = () => veil.remove(); };
         if (!NAV_ARRIVE[kind]) {
             const lift = () => setTimeout(fade, 120);
             if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', lift, { once: true }); else lift();
@@ -228,8 +228,44 @@
             stage.querySelector('.gv-fx-stagelight').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500 * T, delay: 1650 * T, fill: 'both' });
             stage.querySelector('.gv-fx-spkkicker').animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 360 * T, delay: 1800 * T, fill: 'both' });
             return 2250 * T;
+        },
+        // Gallery: the lights go out, the red safelight flickers on, and "Gallery" develops in place like a print in the tray
+        gallery(stage, lite) {
+            let title = 'Gallery', sub = 'Moments from past editions';
+            try { const c = JSON.parse(localStorage.getItem('gv_static_content') || 'null'); title = (c?.gallery?.title || title).trim(); sub = (c?.gallery?.sub ?? sub).trim(); } catch { /* defaults */ }
+            const box = navGalleryBox(), T = lite ? .85 : 1;
+            stage.innerHTML = `<i class="gv-navfx-flash is-black"></i><i class="gv-navfx-flash is-gallery"></i>
+                <div class="gv-fx-lamp" style="top:${box.lampTop}px;right:${box.lampRight}px"><i></i></div>
+                <div class="gv-fx-galhead" style="top:${box.top}px;left:${box.left}px;width:${box.width}px">
+                    <h1>${esc(title)}</h1>${sub ? `<p>${esc(sub)}</p>` : ''}<i class="gv-fx-wash"></i>
+                </div>`;
+            const [black, red] = stage.querySelectorAll('.gv-navfx-flash');
+            black.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260 * T, easing: 'ease-in', fill: 'forwards' });
+            // the safelight stutters on, and the room fills with red
+            stage.querySelector('.gv-fx-lamp i').animate([{ opacity: 0 }, { opacity: .8, offset: .15 }, { opacity: .1, offset: .25 }, { opacity: 1, offset: .45 }, { opacity: .5, offset: .55 }, { opacity: 1 }],
+                { duration: 520 * T, delay: 320 * T, fill: 'both' });
+            stage.querySelector('.gv-fx-lamp').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 * T, delay: 260 * T, fill: 'both' });
+            red.animate([{ opacity: 0 }, { opacity: .7, offset: .3 }, { opacity: .2, offset: .45 }, { opacity: 1 }], { duration: 560 * T, delay: 340 * T, fill: 'both' });
+            // the title develops: a faint ghost, then the image builds up unevenly while the developer washes over it
+            const head = stage.querySelector('.gv-fx-galhead');
+            head.querySelector('h1').animate([
+                { opacity: 0, filter: 'blur(6px) contrast(.4) brightness(2)', letterSpacing: '.02em' },
+                { opacity: .25, filter: 'blur(4px) contrast(.6) brightness(1.6)', offset: .3 },
+                { opacity: .7, filter: 'blur(1.5px) contrast(.85) brightness(1.2)', offset: .7 },
+                { opacity: 1, filter: 'blur(0) contrast(1) brightness(1)', letterSpacing: '-.01em' }
+            ], { duration: 900 * T, delay: 820 * T, easing: 'ease-in-out', fill: 'both' });
+            const p = head.querySelector('p');
+            if (p) p.animate([{ opacity: 0, filter: 'blur(4px)' }, { opacity: 1, filter: 'blur(0)' }], { duration: 600 * T, delay: 1200 * T, fill: 'both' });
+            head.querySelector('.gv-fx-wash').animate([{ transform: 'translateX(-30%) skewX(-12deg)', opacity: 0 }, { opacity: .9, offset: .3 }, { transform: 'translateX(130%) skewX(-12deg)', opacity: 0 }],
+                { duration: 900 * T, delay: 850 * T, easing: 'ease-in-out', fill: 'both' });
+            return 1950 * T;
         }
     };
+    function navGalleryBox() { // where the Gallery page's title sits (remembered from the last visit at this width, else estimated)
+        try { const m = JSON.parse(localStorage.getItem('gvGalleryBox') || 'null'); if (m && Math.abs(m.w - window.innerWidth) < 40) return m; } catch { /* estimate */ }
+        const w = window.innerWidth, phone = w <= 560, pad = phone ? 14 : Math.max(16, Math.min(70, w * .05)), width = Math.min(1200, w - 2 * pad);
+        return { top: phone ? 102 : 132, left: Math.round((w - width) / 2), width: Math.round(width), lampTop: phone ? 42 : 52, lampRight: Math.round(Math.max(20, Math.min(160, w * .09))) };
+    }
     function navSpeakerWord() { // where the giant word sits on the Speakers page (remembered from the last visit at this width, else estimated)
         try { const m = JSON.parse(localStorage.getItem('gvSpeakerWord') || 'null'); if (m && Math.abs(m.w - window.innerWidth) < 40 && Math.abs(m.h - window.innerHeight) < 60) return m; } catch { /* estimate */ }
         const w = window.innerWidth, h = window.innerHeight, phone = w <= 560;
@@ -586,6 +622,11 @@
             result.after?.(root.querySelector('main'), data);
             matchLogoBackgrounds(root.querySelector('main'));
             navArrived(root);
+            const galH1 = page === 'gallery' && root.querySelector('.gv-dr-head h1');
+            if (galH1) try { const r = galH1.getBoundingClientRect(), l = root.querySelector('.gv-dr-lamp')?.getBoundingClientRect();
+                localStorage.setItem('gvGalleryBox', JSON.stringify({ w: window.innerWidth, top: Math.round(r.top + window.scrollY), left: Math.round(r.left), width: Math.round(r.width),
+                    lampTop: l ? Math.round(l.top + window.scrollY) : 52, lampRight: l ? Math.round(window.innerWidth - l.right) : 100 }));
+            } catch { /* ignore */ }
             const spkWord = page === 'speakers' && root.querySelector('.gv-lineup-title span');
             if (spkWord) try { const r = spkWord.getBoundingClientRect(), k = root.querySelector('.gv-lineup-kicker')?.getBoundingClientRect();
                 localStorage.setItem('gvSpeakerWord', JSON.stringify({ w: window.innerWidth, h: window.innerHeight, fs: parseFloat(getComputedStyle(spkWord).fontSize), top: Math.round(r.top + window.scrollY), kicker: k ? Math.round(k.top + window.scrollY) : 130 }));
