@@ -233,8 +233,7 @@
                 <div class="gv-hx-card gv-slide">
                     <div class="gv-slide-label" aria-hidden="true"><b>GV-27 · ${num}</b><span>${esc(section)}</span></div>
                     <div class="gv-slide-glass">
-                        <p class="gv-hx-kicker">Base pair ${num} · ${ba}–${bb} · ${esc(section)}</p>
-                        ${title ? `<h2>${title}</h2>` : ''}
+                        <h2 class="gv-sr">${title || esc(section)}</h2>
                         ${body}
                     </div>
                 </div>
