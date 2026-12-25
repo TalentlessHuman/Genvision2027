@@ -17,8 +17,10 @@
         (!D.starterEventDescriptions.has(event.name) || event.img || event.img2 || event.img3 || event.img4 || event.videoUrl ||
             D.starterEventDescriptions.get(event.name) !== event.desc));
 
+    // A sponsor's bottle label takes the logo's own background colour (read from its corners),
+    // so a logo on black sits on a black label instead of a black box on white.
     function wireSponsorTiles(main) {
-        main.querySelectorAll('.botanical-sponsor-logo img').forEach(shown => {
+        main.querySelectorAll('.gv-bottle-label.is-sponsor img').forEach(shown => {
             const probe = new Image();
             probe.crossOrigin = 'anonymous';
             probe.onload = () => {
@@ -28,14 +30,14 @@
                     const ctx = canvas.getContext('2d', { willReadFrequently: true });
                     ctx.drawImage(probe, 0, 0, 16, 16);
                     const corners = [[0, 0], [15, 0], [0, 15], [15, 15]].map(([x, y]) => ctx.getImageData(x, y, 1, 1).data);
-                    if (corners.some(c => c[3] < 230)) return;
+                    if (corners.some(c => c[3] < 230)) return; // transparent logo: keep the white label
                     const spread = Math.max(...[0, 1, 2].map(i => Math.max(...corners.map(c => c[i])) - Math.min(...corners.map(c => c[i]))));
                     if (spread > 40) return;
                     const avg = i => Math.round(corners.reduce((sum, c) => sum + c[i], 0) / 4);
-                    const tile = shown.parentElement;
-                    tile.style.background = `rgb(${avg(0)}, ${avg(1)}, ${avg(2)})`;
-                    tile.classList.add('has-logo-bg');
-                } catch (e) { /* keep the default tile */ }
+                    const [r, g, b] = [avg(0), avg(1), avg(2)], label = shown.parentElement;
+                    label.style.background = `rgb(${r}, ${g}, ${b})`;
+                    label.classList.toggle('is-dark', (r * 299 + g * 587 + b * 114) / 1000 < 128);
+                } catch (e) { /* keep the white label */ }
             };
             probe.src = shown.currentSrc || shown.src;
         });
