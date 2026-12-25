@@ -35,8 +35,6 @@ const REGISTRATION_URL = import.meta.env.VITE_REGISTRATION_URL || 'https://genvi
 
 function Portal({ onClose }) {
   const selectedEventId = new URLSearchParams(window.location.search).get('event');
-  // New dashboard look (delegate badge + journey line); the previous look stays at /participant?classic
-  const classic = new URLSearchParams(window.location.search).has('classic');
   const [config, setConfig] = useState(null);
   const [user, setUser] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -61,7 +59,6 @@ function Portal({ onClose }) {
   // Event posters (from the website's event list) for the event tiles.
   const [eventPics, setEventPics] = useState({});
   useEffect(() => {
-    if (classic) return;
     api.get('/content').then(r => {
       const pic = url => String(url || '').replace('/image/upload/', '/image/upload/c_fill,g_auto,w_240,h_240,q_auto,f_auto/');
       setEventPics(Object.fromEntries((r.data?.events?.items || []).flatMap(e => {
@@ -351,17 +348,8 @@ function Portal({ onClose }) {
         {!config ? (
           <p>Loading registration settings…</p>
         ) : user ? (
-          <div className={classic ? '' : 'gv-dash'}>
-            {classic ? (
-            <div className="gv-portal-welcome">
-              <div>
-                <span>WELCOME</span>
-                <h3>{user.name}</h3>
-                <p>{user.registrationId} · {user.institute}</p>
-              </div>
-              <button onClick={logout}>Log out</button>
-            </div>
-            ) : (() => {
+          <div className="gv-dash">
+            {(() => {
               // Delegate badge and journey line: what is done and what to do next.
               const paid = user.paymentStatus === 'paid';
               const detailsDone = paid || user.paymentDetailsComplete;
@@ -578,12 +566,12 @@ function Portal({ onClose }) {
                       const teamSize = Number(form.teamSize) || smallest;
                       const questions = event.questionnaire || [];
                       const submitted = user.eventAnswers?.find(entry => entry.eventId === event.id);
-                      const pic = !classic && (eventPics[event.id] || eventPics[event.name]);
+                      const pic = eventPics[event.id] || eventPics[event.name];
                       const format = max <= 1 ? 'Individual' : min > 1 ? `Teams of ${smallest === max ? max : `${smallest}–${max}`}` : `Solo or teams up to ${max}`;
                       return <>
-                        {!classic && (pic ? <img className="gv-event-thumb" src={pic} alt="" loading="lazy" /> : <span className="gv-event-thumb gv-event-thumb-empty" aria-hidden="true">{event.name.trim().charAt(0)}</span>)}
+                        {(pic ? <img className="gv-event-thumb" src={pic} alt="" loading="lazy" /> : <span className="gv-event-thumb gv-event-thumb-empty" aria-hidden="true">{event.name.trim().charAt(0)}</span>)}
                         <span className="gv-event-name">
-                          {!classic && <span className="gv-event-tags"><em>{format}</em>{registered && <em className="in">You're in</em>}{event.full && !registered && <em className="full">Full</em>}</span>}
+                          {<span className="gv-event-tags"><em>{format}</em>{registered && <em className="in">You're in</em>}{event.full && !registered && <em className="full">Full</em>}</span>}
                           {event.name}
                           {registered
                             ? <small className="gv-event-team">{team
