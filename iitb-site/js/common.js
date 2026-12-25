@@ -287,7 +287,7 @@
             try { const c = JSON.parse(localStorage.getItem('gv_static_content') || 'null'); title = (c?.nearby?.title || title).trim(); } catch { /* default */ }
             const box = navStayBox(), T = lite ? .85 : 1;
             // real 3D doors, lock and key when that module has loaded (it loads while the page is idle)
-            if (window.__gvDoors3d) try {
+            if (window.__gvDoors3d && !navReplaying) try {
                 stage.innerHTML = `<i class="gv-navfx-flash is-nearby"></i><div class="gv-fx-sfhead" style="top:${box.top}px;left:${box.left}px;width:${box.width}px"><h1>${esc(title)}</h1></div>`;
                 const ms = window.__gvDoors3d.playDoors(stage, { lite, T: lite ? .92 : 1 });
                 const S = ms / 2300;
@@ -566,7 +566,59 @@
         const lite = window.matchMedia('(max-width: 860px), (pointer: coarse)').matches;
         const ms = NAV_FX[kind](stage, lite);
         try { sessionStorage.setItem('gvNavFx', kind); } catch { /* storage blocked: no entry effect */ }
+        markBack(kind);
         setTimeout(() => { window.location.href = url; }, ms);
+    }
+
+    // ---------- Back button: the transition that left a page plays in reverse when you come back to it ----------
+    // Each page remembers (per tab) how it was left; coming back with Back, it plays that exit backwards.
+    let navReplaying = false;
+    const BACK_KEY = 'gvBackMap', herePath = () => location.pathname + location.search;
+    function markBack(kind, data = {}) {
+        try {
+            const map = JSON.parse(sessionStorage.getItem(BACK_KEY) || '{}');
+            map[herePath()] = { kind, data, scroll: Math.round(window.scrollY), at: Date.now() };
+            sessionStorage.setItem(BACK_KEY, JSON.stringify(map));
+        } catch { /* storage blocked: no reverse */ }
+    }
+    function takeBack() {
+        try {
+            const map = JSON.parse(sessionStorage.getItem(BACK_KEY) || '{}'), entry = map[herePath()];
+            if (!entry) return null;
+            delete map[herePath()]; sessionStorage.setItem(BACK_KEY, JSON.stringify(map));
+            return Date.now() - entry.at < 6 * 3600e3 ? entry : null;
+        } catch { return null; }
+    }
+    // plays every animation inside root backwards, as one mirrored timeline; resolves when done
+    function navReverse(root, extra = []) {
+        const anims = [...(root.getAnimations ? root.getAnimations({ subtree: true }) : []), ...extra];
+        const endOf = a => { const t = Number(a.effect?.getComputedTiming().endTime); return Number.isFinite(t) ? t : 0; };
+        const finite = anims.filter(a => endOf(a) > 0);
+        anims.filter(a => !finite.includes(a)).forEach(a => { try { a.cancel(); } catch {} }); // looping bits just stop
+        const total = Math.max(0, ...finite.map(endOf));
+        finite.forEach(a => { try { a.effect.updateTiming({ fill: /both|backwards/.test(a.effect.getTiming().fill) ? 'both' : 'forwards' }); a.pause(); a.playbackRate = -1.35; a.play(); a.currentTime = total; /* after play(): play() would jump each one to its own end */ } catch {} });
+        return new Promise(done => setTimeout(done, total / 1.35 + 60)); // a little quicker than going forward
+    }
+    const backHandlers = {}; // page-specific exits (home page pop-outs, the feedback warp) register here
+    let pendingBack = null;
+    function replayBack(entry) {
+        if (!entry || navReduced() || !Element.prototype.animate) return;
+        if (NAV_FX[entry.kind]) {
+            const stage = document.createElement('div');
+            stage.className = `gv-navfx is-${entry.kind} is-back`;
+            document.body.appendChild(stage);
+            navReplaying = true;
+            try { NAV_FX[entry.kind](stage, window.matchMedia('(max-width: 860px), (pointer: coarse)').matches); } catch { stage.remove(); navReplaying = false; return; }
+            navReplaying = false;
+            navReverse(stage).then(() => stage.remove());
+        } else pendingBack = entry; // handled by the page once it is drawn
+    }
+    const navType = (() => { try { return performance.getEntriesByType('navigation')[0]?.type; } catch { return ''; } })();
+    window.addEventListener('pageshow', ev => { if (ev.persisted) setTimeout(() => { try { replayBack(takeBack()); } catch {} if (pendingBack && backHandlers[pendingBack.kind]) { const b = pendingBack; pendingBack = null; backHandlers[b.kind](b); } }, 0); });
+    function runPendingBack() {
+        if (!pendingBack || !backHandlers[pendingBack.kind]) return;
+        const b = pendingBack; pendingBack = null;
+        setTimeout(() => backHandlers[b.kind](b), 30);
     }
     // one listener for every menu link (desktop bar and phone menu), added once
     if (!window.__gvNavFxWired) {
@@ -995,7 +1047,7 @@
             if (fresh && location.hash) root.querySelector(location.hash)?.scrollIntoView();
         };
 
-        if (cached) await draw(cached, false);
+        if (cached) { await draw(cached, false); setTimeout(runPendingBack, 900); } // give fresh content a moment first
         setTimeout(annPrinter, 2400);
         const content = await getJSON('/content', 'content');
         if (content) {
@@ -1004,6 +1056,7 @@
         } else if (!cached) {
             await draw({}, true);
         }
+        runPendingBack();
     }
 
     // Event card facts as a stat strip: small label above a bold value (seats left, eligibility).
@@ -1040,5 +1093,9 @@
         return `<span class="gv-ev-sponsor ${extra}"><span class="gv-ev-sponsor-label">Sponsored by</span><span class="gv-ev-sponsor-logo">${s.logo ? `<img src="${esc(img(s.logo))}" alt="${esc(s.name)}" loading="lazy">` : `<b>${esc(s.name)}</b>`}</span></span>`;
     };
 
-    window.GV = { start, cloudImg, cardImage, eventStats, statStrip, eventSponsor, sponsorBadge, pageHeader, openCard, wireCards, wireTabs, publicEvents, eventFacts, loadSeats, esc, icon, href, img, eventSlug, eventHref, speakerSlugs, speakerHref, getJSON, openAnnouncement, isExternal, PAGES, MAIN_SITE, REGISTRATION_URL, D };
+    // came back with the Back button: play this page's exit backwards (now that every helper is defined)
+
+    window.GV = { start, markBack, navReverse, backHandlers, cloudImg, cardImage, eventStats, statStrip, eventSponsor, sponsorBadge, pageHeader, openCard, wireCards, wireTabs, publicEvents, eventFacts, loadSeats, esc, icon, href, img, eventSlug, eventHref, speakerSlugs, speakerHref, getJSON, openAnnouncement, isExternal, PAGES, MAIN_SITE, REGISTRATION_URL, D };
+    // came back with the Back button: play this page's exit backwards
+    if (navType === 'back_forward' && document.body) { try { replayBack(takeBack()); } catch (e) { document.querySelectorAll('.gv-navfx').forEach(n => n.remove()); } }
 })();
