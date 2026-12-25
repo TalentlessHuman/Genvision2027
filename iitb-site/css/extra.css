@@ -1087,3 +1087,5 @@ button.gv-lightbox-frame { border: 0; font: inherit; color: inherit; cursor: zoo
     .gv-gel-lane button, .gv-gel-wellrow { grid-template-columns: 44px 1fr; }
     .gv-gel-wellrow { width: 44px; }
 }
+
+.gv-sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } /* heading kept for screen readers only */
