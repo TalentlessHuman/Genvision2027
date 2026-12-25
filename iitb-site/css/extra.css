@@ -2278,3 +2278,5 @@ svg.gv-lb-clip::after { content: none; }
 .gv-idc:hover .gv-idc-card { transform: none !important; }
 .gv-idc { transition: translate .3s, scale .3s; }
 .gv-idc:hover { translate: 0 0 24px; scale: 1.04; }
+/* one-piece lanyard drawing: its bottom sits on the card's slot (card top + 7 px) */
+.gv-idc-clip { top: -90px !important; width: 60px !important; height: 104px !important; }
