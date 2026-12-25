@@ -1269,3 +1269,9 @@ button.gv-lightbox-frame { border: 0; font: inherit; color: inherit; cursor: zoo
 .gv-bottle-label.is-sponsor.is-dark { box-shadow: 0 2px 10px rgba(0, 0, 0, .5); }
 .gv-bottle-label.is-sponsor.is-dark small { color: #5ce1e6; }
 .gv-bottle-label.is-sponsor.is-dark b { color: #fff; }
+
+/* phones: the hero sizes to its content, heading straight under the lens area */
+@media (max-width: 860px) {
+    .gv-scope { height: auto; min-height: 0; padding: 262px 0 30px; }
+    .gv-scope-copy { position: relative; left: auto; top: auto; bottom: auto; transform: none; max-width: none; padding: 0 clamp(18px, 6vw, 30px); }
+}
