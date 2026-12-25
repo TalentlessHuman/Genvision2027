@@ -1218,3 +1218,14 @@ button.gv-lightbox-frame { border: 0; font: inherit; color: inherit; cursor: zoo
     .gv-lb-panel { grid-template-columns: repeat(min(var(--cols, 2), 2), 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { .gv-badge { animation: none; } }
+
+/* Launch: the theme in three steps (replaces the checklist) */
+.gv-theme ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 18px; counter-reset: step; }
+.gv-theme li { position: relative; display: grid; grid-template-columns: 48px 1fr; column-gap: 16px; align-items: baseline; opacity: 0; transform: translateX(16px); transition: opacity .5s ease, transform .5s ease; transition-delay: calc(.2s + var(--i) * .3s); }
+.gv-launch.is-in .gv-theme li { opacity: 1; transform: none; }
+.gv-theme li::before { counter-increment: step; content: '0' counter(step); grid-row: span 2; font: 400 34px/1 'Anton', sans-serif; color: transparent; -webkit-text-stroke: 1.5px #5ce1e6; }
+.gv-theme li b { font: 400 clamp(28px, 3vw, 40px)/1 'Anton', sans-serif; letter-spacing: .04em; text-transform: uppercase; color: #fff; }
+.gv-theme li:nth-child(2) b { color: #ffcf73; }
+.gv-theme li:nth-child(3) b { color: #5ce1e6; }
+.gv-theme li span { margin-top: 6px; font: 400 15px/1.5 'Poppins', sans-serif; color: rgba(238, 244, 251, .75); }
+@media (prefers-reduced-motion: reduce) { .gv-theme li { opacity: 1; transform: none; transition: none; } }
