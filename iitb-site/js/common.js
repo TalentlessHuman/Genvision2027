@@ -786,10 +786,16 @@
             const a = e.target.closest?.('a[href]');
             if (!a || a.target === '_blank' || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || navReduced() || !Element.prototype.animate) return;
             let to; try { to = new URL(a.href, location.href); } catch { return; }
-            if (to.origin !== location.origin || to.search || to.hash) return;
-            const file = to.pathname.split('/').pop() || 'index.html', here = location.pathname.split('/').pop() || 'index.html';
-            const key = Object.keys(PAGES).find(k => PAGES[k] === file);
-            if (!key || !NAV_FX[key] || a.classList.contains('active') || file === here) return;
+            const here = location.pathname.split('/').pop() || 'index.html';
+            // pages on another site (Bio-Arcade lives on the main site) match by their full address
+            let key = Object.keys(PAGES).find(k => /^https?:/.test(PAGES[k]) && new URL(PAGES[k]).href === to.href);
+            let file = '';
+            if (!key) {
+              if (to.origin !== location.origin || to.search || to.hash) return;
+              file = to.pathname.split('/').pop() || 'index.html';
+              key = Object.keys(PAGES).find(k => PAGES[k] === file);
+            }
+            if (!key || !NAV_FX[key] || a.classList.contains('active') || (file && file === here)) return;
             e.preventDefault();
             document.querySelector('.gv-menu-layer')?.setAttribute('hidden', '');
             runNavFx(key, a.href);
