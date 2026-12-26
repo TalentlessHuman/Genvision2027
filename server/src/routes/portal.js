@@ -14,6 +14,7 @@ import PortalConfig from '../models/PortalConfig.js';
 import TeamEnrollment from '../models/TeamEnrollment.js';
 import CapacityCounter from '../models/CapacityCounter.js';
 import AdminUser from '../models/AdminUser.js';
+import EventAttendance from '../models/EventAttendance.js';
 import requireAdmin from '../middleware/auth.js';
 import requireParticipant from '../middleware/participant.js';
 import {sendMail,uploadMedia,uploadPrivateDocument,readPrivateDocument,deletePrivateDocument} from '../services.js';
@@ -1535,6 +1536,34 @@ router.delete('/external/announcements/:id', requireBridge, async (req, res, nex
   } catch (error) { next(error); }
 });
 // Nearby stay and food list, managed from the registration admin.
+// ---------- Event-day check-in (registration admin: event accounts and Tech) ----------
+router.get('/external/attendance', requireBridge, async (req, res, next) => {
+  try {
+    const eventId = String(req.query.eventId || '').trim();
+    if (!eventId) return res.status(400).json({ message: 'Choose an event.' });
+    const rows = await EventAttendance.find({ eventId }).select('participant by createdAt').lean();
+    res.json({ present: rows.map(r => ({ participantId: String(r.participant), by: r.by || '', at: r.createdAt })) });
+  } catch (e) { next(e); }
+});
+router.put('/external/attendance', requireBridge, async (req, res, next) => {
+  try {
+    const eventId = String(req.body?.eventId || '').trim();
+    const ids = Array.isArray(req.body?.participantIds) ? req.body.participantIds.filter(id => /^[a-f\d]{24}$/i.test(String(id))).slice(0, 200) : [];
+    const present = req.body?.present !== false, by = String(req.body?.by || '').slice(0, 120);
+    if (!eventId || !ids.length) return res.status(400).json({ message: 'Choose an event and at least one participant.' });
+    if (present) {
+      // only students registered for this event can be checked in
+      const ok = (await Registration.find({ _id: { $in: ids }, events: eventId }).select('_id').lean()).map(r => String(r._id));
+      if (!ok.length) return res.status(400).json({ message: 'These students are not registered for this event.' });
+      await EventAttendance.bulkWrite(ok.map(id => ({ updateOne: { filter: { eventId, participant: id }, update: { $setOnInsert: { eventId, participant: id, by } }, upsert: true } })));
+    } else {
+      await EventAttendance.deleteMany({ eventId, participant: { $in: ids } });
+    }
+    const rows = await EventAttendance.find({ eventId }).select('participant by createdAt').lean();
+    res.json({ present: rows.map(r => ({ participantId: String(r.participant), by: r.by || '', at: r.createdAt })) });
+  } catch (e) { next(e); }
+});
+
 // ---------- Registration admin accounts (each with a role), used only by the registration site ----------
 const ADMIN_ROLES = ['oc', 'hospitality', 'event', 'tech'];
 const publicAdminUser = u => ({ id: String(u._id), email: u.email, name: u.name || '', role: u.role, eventId: u.eventId || '', active: u.active !== false, lastLoginAt: u.lastLoginAt || null, createdAt: u.createdAt });
