@@ -75,7 +75,7 @@ export function playDoors(stage, { lite = false, T = 1 } = {}) {
     const vw = window.innerWidth, vh = window.innerHeight;
     const canvas = document.createElement('canvas'); canvas.className = 'gv-fx-doors3d';
     stage.appendChild(canvas);
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: true }); // kept so the last frame can be handed to the next page
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, lite ? 1.5 : 2));
     renderer.setSize(vw, vh, false);
     renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
