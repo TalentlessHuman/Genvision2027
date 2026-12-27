@@ -126,16 +126,23 @@ async function askAI(system, history, message) {
   const turns = [...history, { role: 'user', text: message }];
   {
     if (provider === 'gemini') {
-      const model = process.env.AI_MODEL || 'gemini-flash-latest';
+      // a light, fast model first; the full Flash model if the light one is busy or missing
+      const models = process.env.AI_MODEL ? [process.env.AI_MODEL] : ['gemini-flash-lite-latest', 'gemini-flash-latest'];
+      let lastError;
+      for (const model of models) { try {
       const ask = thinking => postJSON(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, { 'x-goog-api-key': key },
         { systemInstruction: { parts: [{ text: system }] }, contents: turns.map(t => ({ role: t.role === 'user' ? 'user' : 'model', parts: [{ text: t.text }] })),
-          generationConfig: { maxOutputTokens: 800, temperature: 0.3, ...(thinking ? { thinkingConfig: thinking } : {}) } });
+          generationConfig: { maxOutputTokens: 800, temperature: 0.3, ...(thinking ? { thinkingConfig: thinking } : {}) } }, 20000);
       // think as little as the model allows, so answers come quickly; models differ in what they accept
       let r = await ask({ thinkingLevel: 'low' });
       if (r.status === 400 && /thinking/i.test(r.json?.error?.message || '')) r = await ask({ thinkingBudget: 0 });
       if (r.status === 400 && /thinking/i.test(r.json?.error?.message || '')) r = await ask(null);
       const j = r.json; if (!r.ok) throw new Error(j?.error?.message || r.status);
-      return (j.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim();
+      const out = (j.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim();
+      if (out) return out;
+      lastError = new Error('empty answer');
+      } catch (error) { lastError = error; console.error(`chat: ${model} failed:`, error.message); } }
+      throw lastError;
     }
     if (provider === 'anthropic') {
       const model = process.env.AI_MODEL || 'claude-haiku-5-5';
