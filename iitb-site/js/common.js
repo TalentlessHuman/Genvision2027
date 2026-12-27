@@ -40,14 +40,17 @@
     const NAV_ARRIVE = {
     };
     let navArrive = null; // { kind, veil, t0 } while the arrival plays
+    let navArriveData = null; // what the previous page handed over (the speaker's photo and name)
+    let spStage = null, spFlight = null; // the speaker profile's arrival layer and flight
     (function navEntry() {
         let kind = null;
-        try { kind = sessionStorage.getItem('gvNavFx'); sessionStorage.removeItem('gvNavFx'); } catch { /* storage blocked */ }
+        try { kind = sessionStorage.getItem('gvNavFx'); sessionStorage.removeItem('gvNavFx'); navArriveData = JSON.parse(sessionStorage.getItem('gvNavData') || 'null'); sessionStorage.removeItem('gvNavData'); } catch { /* storage blocked */ }
         if (!kind || navReduced()) return;
         const veil = document.createElement('div');
         veil.className = `gv-navfx-in is-${kind}`;
         document.documentElement.appendChild(veil);
         navArrive = { kind, veil, t0: 0 };
+        if (kind === 'speaker') try { spArrivalStage(navArriveData); } catch { /* no flight, the page just fades in */ }
         const fade = () => { if (!veil.isConnected) return; veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ['events', 'schedule', 'team', 'speakers', 'gallery', 'testimonials', 'nearby', 'contact'].includes(kind) ? 260 : 650, easing: 'cubic-bezier(.3,.6,.3,1)', fill: 'forwards' }).onfinish = () => veil.remove(); };
         if (kind === 'home') {
             // the home page lifts the veil once its microscope slide is painted (from the saved picture this is quick)
@@ -593,9 +596,9 @@
             ], { duration: 900 * T, delay: t * T, easing: 'cubic-bezier(.55,0,.25,1)', fill: 'both' });
             return (t + 900) * T;
         },
-        // Speaker profile: the broadcast screen glitches, then zooms up to fill the whole screen and the
+        // Speaker badge on the home page: the badge glitches like a broadcast screen, then zooms up to fill the whole screen and the
         // profile page builds around the speaker
-        speaker(stage, lite, d = {}) {
+        speakerzoom(stage, lite, d = {}) {
             const T = lite ? .85 : 1, vw = window.innerWidth, vh = window.innerHeight;
             const R = d.rect || { x: vw * .1, y: vh * .2, w: vw * .8, h: vh * .6 };
             stage.innerHTML = `<i class="gv-navfx-flash is-speaker"></i>
@@ -627,7 +630,152 @@
             inner.animate([{ opacity: 1, transform: 'scale(1)' }, { opacity: 1, transform: 'scale(1.04)', offset: .7 }, { opacity: 0, transform: 'scale(1.1)' }], { duration: 760 * T, delay: 640 * T, easing: 'ease-in', fill: 'both' });
             stage.querySelector('.gv-navfx-flash').animate([{ opacity: 0 }, { opacity: 0, offset: .6 }, { opacity: 1 }], { duration: 1400 * T, fill: 'both' });
             return 1420 * T;
+        },
+        // Speaker profile: the speaker's photo (and name, when both pages use the same font) lifts off the
+        // page and flies to where it stands on the profile page; the rest of the page dims away behind it
+        speaker(stage, lite, d = {}) {
+            const T = lite ? .85 : 1;
+            stage.innerHTML = `<i class="gv-fx-dark"></i>${spFlyHtml(d)}`;
+            stage.querySelector('.gv-fx-dark').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380 * T, easing: 'ease-out', fill: 'both' });
+            const ph = stage.querySelector('.gv-spfly-photo');
+            if (ph) ph.animate([{ transform: 'none', boxShadow: '0 0 0 rgba(92,225,230,0)' }, { transform: 'translateY(-6px) scale(1.03)', boxShadow: '0 24px 60px rgba(0,0,0,.55), 0 0 40px rgba(92,225,230,.25)' }],
+                { duration: 380 * T, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'both' });
+            return 400 * T;
         }
+    };
+    // ---- Speaker profile arrival: the photo, the name and the details fly from where they were clicked to
+    // their place on the profile, changing font, colour and look on the way ----
+    function spEsc(v) { return String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])); }
+    function spBox(el) { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width || el.offsetWidth || 0, h: r.height || el.offsetHeight || 0 }; }
+    // the pieces that travel: [on the page you leave, on the profile]
+    const SP_PARTS = [
+        ['name', '.gv-bc-name, .gv-idc-name, .gv-sp-more-card strong', '.gv-sp-info h1'],
+        ['role', '.gv-bc-bar, .gv-idc-org, .gv-sp-more-card small', '.gv-sp-role'],
+        ['topics', '.gv-bc-topics', '.gv-sp-topics'],
+        ['talk', '.gv-bc-talk', '.gv-sp-talk']
+    ];
+    const SP_PROPS = ['display', 'flex-direction', 'flex-wrap', 'gap', 'align-items', 'justify-content', 'font-family', 'font-size', 'font-weight', 'font-style',
+        'line-height', 'letter-spacing', 'text-transform', 'text-align', 'color', 'background-color', 'background-image', 'padding-top', 'padding-right', 'padding-bottom',
+        'padding-left', 'margin-top', 'margin-bottom', 'border-radius', 'box-shadow', 'text-shadow', 'white-space', 'list-style-type', 'vertical-align'];
+    // a stand-alone copy of an element that looks exactly as it does now (its computed look written onto it)
+    function spSnapshot(el) {
+        const copy = el.cloneNode(true);
+        const walk = (src, dst) => {
+            if (src.nodeType !== 1) return;
+            const c = getComputedStyle(src);
+            dst.removeAttribute('class'); dst.removeAttribute('id');
+            dst.setAttribute('style', SP_PROPS.map(p => `${p}:${c.getPropertyValue(p)}`).join(';') + ';animation:none;transition:none;margin-left:0;margin-right:0;visibility:visible;opacity:1;transform:none;clip-path:none');
+            [...src.childNodes].forEach((n, i) => walk(n, dst.childNodes[i]));
+        };
+        walk(el, copy);
+        copy.style.marginTop = '0'; copy.style.marginBottom = '0';
+        return copy.outerHTML;
+    }
+    function spCapture(link) {
+        const scope = link.closest('.gv-bc-screen')?.querySelector('.gv-bc-slide.is-on') || link;
+        const im = scope.querySelector('.gv-bc-photo img, .gv-idc-photo img, .gv-sp-more-photo img, img');
+        const d = { parts: {} };
+        if (im && im.getBoundingClientRect().width) {
+            const c = getComputedStyle(im), frame = im.parentElement && getComputedStyle(im.parentElement);
+            d.photo = { ...spBox(im), src: im.currentSrc || im.src, fit: c.objectFit, pos: c.objectPosition, radius: c.borderRadius !== '0px' ? c.borderRadius : (frame?.borderRadius || '0px') };
+        }
+        SP_PARTS.forEach(([key, from]) => {
+            const el = scope.querySelector(from);
+            if (el && el.offsetWidth) d.parts[key] = { ...spBox(el), html: spSnapshot(el) };
+        });
+        return d;
+    }
+    function spFlyHtml(d) {
+        const p = d.photo;
+        return (p ? `<div class="gv-spfly-photo" style="left:${p.x}px;top:${p.y}px;width:${p.w}px;height:${p.h}px;border-radius:${spEsc(p.radius)}"><img src="${spEsc(p.src)}" alt="" style="object-fit:${spEsc(p.fit || 'cover')};object-position:${spEsc(p.pos || '50% 50%')}"></div>` : '')
+            + Object.entries(d.parts || {}).map(([k, v]) => `<div class="gv-spfly-part" data-part="${spEsc(k)}" style="left:${v.x}px;top:${v.y}px;width:${v.w}px;height:${v.h}px">${v.html}</div>`).join('');
+    }
+    // the arrival layer goes up at once, so the speaker is on screen while the profile is still loading
+    function spArrivalStage(d) {
+        if (spStage || !d?.photo) return;
+        spStage = document.createElement('div');
+        spStage.className = 'gv-navfx is-speaker-in';
+        spStage.innerHTML = spFlyHtml(d);
+        document.documentElement.appendChild(spStage);
+        setTimeout(() => { if (spStage && !spFlight) { spStage.remove(); spStage = null; } }, 4000); // never get stuck
+    }
+    NAV_ARRIVE.speaker = (root, veil) => {
+        const d = navArriveData || {};
+        const im = root.querySelector('.gv-sp-figure img'), fig = root.querySelector('.gv-sp-figure');
+        const targets = SP_PARTS.map(([key, , to]) => [key, root.querySelector(to)]).filter(([key, el]) => el && d.parts?.[key]);
+        if (spFlight) { // drawn again while flying: keep the new copies hidden until we land
+            [im, ...targets.map(t => t[1])].forEach(el => { if (el) { el.style.visibility = 'hidden'; spFlight.hidden.push(el); } });
+            [fig, root.querySelector('.gv-sp-info'), root.querySelector('.gv-sp-word')].forEach(el => { if (el) el.style.animation = 'none'; });
+            return [];
+        }
+        if (!veil || !spStage || !im || !fig) { spStage?.remove(); spStage = null; return null; }
+        const stage = spStage;
+        // the profile's own entrance animations would move things under the flying copies
+        [fig, root.querySelector('.gv-sp-info'), root.querySelector('.gv-sp-word')].forEach(el => { if (el) el.style.animation = 'none'; });
+        const hidden = [im, ...targets.map(t => t[1])];
+        hidden.forEach(el => { el.style.visibility = 'hidden'; });
+        spFlight = { hidden };
+        const dur = 900, ease = 'cubic-bezier(.65,0,.2,1)';
+        const land = () => {
+            // the page may have been drawn again since: use what is on screen now
+            const im = root.querySelector('.gv-sp-figure img'), fig = root.querySelector('.gv-sp-figure');
+            const targets = SP_PARTS.map(([key, , to]) => [key, root.querySelector(to)]).filter(([key, el]) => el && d.parts?.[key]);
+            [im, ...targets.map(t => t[1])].forEach(el => { if (el) { el.style.visibility = 'hidden'; spFlight.hidden.push(el); } });
+            if (!im || !fig) { spFlight.hidden.forEach(el => { el.style.visibility = ''; }); spFlight = null; spStage = null; stage.remove(); veil.remove(); return; }
+            const anims = [];
+            const ph = stage.querySelector('.gv-spfly-photo');
+            if (ph) {
+                let to = spBox(im); // the cut-out picture's real box (img is height:100%, width:auto)
+                if (!to.w || !to.h) { const f = spBox(fig), r = (im.naturalWidth / im.naturalHeight) || (d.photo.w / d.photo.h); let h = f.h, w = h * r; if (w > f.w) { w = f.w; h = w / r; } to = { x: f.x + (f.w - w) / 2, y: f.y + f.h - h, w, h }; }
+                const from = d.photo;
+                const cut = document.createElement('img');
+                cut.src = im.currentSrc || im.src; cut.alt = ''; cut.className = 'gv-spfly-cut';
+                ph.appendChild(cut);
+                anims.push(ph.animate([
+                    { left: `${from.x}px`, top: `${from.y}px`, width: `${from.w}px`, height: `${from.h}px`, borderRadius: from.radius, boxShadow: '0 24px 60px rgba(0,0,0,.55), 0 0 40px rgba(92,225,230,.25)' },
+                    { left: `${to.x}px`, top: `${to.y}px`, width: `${to.w}px`, height: `${to.h}px`, borderRadius: '0px', boxShadow: '0 0 0 rgba(0,0,0,0)' }
+                ], { duration: dur, easing: ease, fill: 'both' }));
+                anims.push(ph.querySelector('img').animate([{ opacity: 1 }, { opacity: 1, offset: .3 }, { opacity: 0 }], { duration: dur, fill: 'both' }));
+                anims.push(cut.animate([{ opacity: 0 }, { opacity: 0, offset: .25 }, { opacity: 1 }], { duration: dur, fill: 'both' }));
+            }
+            // each piece of text travels to its place while its old look (font, colour, box) melts into the new one
+            targets.forEach(([key, el], i) => {
+                const src = stage.querySelector(`.gv-spfly-part[data-part="${key}"]`), f = d.parts[key], t = spBox(el);
+                if (!src || !t.w) return;
+                const twin = document.createElement('div');
+                twin.className = 'gv-spfly-part'; twin.style.cssText = `left:${t.x}px;top:${t.y}px;width:${t.w}px;height:${t.h}px`;
+                twin.innerHTML = spSnapshot(el);
+                stage.appendChild(twin);
+                const k = Math.max(.25, Math.min(4, f.h / t.h)), kx = Math.max(.25, Math.min(4, f.w / t.w));
+                const s = key === 'name' ? k : Math.min(k, kx); // names match by letter height; blocks fit their old box
+                const delay = 40 * i, o = { duration: dur - 40 * i, delay, easing: ease, fill: 'both' };
+                anims.push(src.animate([
+                    { transform: 'none', opacity: 1, filter: 'blur(0)' },
+                    { opacity: .9, offset: .25 },
+                    { transform: `translate(${t.x - f.x}px, ${t.y - f.y}px) scale(${1 / s})`, opacity: 0, filter: 'blur(2px)' }
+                ], o));
+                anims.push(twin.animate([
+                    { transform: `translate(${f.x - t.x}px, ${f.y - t.y}px) scale(${s})`, opacity: 0, filter: 'blur(2px)' },
+                    { opacity: 0, offset: .3 },
+                    { transform: 'none', opacity: 1, filter: 'blur(0)' }
+                ], o));
+            });
+            // parts the old page did not have simply fade in with the page
+            veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 560, delay: 200, easing: 'ease', fill: 'forwards' }).onfinish = () => veil.remove();
+            const finish = () => {
+                if (!spFlight) return;
+                spFlight.hidden.forEach(el => { el.style.visibility = ''; });
+                spFlight = null; spStage = null;
+                stage.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }).onfinish = () => stage.remove();
+            };
+            if (anims.length) Promise.all(anims.map(a => a.finished.catch(() => {}))).then(finish); else finish();
+        };
+        // wait (briefly) for the profile's picture so the flight ends on the real cut-out
+        const t0 = performance.now();
+        const wait = () => { const cur = root.querySelector('.gv-sp-figure img'); if ((cur && cur.complete && cur.naturalWidth) || performance.now() - t0 > 600) requestAnimationFrame(land); else setTimeout(wait, 40); };
+        wait();
+        setTimeout(() => { if (spFlight) { spFlight.hidden.forEach(el => { el.style.visibility = ''; }); spFlight = null; spStage = null; stage.remove(); veil.remove(); } }, 5000);
+        return [];
     };
     function navChatBox() { // where the Contact page's chat window sits (remembered from the last visit at this width, else estimated)
         try { const m = JSON.parse(localStorage.getItem('gvChatBox') || 'null'); if (m && Math.abs(m.w - window.innerWidth) < 40 && Math.abs(m.h - window.innerHeight) < 60) return m; } catch { /* estimate */ }
@@ -691,7 +839,7 @@
         document.body.appendChild(stage);
         const lite = window.matchMedia('(max-width: 860px), (pointer: coarse)').matches;
         const ms = NAV_FX[kind](stage, lite, data);
-        try { sessionStorage.setItem('gvNavFx', kind); } catch { /* storage blocked: no entry effect */ }
+        try { sessionStorage.setItem('gvNavFx', kind); if (kind === 'speaker') sessionStorage.setItem('gvNavData', JSON.stringify(data)); } catch { /* storage blocked: no entry effect */ }
         markBack(kind, data);
         setTimeout(() => { window.location.href = url; }, ms);
     }
@@ -775,12 +923,11 @@
             // "View full profile" on the Speakers broadcast screen (or another speaker card): the screen glitches and zooms
             const sp = e.target.closest?.('a[href*="speaker.html?s="]');
             if (ok(sp)) {
-                const screen = sp.closest('.gv-bc-screen');
-                const slide = screen?.querySelector('.gv-bc-slide.is-on');
-                const data = screen && slide
-                    ? { rect: box(screen), html: `<div class="gv-bc-bg"></div><div class="gv-bc-slides">${slide.outerHTML}</div>` }
-                    : { rect: box(sp), html: sp.innerHTML };
-                e.preventDefault(); runNavFx('speaker', sp.href, data); return;
+                e.preventDefault();
+                // home page badges keep their own broadcast-zoom; everywhere else the speaker flies onto the profile
+                if (sp.closest('.botanical-home')) runNavFx('speakerzoom', sp.href, { rect: box(sp), html: sp.innerHTML });
+                else runNavFx('speaker', sp.href, spCapture(sp));
+                return;
             }
             // menu links, and any other link on the site that opens one of these pages (home buttons, "All speakers", ...)
             const a = e.target.closest?.('a[href]');
