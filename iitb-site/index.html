@@ -15,16 +15,17 @@
     <link rel="stylesheet" href="css/botanical-home.css">
     <link rel="stylesheet" href="css/eventpage.css">
     <link rel="stylesheet" href="css/extra.css">
-  <link rel="stylesheet" href="css/theme-biovinci.css">
+    <link rel="stylesheet" href="css/theme-biovinci.css">
     <style>
         /* shown until the microscope slide is painted, so the page appears complete */
         #gv-boot { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; background: #02060f; transition: opacity .6s ease, visibility .6s; }
         #gv-boot.is-done { opacity: 0; visibility: hidden; }
+        #gv-boot > div { display: flex; flex-direction: column; align-items: center; text-align: center; }
         #gv-boot .lens { position: relative; width: 140px; height: 140px; border-radius: 50%; box-shadow: 0 0 0 2px #5ce1e6, 0 0 40px rgba(92,225,230,.4), inset 0 0 30px rgba(92,225,230,.25); display: grid; place-items: center; animation: gvBootPulse 1.6s ease-in-out infinite; }
         #gv-boot .lens img { width: 78px; filter: blur(4px); animation: gvBootFocus 1.6s ease-in-out infinite; transition: filter .45s ease, transform .45s ease; }
         #gv-boot.is-focused .lens { animation: none; box-shadow: 0 0 0 3px #5ce1e6, 0 0 70px rgba(92,225,230,.75), inset 0 0 30px rgba(92,225,230,.35); transition: box-shadow .45s ease; }
         #gv-boot.is-focused .lens img { animation: none; filter: blur(0); transform: scale(1.12); }
-        #gv-boot p { margin: 22px 0 0; text-align: center; font: 600 12px/1 'Poppins', sans-serif; letter-spacing: .3em; text-transform: uppercase; color: #5ce1e6; }
+        #gv-boot p { margin: 22px 0 0; text-align: center; font: 600 12px/1 'Poppins', sans-serif; letter-spacing: .3em; padding-left: .3em; text-transform: uppercase; color: #5ce1e6; }
         @keyframes gvBootFocus { 0%, 100% { filter: blur(4px); } 50% { filter: blur(0); } }
         @keyframes gvBootPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
         @media (prefers-reduced-motion: reduce) { #gv-boot .lens, #gv-boot .lens img { animation: none; filter: none; } }
