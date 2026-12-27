@@ -2992,3 +2992,5 @@ html.gv-warping main { will-change: transform; }
 .gv-spfly-part { position: absolute; transform-origin: 0 0; will-change: transform, opacity, filter; overflow: visible; }
 .gv-spfly-part > * { box-sizing: border-box; width: 100%; }
 .gv-arriving .gv-loader { display: none !important; }
+/* the menu bar stays above page transitions */
+.gv-nav-keep #root > .botanical-header { z-index: 10070 !important; }
