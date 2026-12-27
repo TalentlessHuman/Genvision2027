@@ -8,6 +8,7 @@
 // Without AI_PROVIDER/AI_API_KEY the route answers 503 and the website's built-in answers are used instead.
 import { Router } from 'express';
 import cors from 'cors';
+import https from 'node:https';
 
 const router = Router();
 
@@ -97,40 +98,48 @@ When useful, mention which page of the website has more (for example "see the Sc
 FACTS:
 ${facts}`;
 
+// POST JSON over https, IPv4 only (a plain fetch() can hang on hosts whose IPv6 route is not reachable)
+function postJSON(url, headers, body, ms = 30000) {
+  return new Promise((resolve, reject) => {
+    const data = JSON.stringify(body);
+    const req = https.request(url, { method: 'POST', family: 4, timeout: ms, headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data), ...headers } }, res => {
+      let text = ''; res.setEncoding('utf8');
+      res.on('data', c => { text += c; });
+      res.on('end', () => { let json = {}; try { json = JSON.parse(text || '{}'); } catch { /* not json */ } resolve({ ok: res.statusCode >= 200 && res.statusCode < 300, status: res.statusCode, json }); });
+    });
+    req.on('timeout', () => req.destroy(new Error(`the AI service took longer than ${ms / 1000} s`)));
+    req.on('error', reject);
+    req.end(data);
+  });
+}
+
 async function askAI(system, history, message) {
   const provider = String(process.env.AI_PROVIDER || '').toLowerCase(), key = process.env.AI_API_KEY;
   const turns = [...history, { role: 'user', text: message }];
-  const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(new Error('the AI service took longer than 30 s')), 30000);
-  try {
+  {
     if (provider === 'gemini') {
       const model = process.env.AI_MODEL || 'gemini-flash-latest';
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-        method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-        body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: turns.map(t => ({ role: t.role === 'user' ? 'user' : 'model', parts: [{ text: t.text }] })), generationConfig: { maxOutputTokens: 600, temperature: 0.3, thinkingConfig: { thinkingBudget: 0 } } })
-      });
-      const j = await r.json(); if (!r.ok) throw new Error(j?.error?.message || r.status);
+      const r = await postJSON(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, { 'x-goog-api-key': key },
+        { systemInstruction: { parts: [{ text: system }] }, contents: turns.map(t => ({ role: t.role === 'user' ? 'user' : 'model', parts: [{ text: t.text }] })), generationConfig: { maxOutputTokens: 600, temperature: 0.3, thinkingConfig: { thinkingBudget: 0 } } });
+      const j = r.json; if (!r.ok) throw new Error(j?.error?.message || r.status);
       return (j.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim();
     }
     if (provider === 'anthropic') {
       const model = process.env.AI_MODEL || 'claude-haiku-5-5';
-      const r = await fetch('https://api.anthropic.com/v1/messages', {
-        method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
-        body: JSON.stringify({ model, max_tokens: 350, system, messages: turns.map(t => ({ role: t.role === 'user' ? 'user' : 'assistant', content: t.text })) })
-      });
-      const j = await r.json(); if (!r.ok) throw new Error(j?.error?.message || r.status);
+      const r = await postJSON('https://api.anthropic.com/v1/messages', { 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+        { model, max_tokens: 350, system, messages: turns.map(t => ({ role: t.role === 'user' ? 'user' : 'assistant', content: t.text })) });
+      const j = r.json; if (!r.ok) throw new Error(j?.error?.message || r.status);
       return (j.content || []).map(p => p.text || '').join('').trim();
     }
     if (provider === 'openai') {
       const model = process.env.AI_MODEL || 'gpt-4o-mini';
-      const r = await fetch('https://api.openai.com/v1/chat/completions', {
-        method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
-        body: JSON.stringify({ model, max_tokens: 350, temperature: 0.3, messages: [{ role: 'system', content: system }, ...turns.map(t => ({ role: t.role === 'user' ? 'user' : 'assistant', content: t.text }))] })
-      });
-      const j = await r.json(); if (!r.ok) throw new Error(j?.error?.message || r.status);
+      const r = await postJSON('https://api.openai.com/v1/chat/completions', { Authorization: `Bearer ${key}` },
+        { model, max_tokens: 350, temperature: 0.3, messages: [{ role: 'system', content: system }, ...turns.map(t => ({ role: t.role === 'user' ? 'user' : 'assistant', content: t.text }))] });
+      const j = r.json; if (!r.ok) throw new Error(j?.error?.message || r.status);
       return String(j.choices?.[0]?.message?.content || '').trim();
     }
     throw new Error('AI is not set up');
-  } finally { clearTimeout(timer); }
+  }
 }
 
 router.post('/', async (req, res) => {
