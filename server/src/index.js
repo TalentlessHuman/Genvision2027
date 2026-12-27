@@ -14,11 +14,14 @@ import scoreRoutes from './routes/scores.js';
 import uploadRoutes from './routes/uploads.js';
 import portalRoutes from './routes/portal.js';
 import announcementsRoutes from './routes/announcements.js';
+import chatRoutes from './routes/chat.js';
 import { gzipJson, gzipStatic, staticCacheHeaders } from './bandwidth.js';
 const app=express(); const __dirname=path.dirname(fileURLToPath(import.meta.url));
 // Always load the server-local .env, regardless of the directory used to start npm.
 dotenv.config({path:path.resolve(__dirname,'../.env')});
 const allowedOrigins=[process.env.CLIENT_ORIGIN||'http://localhost:5173',process.env.REGISTRATION_SITE_URL||'https://genvision-registration.onrender.com'].join(',').split(',').map(value=>value.trim().replace(/^\[([^\]]+)\]\(.+\)$/,'$1').replace(/\/$/, '')).filter(Boolean);
+// The website's chat assistant: has its own list of allowed sites, so it is mounted before the general CORS rule.
+app.use('/api/chat', express.json({limit:'32kb'}), chatRoutes);
 app.use(cors({origin:allowedOrigins.length?allowedOrigins:true}));
 // Public, read-only website data may be loaded from any website (the plain HTML copy on iitb.ac.in reads it).
 const publicData = /^\/api\/(content|content\/nearby|announcements|portal\/event-seats|site-data)\/?$/;
