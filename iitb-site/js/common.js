@@ -649,7 +649,7 @@
     function spBox(el) { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width || el.offsetWidth || 0, h: r.height || el.offsetHeight || 0 }; }
     // the pieces that travel: [on the page you leave, on the profile]
     const SP_PARTS = [
-        ['name', '.gv-bc-name, .gv-idc-name, .gv-sp-more-card strong', '.gv-sp-info h1'],
+        ['name', '.gv-bc-name, .gv-lineup-name, .gv-idc-name, .gv-sp-more-card strong', '.gv-sp-info h1'],
         ['role', '.gv-bc-bar, .gv-idc-org, .gv-sp-more-card small', '.gv-sp-role'],
         ['topics', '.gv-bc-topics', '.gv-sp-topics'],
         ['talk', '.gv-bc-talk', '.gv-sp-talk']
