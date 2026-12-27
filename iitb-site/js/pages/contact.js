@@ -362,7 +362,10 @@
 
     async function solvePrompt(prompt, data, email, history) {
         const local = solveLocally(prompt, data, email, history);
-        if (!local.unknown || !AI_ENDPOINT) return local;
+        // questions about what is true right now (rooms, registration or payments open, seats, fees, refunds)
+        // also go to the assistant, which reads the live status; the built-in answer is the fallback
+        const live = /\b(availab\w*|full|vacan\w*|rooms?|hostel|accommodation|accomodation|stay|waitlist\w*|open|opened|closed|close|paused|still|left|seats?|status|refund\w*|fee|fees|cost|price|deadline|last\s+date)\b/i.test(prompt);
+        if ((!local.unknown && !live) || !AI_ENDPOINT) return local;
         // not a quick one: ask the AI assistant (it answers only from the website's content)
         try {
             const res = await fetch(AI_ENDPOINT, {
@@ -371,7 +374,7 @@
                 body: JSON.stringify({ message: prompt, history: history.slice(-8, -2).map(m => ({ role: m.role, text: m.text })) })
             });
             const out = await res.json().catch(() => ({}));
-            if (res.ok && out?.reply) return { text: String(out.reply) };
+            if (res.ok && out?.reply) return { text: String(out.reply), links: local.unknown ? [] : (local.links || []) };
             if (res.status === 429 && out?.message) return { text: String(out.message), links: local.links };
         } catch (_) { /* fall back to the built-in answer */ }
         return local;
