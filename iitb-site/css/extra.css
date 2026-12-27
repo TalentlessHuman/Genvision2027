@@ -2991,3 +2991,4 @@ html.gv-warping main { will-change: transform; }
 .gv-spfly-photo > img.gv-spfly-cut { object-fit: contain; object-position: bottom; filter: drop-shadow(0 0 1px rgba(210, 240, 255, .6)) drop-shadow(0 -10px 40px rgba(92, 225, 230, .22)); }
 .gv-spfly-part { position: absolute; transform-origin: 0 0; will-change: transform, opacity, filter; overflow: visible; }
 .gv-spfly-part > * { box-sizing: border-box; width: 100%; }
+.gv-arriving .gv-loader { display: none !important; }
