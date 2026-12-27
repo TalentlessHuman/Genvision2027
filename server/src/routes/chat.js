@@ -21,7 +21,7 @@ const ORIGINS = [
   'http://127.0.0.1:5401',
   ...String(process.env.CHAT_ORIGINS || '').split(',').map(v => v.trim()).filter(Boolean)
 ];
-router.use(cors({ origin: (origin, done) => done(null, !origin || ORIGINS.includes(origin)), methods: ['POST', 'OPTIONS'] }));
+router.use(cors({ origin: (origin, done) => done(null, !origin || ORIGINS.includes(origin)), methods: ['GET', 'POST', 'OPTIONS'] }));
 
 // ---- limits: per visitor (by IP) and for the whole site per day ----
 const PER_IP_HOUR = 20, PER_IP_MINUTE = 5;
@@ -40,30 +40,53 @@ function allowed(ip) {
 
 // ---- what the assistant knows: the public website data, as plain text (refreshed every 5 minutes) ----
 let cache = { at: 0, text: '' };
-let statusCache = { at: 0, text: '' };
-// What is true right now (refreshed every minute): registration, payments, stay and event seats.
+let statusCache = { at: 0, data: null };
+// What is true right now (refreshed every minute): registration, payments, fee, stay and full events.
 // Only open / full / closed is shared about rooms, never room numbers.
-async function liveStatus() {
-  if (Date.now() - statusCache.at < 60e3 && statusCache.text) return statusCache.text;
+async function statusData() {
+  if (Date.now() - statusCache.at < 60e3 && statusCache.data) return statusCache.data;
   let c = null;
   try { const r = await fetch(`http://127.0.0.1:${process.env.PORT || 5000}/api/portal/config`); c = r.ok ? await r.json() : null; } catch { /* no status */ }
-  if (!c) return statusCache.text;
-  const lines = ['CURRENT STATUS (live, use this over anything older):'];
-  lines.push(`- Registration: ${c.registrationsPaused ? 'CLOSED right now. ' + clean(c.registrationsPausedMessage) : 'OPEN. Register at https://genvision-registration.onrender.com'}`);
-  if (c.fee) lines.push(`- Registration fee: ₹${c.fee}${c.platformCharge ? ` (₹${c.baseFee} + ₹${c.platformCharge} platform charge)` : ''}, paid online on the registration form.`);
-  if (c.paymentsPaused) lines.push(`- Payments: PAUSED right now. ${clean(c.paymentsPausedMessage)}`);
+  if (!c) return statusCache.data;
   const full = c.accommodationFull || {};
-  const stay = c.accommodationClosed ? `CLOSED — not taking new requests. ${clean(c.accommodationClosedMessage)}`
-    : full.male && full.female ? 'FULL for everyone — new requests go on a waitlist and get a room only if one frees up.'
-    : full.male ? 'Rooms for men are FULL (new requests from men go on the waitlist); rooms for women are still available.'
-    : full.female ? 'Rooms for women are FULL (new requests from women go on the waitlist); rooms for men are still available.'
-    : 'AVAILABLE — request it on the registration form; a room is confirmed after payment and allotment.';
-  lines.push(`- On-campus accommodation: ${stay} Students without a room can use the nearby stay options listed on the Stay & Food page.`);
-  const evs = (c.events || []).filter(e => e.full).map(e => clean(e.name));
-  if (evs.length) lines.push(`- Events that are FULL: ${evs.join(', ')}.`);
-  statusCache = { at: Date.now(), text: lines.join('\n') };
-  return statusCache.text;
+  const data = {
+    registrationOpen: !c.registrationsPaused,
+    registrationMessage: c.registrationsPaused ? clean(c.registrationsPausedMessage) : '',
+    paymentsPaused: !!c.paymentsPaused,
+    paymentsMessage: c.paymentsPaused ? clean(c.paymentsPausedMessage) : '',
+    fee: Number(c.fee) || null, baseFee: Number(c.baseFee) || null, platformCharge: Number(c.platformCharge) || 0,
+    stay: c.accommodationClosed ? 'closed' : full.male && full.female ? 'full' : full.male ? 'full-men' : full.female ? 'full-women' : 'available',
+    stayMessage: c.accommodationClosed ? clean(c.accommodationClosedMessage) : '',
+    fullEvents: (c.events || []).filter(e => e.full).map(e => clean(e.name)),
+    at: new Date().toISOString()
+  };
+  statusCache = { at: Date.now(), data };
+  return data;
 }
+async function liveStatus() {
+  const d = await statusData();
+  if (!d) return '';
+  const stay = { closed: `CLOSED — not taking new requests. ${d.stayMessage}`,
+    full: 'FULL for everyone — new requests go on a waitlist and get a room only if one frees up.',
+    'full-men': 'Rooms for men are FULL (new requests from men go on the waitlist); rooms for women are still available.',
+    'full-women': 'Rooms for women are FULL (new requests from women go on the waitlist); rooms for men are still available.',
+    available: 'AVAILABLE — request it on the registration form; a room is confirmed after payment and allotment.' }[d.stay];
+  return ['CURRENT STATUS (live, use this over anything older):',
+    `- Registration: ${d.registrationOpen ? 'OPEN. Register at https://genvision-registration.onrender.com' : 'CLOSED right now. ' + d.registrationMessage}`,
+    d.fee ? `- Registration fee: ₹${d.fee}${d.platformCharge ? ` (₹${d.baseFee} + ₹${d.platformCharge} platform charge)` : ''}, paid online on the registration form.` : '',
+    d.paymentsPaused ? `- Payments: PAUSED right now. ${d.paymentsMessage}` : '',
+    `- On-campus accommodation: ${stay} Students without a room can use the nearby stay options listed on the Stay & Food page.`,
+    d.fullEvents.length ? `- Events that are FULL: ${d.fullEvents.join(', ')}.` : ''
+  ].filter(Boolean).join('\n');
+}
+
+// The same live status for the website's built-in chat answers (no AI needed for these).
+router.get('/status', async (_req, res) => {
+  res.set('Cache-Control', 'public, max-age=30');
+  const d = await statusData();
+  if (!d) return res.status(503).json({ message: 'Status is not available right now.' });
+  res.json(d);
+});
 const clean = v => String(v ?? '').replace(/\s+/g, ' ').trim();
 const cut = (v, n) => { const s = clean(v); return s.length > n ? s.slice(0, n) + '…' : s; };
 async function siteFacts() {
