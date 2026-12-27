@@ -107,7 +107,15 @@ function postJSON(url, headers, body, ms = 30000) {
       res.on('data', c => { text += c; });
       res.on('end', () => { let json = {}; try { json = JSON.parse(text || '{}'); } catch { /* not json */ } resolve({ ok: res.statusCode >= 200 && res.statusCode < 300, status: res.statusCode, json }); });
     });
-    req.on('timeout', () => req.destroy(new Error(`the AI service took longer than ${ms / 1000} s`)));
+    // where the time goes (shown in the error log if it fails)
+    const t0 = Date.now(), steps = [];
+    req.on('socket', sock => {
+      sock.on('lookup', (err, addr) => steps.push(`dns ${Date.now() - t0}ms ${err ? err.code : addr}`));
+      sock.on('connect', () => steps.push(`connect ${Date.now() - t0}ms`));
+      sock.on('secureConnect', () => steps.push(`tls ${Date.now() - t0}ms`));
+    });
+    req.on('response', () => steps.push(`response ${Date.now() - t0}ms`));
+    req.on('timeout', () => req.destroy(new Error(`the AI service took longer than ${ms / 1000} s [${steps.join(', ') || 'no socket'}]`)));
     req.on('error', reject);
     req.end(data);
   });
