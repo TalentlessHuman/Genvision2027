@@ -127,8 +127,13 @@ async function askAI(system, history, message) {
   {
     if (provider === 'gemini') {
       const model = process.env.AI_MODEL || 'gemini-flash-latest';
-      const r = await postJSON(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, { 'x-goog-api-key': key },
-        { systemInstruction: { parts: [{ text: system }] }, contents: turns.map(t => ({ role: t.role === 'user' ? 'user' : 'model', parts: [{ text: t.text }] })), generationConfig: { maxOutputTokens: 600, temperature: 0.3, thinkingConfig: { thinkingLevel: 'minimal' } } });
+      const ask = thinking => postJSON(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, { 'x-goog-api-key': key },
+        { systemInstruction: { parts: [{ text: system }] }, contents: turns.map(t => ({ role: t.role === 'user' ? 'user' : 'model', parts: [{ text: t.text }] })),
+          generationConfig: { maxOutputTokens: 800, temperature: 0.3, ...(thinking ? { thinkingConfig: thinking } : {}) } });
+      // think as little as the model allows, so answers come quickly; models differ in what they accept
+      let r = await ask({ thinkingLevel: 'low' });
+      if (r.status === 400 && /thinking/i.test(r.json?.error?.message || '')) r = await ask({ thinkingBudget: 0 });
+      if (r.status === 400 && /thinking/i.test(r.json?.error?.message || '')) r = await ask(null);
       const j = r.json; if (!r.ok) throw new Error(j?.error?.message || r.status);
       return (j.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim();
     }
