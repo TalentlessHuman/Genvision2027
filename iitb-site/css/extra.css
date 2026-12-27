@@ -2994,3 +2994,36 @@ html.gv-warping main { will-change: transform; }
 .gv-arriving .gv-loader { display: none !important; }
 /* the menu bar stays above page transitions */
 .gv-nav-keep #root > .botanical-header { z-index: 10070 !important; }
+/* Event page transition: the page opens like doors onto a cinema hall, then we move into the screen */
+.gv-navfx.is-event { display: block; perspective: none; background: #050304; }
+.gv-fx-door { position: absolute; top: 0; bottom: 0; width: 50%; overflow: hidden; backface-visibility: hidden; box-shadow: 0 0 60px rgba(0, 0, 0, .7); }
+.gv-fx-door.is-l { left: 0; transform-origin: 0 50%; }
+.gv-fx-door.is-r { right: 0; transform-origin: 100% 50%; }
+.gv-fx-door-cut { position: absolute; top: 0; overflow: hidden; pointer-events: none; background: #0b0d12; }
+.gv-fx-door.is-l .gv-fx-door-cut { left: 0; }
+.gv-fx-door.is-r .gv-fx-door-cut { right: 0; }
+.gv-fx-door-cut > #root { position: absolute; inset: 0 0 auto 0; }
+.gv-fx-door-cut *, .gv-fx-door-cut *::before, .gv-fx-door-cut *::after { animation: none !important; transition: none !important; }
+.gv-fx-door-edge { position: absolute; top: 0; bottom: 0; width: 10px; background: linear-gradient(90deg, rgba(0, 0, 0, .55), transparent); }
+.gv-fx-door.is-l .gv-fx-door-edge { right: 0; transform: scaleX(-1); }
+.gv-fx-door.is-r .gv-fx-door-edge { left: 0; }
+.gv-fx-door-handle { position: absolute; top: 50%; width: 10px; height: 120px; margin-top: -60px; border-radius: 6px; background: linear-gradient(180deg, #f6d98c, #b8862f 60%, #7a5418); box-shadow: 0 6px 18px rgba(0, 0, 0, .6), inset 0 1px 0 rgba(255, 255, 255, .5); }
+.gv-fx-door.is-l .gv-fx-door-handle { right: 26px; }
+.gv-fx-door.is-r .gv-fx-door-handle { left: 26px; }
+.gv-fx-hall { position: absolute; inset: 0; overflow: hidden; background: radial-gradient(ellipse 70% 55% at 50% 35%, #1a0d10 0%, #080405 70%); }
+.gv-fx-hall-wall { position: absolute; inset: 0; background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .018) 0 2px, transparent 2px 70px), linear-gradient(180deg, rgba(0, 0, 0, .3), transparent 30%, rgba(0, 0, 0, .6)); }
+.gv-fx-hall-curtain { position: absolute; top: 0; bottom: 18%; width: 22%; background: repeating-linear-gradient(90deg, #5c0b12 0 14px, #7c1019 14px 26px, #4a0810 26px 38px); box-shadow: inset 0 -40px 60px rgba(0, 0, 0, .6); filter: brightness(.75); }
+.gv-fx-hall-curtain.is-l { left: 0; border-bottom-right-radius: 40% 12%; }
+.gv-fx-hall-curtain.is-r { right: 0; border-bottom-left-radius: 40% 12%; }
+.gv-fx-scr { position: absolute; overflow: hidden; background: #0d0a08; box-shadow: 0 0 0 6px #111, 0 0 0 7px rgba(255, 255, 255, .06), 0 0 120px rgba(255, 236, 200, .28); }
+.gv-fx-scr-bg { position: absolute; inset: -8%; width: 116%; height: 116%; object-fit: cover; filter: blur(22px) brightness(.55) saturate(1.2); }
+.gv-fx-scr-poster { position: absolute; left: 7%; top: 9%; height: 82%; aspect-ratio: 3 / 4; object-fit: cover; box-shadow: 0 10px 40px rgba(0, 0, 0, .6); }
+.gv-fx-scr-text { position: absolute; left: calc(7% + 82% * .75 * 9 / 16 + 6%); right: 6%; top: 50%; transform: translateY(-50%); color: #fff; text-shadow: 0 2px 20px rgba(0, 0, 0, .6); }
+.gv-fx-scr-text small { display: block; font: 600 clamp(9px, 1vw, 13px)/1 'DM Sans', sans-serif; letter-spacing: .3em; text-transform: uppercase; color: #f2c46d; margin-bottom: .6em; }
+.gv-fx-scr-text b { display: block; font: 400 clamp(22px, 3.6vw, 54px)/.98 'Anton', 'Oswald', sans-serif; text-transform: uppercase; letter-spacing: .02em; }
+.gv-fx-scr-flick { position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(255, 255, 255, .025) 0 2px, transparent 2px 4px); pointer-events: none; }
+.gv-fx-hall-beam { position: absolute; inset: 0; opacity: 0; pointer-events: none; background: linear-gradient(0deg, rgba(255, 240, 210, .02), rgba(255, 240, 210, .13)); mix-blend-mode: screen; }
+.gv-fx-seats { position: absolute; left: -5%; right: -5%; bottom: 0; height: 30%; }
+.gv-fx-seats i { position: absolute; left: 0; right: 0; bottom: calc(var(--r) * 22%); height: 34%; opacity: calc(1 - var(--r) * .18);
+  background: radial-gradient(ellipse 26px 34px at 50% 100%, #160a0c 96%, transparent 100%) 0 100% / 62px 100% repeat-x;
+  transform: scale(calc(1 - var(--r) * .12)); transform-origin: 50% 100%; filter: drop-shadow(0 -2px 0 rgba(255, 210, 160, .06)); }
