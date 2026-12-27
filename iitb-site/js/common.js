@@ -76,12 +76,12 @@
         // Events: the lights go down like a cinema, then the marquee sign comes out of the screen toward you
         // and lands where it sits on the Events page; its bulbs flicker on, and the Events page opens under it
         events(stage, lite) {
-            let title = 'Events', sub = 'BIOVINCI · Observe. Mimic. Engineer.';
+            let title = 'Events', sub = '';
             try { const c = JSON.parse(localStorage.getItem('gv_static_content') || 'null'); title = (c?.events?.title || c?.navigation?.events || title).trim(); sub = (c?.events?.sub || sub).trim(); } catch { /* use defaults */ }
             const top = navMarqueeTop();
             stage.innerHTML = `<i class="gv-navfx-flash is-events"></i>
                 <header class="gv-marquee gv-fx-mq" style="top:${top}px"><div class="gv-marquee-sign"><i class="gv-bulbs"></i>
-                    <p class="gv-marquee-top">Now showing · 29<sup>th</sup> Genvision</p><h1>${esc(title)}</h1><p class="gv-marquee-bottom">${esc(sub)}</p></div></header>`;
+                    <h1>${esc(title)}</h1>${sub ? `<p class="gv-marquee-bottom">${esc(sub)}</p>` : ''}</div></header>`;
             const sign = stage.querySelector('.gv-marquee-sign');
             stage.querySelector('.gv-navfx-flash').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, easing: 'ease-in', fill: 'forwards' });
             sign.animate([
@@ -265,7 +265,7 @@
             const words = title.split(/\s+/).map(w => `<span class="w">${[...w].map(ch => `<span class="c">${esc(ch)}</span>`).join('')}</span>`).join(' ');
             stage.innerHTML = `<i class="gv-navfx-flash is-testimonials"></i>
                 <div class="gv-fx-eq">${Array.from({ length: nb }, () => '<i></i>').join('')}</div>
-                <p class="gv-fx-onair" style="top:${box.top - 34}px"><span class="dot"></span>On air · 29<sup>th</sup> Genvision</p>
+                <p class="gv-fx-onair" style="top:${box.top - 34}px"><span class="dot"></span>On air</p>
                 <h1 class="gv-fx-voicetitle" style="top:${box.top}px;left:${box.left}px;width:${box.width}px">${words}</h1>`;
             stage.querySelector('.gv-navfx-flash').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300 * T, easing: 'ease-in', fill: 'forwards' });
             const onair = stage.querySelector('.gv-fx-onair');
@@ -535,8 +535,8 @@
             const T = lite ? .85 : 1;
             stage.innerHTML = `<i class="gv-navfx-flash is-about"></i>
                 <div class="gv-fx-book"><div class="gv-fx-book-inner">
-                    <div class="page"><span class="tag">Genvision 2027 · BIOVINCI</span><b>Our story</b><i></i><i></i><i></i><i></i><i></i></div>
-                    <div class="cover"><div class="front"><span class="label"><small>Lab notebook</small><b>Genvision</b><em>2027 · BIOVINCI</em></span><i class="band"></i></div><div class="back"></div></div>
+                    <div class="page"><b>Our story</b><i></i><i></i><i></i><i></i><i></i></div>
+                    <div class="cover"><div class="front"><span class="label"><small>Lab notebook</small><b>Genvision</b></span><i class="band"></i></div><div class="back"></div></div>
                 </div></div>`;
             stage.querySelector('.gv-navfx-flash').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320 * T, easing: 'ease-in', fill: 'forwards' });
             const book = stage.querySelector('.gv-fx-book'), inner = book.querySelector('.gv-fx-book-inner');
@@ -1094,7 +1094,7 @@
                         : `<div class="card-focus-placeholder">${icon('HeartPulse', 54)}<span>Genvision 2027</span></div>`}
                 </div>
                 <div class="card-focus-content">
-                    <span class="eyebrow">${esc(kind)} · Genvision 2027</span>
+                    <span class="eyebrow">${esc(kind)}</span>
                     <h2>${esc(title)}</h2>
                     ${item.role ? `<b>${esc(item.role)}</b>` : ''}
                     ${kind === 'Schedule' ? `<p class="schedule-modal-time">${esc([item.start, item.end].filter(Boolean).join(' – '))}</p>` : ''}
