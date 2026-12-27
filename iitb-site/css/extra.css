@@ -3032,3 +3032,4 @@ html.gv-warping main { will-change: transform; }
 .gv-fx-hall-lamps { position: absolute; left: 0; right: 0; top: 46%; height: 10px;
   background: radial-gradient(circle 5px at 50% 50%, rgba(255, 210, 140, .95), rgba(255, 170, 80, .25) 60%, transparent 70%) 0 0 / 11% 100% repeat-x;
   filter: drop-shadow(0 0 10px rgba(255, 190, 110, .6)); opacity: .8; }
+.gv-spfly-photo > img.gv-spfly-cut.is-cover { object-fit: cover; object-position: 50% 50%; filter: none; }
