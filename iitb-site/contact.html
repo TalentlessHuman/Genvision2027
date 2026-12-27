@@ -264,10 +264,26 @@
         [data-page="contact"] .gv-chat-head { border-bottom: 0; box-shadow: 0 1px 0 rgba(255, 255, 255, .05); }
         [data-page="contact"] .gv-chat-head img { border: 0; box-shadow: 0 0 0 1px rgba(255, 255, 255, .18), 0 0 14px rgba(92, 225, 230, .25); }
         [data-page="contact"] .gv-chat-clear, [data-page="contact"] .gv-chip, [data-page="contact"] .gv-mail-btn,
-        [data-page="contact"] .gv-msg, [data-page="contact"] .gv-chat-form input, [data-page="contact"] .gv-chat-form button[type="submit"] { border: 0 !important; border-radius: 3px !important; }
+        [data-page="contact"] .gv-chat-form input, [data-page="contact"] .gv-chat-form button[type="submit"] { border: 0 !important; border-radius: 3px !important; }
         [data-page="contact"] .gv-chat-clear, [data-page="contact"] .gv-chip { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .10); }
         [data-page="contact"] .gv-chip:hover, [data-page="contact"] .gv-chat-clear:hover { box-shadow: inset 0 0 0 1px rgba(92, 225, 230, .35), 0 0 12px rgba(92, 225, 230, .18); }
         [data-page="contact"] .gv-chat-form input:focus { box-shadow: 0 0 0 2px rgba(92, 225, 230, .35); outline: 0; }
+        /* chat bubbles: rounded like a messaging app, with a little tail on the sender's side */
+        [data-page="contact"] .gv-chat-log { gap: 6px; }
+        [data-page="contact"] .gv-msg { position: relative; border: 0; border-radius: 18px; padding: 10px 15px; box-shadow: 0 1px 1px rgba(0, 0, 0, .18); }
+        [data-page="contact"] .gv-msg.bot { border-bottom-left-radius: 6px; margin-left: 8px; }
+        [data-page="contact"] .gv-msg.user { border-bottom-right-radius: 6px; margin-right: 8px; }
+        [data-page="contact"] .gv-msg.bot::before, [data-page="contact"] .gv-msg.user::before { content: ""; position: absolute; bottom: 0; width: 12px; height: 14px; }
+        [data-page="contact"] .gv-msg.bot::before { left: -7px; background: #f5f2e9; clip-path: path("M12 0 C12 8 8 12 0 14 L12 14 Z"); }
+        [data-page="contact"] .gv-msg.user::before { right: -7px; background: #2e9a6b; clip-path: path("M0 0 C0 8 4 12 12 14 L0 14 Z"); }
+        /* a run of messages from the same side reads as one group: only the last one keeps the tail */
+        [data-page="contact"] .gv-msg.bot:has(+ .gv-msg.bot), [data-page="contact"] .gv-msg.user:has(+ .gv-msg.user) { border-bottom-left-radius: 18px; border-bottom-right-radius: 18px; }
+        [data-page="contact"] .gv-msg.bot:has(+ .gv-msg.bot)::before, [data-page="contact"] .gv-msg.user:has(+ .gv-msg.user)::before { display: none; }
+        [data-page="contact"] .gv-msg.bot + .gv-msg.user, [data-page="contact"] .gv-msg.user + .gv-msg.bot { margin-top: 8px; }
+        [data-page="contact"] .gv-msg .gv-mail-btn { border-radius: 999px !important; }
+        [data-page="contact"] .gv-chip, [data-page="contact"] .gv-chat-clear { border-radius: 999px !important; padding-left: 14px; padding-right: 14px; }
+        [data-page="contact"] .gv-chat-form input { border-radius: 999px !important; padding-left: 18px; }
+        [data-page="contact"] .gv-chat-form button[type="submit"] { border-radius: 50% !important; }
     </style>
 </head>
 <body data-page="contact">
