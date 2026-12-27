@@ -569,36 +569,59 @@
         // Event details: the ticket's stub tears off along the perforation, then the poster grows out of its
         // lightbox until it fills the screen, and the event page opens
         event(stage, lite, d = {}) {
-            const T = lite ? .85 : 1, vw = window.innerWidth, vh = window.innerHeight;
-            const P = d.poster || { x: vw / 2 - 120, y: vh / 2 - 170, w: 240, h: 340 };
-            stage.innerHTML = `<i class="gv-navfx-flash is-event"></i>
-                ${d.ticket && d.ticketHtml ? `<div class="gv-fx-tk" style="left:${d.ticket.x}px;top:${d.ticket.y}px;width:${d.ticket.w}px;height:${d.ticket.h}px">${d.ticketHtml}</div>` : ''}
-                <div class="gv-fx-poster" style="left:${P.x}px;top:${P.y}px;width:${P.w}px;height:${P.h}px">${d.src ? `<img src="${esc(d.src)}" alt="">` : ''}</div>`;
-            stage.querySelector('.gv-navfx-flash').animate([{ opacity: 0 }, { opacity: 0, offset: .45 }, { opacity: 1 }], { duration: 1500 * T, fill: 'both' });
-            let t = 0;
-            const tk = stage.querySelector('.gv-fx-tk');
-            if (tk) {
-                const stub = tk.querySelector('.gv-evt-stub'), main = tk.querySelector('.gv-evt-main');
-                tk.animate([{ transform: 'none' }, { transform: 'translateX(-3px) rotate(-1deg)', offset: .3 }, { transform: 'translateX(2px) rotate(.6deg)', offset: .6 }, { transform: 'none' }], { duration: 260 * T, delay: 80 * T });
-                if (stub) stub.animate([
-                    { transform: 'none', opacity: 1 },
-                    { transform: 'translate(4px, 2px) rotate(4deg)', opacity: 1, offset: .25 },
-                    { transform: 'translate(46px, 90px) rotate(28deg)', opacity: 0 }
-                ], { duration: 640 * T, delay: 260 * T, easing: 'cubic-bezier(.5,0,.8,.6)', fill: 'both' });
-                if (main) main.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300 * T, delay: 760 * T, fill: 'forwards' });
-                tk.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300 * T, delay: 820 * T, fill: 'forwards', composite: 'add' });
-                t = 620;
-            }
-            // the poster grows from its lightbox to fill the screen, brightening as it comes
-            const poster = stage.querySelector('.gv-fx-poster');
-            const k = Math.max(vw / P.w, vh / P.h) * 1.08, dx = vw / 2 - (P.x + P.w / 2), dy = vh / 2 - (P.y + P.h / 2);
-            poster.animate([
-                { transform: 'translate(0, 0) scale(1)', filter: 'brightness(1)', opacity: 1 },
-                { transform: `translate(${dx * .2}px, ${dy * .2}px) scale(1.06)`, filter: 'brightness(1.1)', opacity: 1, offset: .25 },
-                { transform: `translate(${dx}px, ${dy}px) scale(${k})`, filter: 'brightness(1.35) blur(2px)', opacity: 1, offset: .82 },
-                { transform: `translate(${dx}px, ${dy}px) scale(${k * 1.05})`, filter: 'brightness(1.5) blur(6px)', opacity: 0 }
-            ], { duration: 900 * T, delay: t * T, easing: 'cubic-bezier(.55,0,.25,1)', fill: 'both' });
-            return (t + 900) * T;
+            // the page splits down the middle and swings open like a pair of doors; behind it is a cinema hall
+            // with the event on the big screen, and we move in until the screen is all there is
+            const T = lite ? .85 : 1, vw = window.innerWidth, vh = window.innerHeight, phone = vw <= 640;
+            const root = document.getElementById('root');
+            const page = root ? root.innerHTML : '';
+            const leaf = side => `<div class="gv-fx-door is-${side}"><div class="gv-fx-door-cut" style="width:${vw}px;height:${vh}px">
+                <div id="root" class="${esc(root?.className || '')}" style="transform:translateY(${-Math.round(window.scrollY)}px)">${page}</div></div>
+                <i class="gv-fx-door-edge"></i><i class="gv-fx-door-handle"></i></div>`;
+            // the screen: 16:9, centred a little above the middle
+            const sw = Math.round(Math.min(vw * (phone ? .86 : .58), (vh * .52) * 16 / 9)), sh = Math.round(sw * 9 / 16);
+            const sx = Math.round((vw - sw) / 2), sy = Math.round(vh * (phone ? .22 : .16));
+            const poster = d.src ? `<img class="gv-fx-scr-bg" src="${esc(d.src)}" alt=""><img class="gv-fx-scr-poster" src="${esc(d.src)}" alt="">` : '';
+            stage.innerHTML = `<div class="gv-fx-hall"><div class="gv-fx-room">
+                    <i class="gv-fx-hall-wall"></i><i class="gv-fx-hall-lamps"></i>
+                    <i class="gv-fx-hall-curtain is-l"></i><i class="gv-fx-hall-curtain is-r"></i>
+                    <div class="gv-fx-scr" style="left:${sx}px;top:${sy}px;width:${sw}px;height:${sh}px">
+                        ${poster}<div class="gv-fx-scr-text"><small>Now showing</small><b>${esc(d.name || '')}</b></div><i class="gv-fx-scr-flick"></i>
+                    </div>
+                    <i class="gv-fx-hall-beam" style="clip-path:polygon(49.4% 100%, ${sx}px ${sy}px, ${sx + sw}px ${sy}px, 50.6% 100%)"></i>
+                    <div class="gv-fx-seats">${[0, 1, 2, 3].map(r => `<i style="--r:${r}"></i>`).join('')}</div>
+                </div></div>
+                ${leaf('l')}${leaf('r')}`;
+            const hall = stage.querySelector('.gv-fx-hall'), scr = stage.querySelector('.gv-fx-scr');
+            const [dl, dr] = stage.querySelectorAll('.gv-fx-door');
+            // 1. doors swing open
+            const open = { duration: 900 * T, delay: 80 * T, easing: 'cubic-bezier(.55,0,.25,1)', fill: 'both' };
+            dl.animate([{ transform: 'perspective(1600px) rotateY(0deg)', filter: 'brightness(1)' }, { transform: 'perspective(1600px) rotateY(-102deg)', filter: 'brightness(.45)' }], open);
+            dr.animate([{ transform: 'perspective(1600px) rotateY(0deg)', filter: 'brightness(1)' }, { transform: 'perspective(1600px) rotateY(102deg)', filter: 'brightness(.45)' }], open);
+            [dl, dr].forEach(x => x.animate([{ opacity: 1 }, { opacity: 1, offset: .8 }, { opacity: 0 }], open));
+            // 2. you step in through the entrance on the left side of the hall, walk to the middle aisle and turn to the screen
+            const room = stage.querySelector('.gv-fx-room');
+            const walk = { duration: 2300 * T, delay: 250 * T, easing: 'cubic-bezier(.45,0,.3,1)', fill: 'both' };
+            room.animate([
+                { transform: `translate3d(${vw * .42}px, ${vh * .03}px, 0) rotateY(40deg) scale(1.2)`, filter: 'brightness(.35)' },
+                { transform: `translate3d(${vw * .33}px, ${vh * .015}px, 0) rotateY(34deg) scale(1.17)`, filter: 'brightness(.6)', offset: .2 },
+                { transform: `translate3d(${vw * .24}px, ${vh * .03}px, 0) rotateY(29deg) scale(1.14)`, offset: .35 },
+                { transform: `translate3d(${vw * .14}px, ${vh * .012}px, 0) rotateY(22deg) scale(1.1)`, filter: 'brightness(.9)', offset: .5 },
+                { transform: `translate3d(${vw * .06}px, ${vh * .025}px, 0) rotateY(14deg) scale(1.06)`, offset: .64 },
+                { transform: `translate3d(0px, ${vh * .008}px, 0) rotateY(7deg) scale(1.03)`, offset: .78 },
+                { transform: 'translate3d(0px, 0px, 0) rotateY(0deg) scale(1)', filter: 'brightness(1)' }
+            ], walk);
+            hall.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700 * T, delay: 80 * T, fill: 'both' });
+            // the projector lights the screen as you reach the aisle
+            scr.animate([{ filter: 'brightness(.15)' }, { filter: 'brightness(1.5)', offset: .35 }, { filter: 'brightness(.7)', offset: .5 }, { filter: 'brightness(1.15)', offset: .7 }, { filter: 'brightness(1)' }],
+                { duration: 650 * T, delay: 1150 * T, easing: 'linear', fill: 'both' });
+            stage.querySelector('.gv-fx-hall-beam').animate([{ opacity: 0 }, { opacity: .9 }], { duration: 500 * T, delay: 1150 * T, fill: 'both' });
+            // 3. move in until the screen fills the view (on a tall phone screen, fill the width so the title stays)
+            const k = (phone ? vw / sw : Math.max(vw / sw, vh / sh)) * 1.02, cx = sx + sw / 2, cy = sy + sh / 2;
+            const zoom = { duration: 950 * T, delay: 2650 * T, easing: 'cubic-bezier(.6,0,.25,1)', fill: 'both' };
+            hall.animate([{ transform: 'scale(1)', transformOrigin: `${cx}px ${cy}px` }, { transform: `translate(${vw / 2 - cx}px, ${vh / 2 - cy}px) scale(${k})`, transformOrigin: `${cx}px ${cy}px` }], zoom);
+            stage.querySelector('.gv-fx-hall-beam').animate([{ opacity: .9 }, { opacity: 0 }], { ...zoom, duration: 500 * T });
+            stage.querySelectorAll('.gv-fx-hall-curtain, .gv-fx-seats, .gv-fx-hall-wall, .gv-fx-hall-lamps').forEach(x => x.animate([{ opacity: 1 }, { opacity: 0 }], { ...zoom, duration: 700 * T, delay: 2950 * T }));
+            return 3650 * T;
         },
         // Speaker badge on the home page: the badge glitches like a broadcast screen, then zooms up to fill the whole screen and the
         // profile page builds around the speaker
@@ -856,7 +879,9 @@
         const ms = NAV_FX[kind](stage, lite, data);
         try { sessionStorage.setItem('gvNavFx', kind); if (kind === 'speaker') sessionStorage.setItem('gvNavData', JSON.stringify(data)); } catch { /* storage blocked: no entry effect */ }
         markBack(kind, data);
-        setTimeout(() => { navHandOver(stage, kind); window.location.href = url; }, ms);
+        // count the time from the first painted frame: a heavy scene can take a moment to draw, and the
+        // page must not change before its last step has played
+        requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => { navHandOver(stage, kind); window.location.href = url; }, ms)));
     }
     // The last frame of a transition, frozen as plain HTML, so the next page can show exactly that frame
     // while it loads (no blank or plain-colour gap between the two pages). Skipped for big or canvas scenes.
@@ -891,6 +916,7 @@
     function navHandOver(stage, kind) {
         try {
             let html = '';
+            [...stage.children].forEach(n => { if (getComputedStyle(n).opacity === '0') n.remove(); }); // already faded out: not part of the last frame
             const scene = kind !== 'speaker' && !stage.querySelector('video, iframe') && stage.querySelectorAll('*').length <= 600;
             if (scene) html = navFrozen(stage).innerHTML;
             const bar = document.querySelector('#root > .botanical-header');
@@ -971,13 +997,9 @@
             const box = el => { const r = el.getBoundingClientRect(); return { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) }; };
             const ev = e.target.closest?.('a[href*="event.html?e="]');
             if (ok(ev)) {
-                const glass = ev.querySelector('.gv-lightbox-glass, img'), im = ev.querySelector('.gv-lightbox-glass img, img');
-                const tkEl = ev.querySelector('.gv-evt');
-                const data = { src: im?.currentSrc || im?.src || '' };
-                if (glass) data.poster = box(glass);
-                if (tkEl && tkEl.getBoundingClientRect().width) { data.ticket = box(tkEl); data.ticketHtml = tkEl.outerHTML; }
-                e.preventDefault(); runNavFx('event', ev.href, data);
-                [tkEl, glass].forEach(el => { if (el) { el.style.visibility = 'hidden'; el.dataset.gvHid = '1'; } }); // the copies in the transition take their place
+                const im = ev.querySelector('.gv-lightbox-glass img, img');
+                const name = (ev.querySelector('.gv-plaque strong, .gv-evt-main strong, strong, b')?.textContent || im?.alt || '').trim();
+                e.preventDefault(); runNavFx('event', ev.href, { src: im?.currentSrc || im?.src || '', name });
                 return;
             }
             // "View full profile" on the Speakers broadcast screen (or another speaker card): the screen glitches and zooms
