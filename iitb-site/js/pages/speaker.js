@@ -56,7 +56,7 @@
                         <div class="gv-sp-grid">
                             <div class="gv-sp-info">
                                 <p class="gv-sp-kicker">Speaker · 29<sup>th</sup> Genvision · BIOVINCI</p>
-                                <h1>${esc(s.name)}</h1>
+                                <h1 style="--name-len:${Math.max(...String(s.name || '').split(/\s+/).map(w => w.length), Math.round(String(s.name || '').length / 2))}">${esc(s.name)}</h1>
                                 ${line.length ? `<p class="gv-sp-role">${line.map(esc).join(' · ')}</p>` : ''}
                                 ${topics.length ? `<ul class="gv-scene-topics gv-sp-topics">${topics.map((t, k) => `<li style="--k:${k}">${esc(t)}</li>`).join('')}</ul>` : ''}
                                 ${s.talkTitle ? `<p class="gv-scene-talk gv-sp-talk"><span>The talk</span>${esc(s.talkTitle)}${when.length ? `<small>${when.map(esc).join(' · ')}</small>` : ''}</p>`

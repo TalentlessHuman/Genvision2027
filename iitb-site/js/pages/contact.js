@@ -1,141 +1,398 @@
-/*
- * Contact page as a chat with the Genvision team.
- * The team "types" a greeting; quick replies answer with the right contact (email with a subject,
- * the venue with a map, the Overall Coordinators, social links). Whatever the visitor types in the
- * message box opens their email app with that message already written.
- * Backup of the previous design: contact-classic.html (js/pages/contact-classic.js).
- */
 (function () {
     'use strict';
-    const { esc, icon, img, cloudImg, D } = window.GV;
+
+    const { esc, icon, speakerSlugs, speakerHref } = window.GV;
+    const STORAGE_KEY = 'gv_contact_chat_v6';
+    const AI_ENDPOINT = ''; // Optional backend/Worker URL
+
+    const QUICK_TOPICS = [
+        'Events & registration',
+        'Stay & food',
+        'Reach the venue',
+        'Sponsorship',
+        'Overall coordinators',
+        'Follow us'
+    ];
+
+    const ROUTES = {
+        events: 'events.html',
+        event: 'event.html',
+        schedule: 'schedule.html',
+        speakers: 'speakers.html',
+        speaker: 'speaker.html',
+        team: 'team.html',
+        gallery: 'gallery.html',
+        feedback: 'feedback.html',
+        stayFood: 'stay-food.html',
+        registration: 'https://genvision-registration.onrender.com',
+        maps: 'https://www.google.com/maps/search/?api=1&query=IIT+Bombay+Powai+Mumbai'
+    };
+
+    const FALLBACK_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"></path><path d="M22 2 15 22 11 13 2 9l20-7z"></path></svg>';
+
+    const text = v => String(v ?? '').trim();
+
+    const slugify = v =>
+        text(v)
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-+|-+$/g, '');
+
+    const isSafeHref = href => {
+        const u = text(href);
+        return /^(https?:\/\/|mailto:|[a-z0-9._-]+\.html([?#].*)?$)/i.test(u);
+    };
+
+    const pickEmail = data => {
+        const list = [data?.contact?.email, data?.site?.email, data?.contactEmail].map(text).filter(Boolean);
+        return list.find(e => !/example\.com|your-email/i.test(e)) || 'genvisioniitb@gmail.com';
+    };
+
+    const getItems = (data, key) => (Array.isArray(data?.[key]?.items) ? data[key].items : []);
+
+    const wantsEmail = q =>
+        /\b(send\s+(an?\s+)?(e-?mail|mail)|draft\s+(an?\s+)?(e-?mail|mail)|open\s+(mail|email)|write\s+(an?\s+)?(e-?mail|mail))\b/i.test(q);
+
+    const buildMailto = (email, subject, body) =>
+        `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+
+    const getSendIcon = () => {
+        const raw = typeof icon === 'function' ? icon('Send', 18) : '';
+        return /<svg\b/i.test(raw) ? raw : FALLBACK_SVG;
+    };
+
+    function detectIntent(q) {
+        if (wantsEmail(q)) return 'email';
+        if (/\b(overall\s*coordinator|coordinator|coordinators|talk\s*to\s*a\s*coordinator|organis\w+|organiz\w+|committee|\boc\b|team)\b/i.test(q)) return 'coordinators';
+        if (/\b(speaker|speakers|keynote|who\s+is\s+speaking|dr\.|prof\.)\b/i.test(q)) return 'speakers';
+        if (/\b(schedule|timing|timings|time|day\s*1|day\s*2|when|hall)\b/i.test(q)) return 'schedule';
+        if (/\b(stay|accommodation|accomodation|hostel|food|fodd|breakfast|lunch|dinner|mess|meal|eat|free\s*(food|breakfast|meal))\b/i.test(q)) return 'stay';
+        if (/\b(reach|venue|location|direction|directions|map|iit\s*bombay|powai|gate|metro|airport|station)\b/i.test(q)) return 'venue';
+        if (/\b(sponsor|sponsorship|partner|stall|exhibit|brochure)\b/i.test(q)) return 'sponsor';
+        if (/\b(follow|social|instagram|linkedin|youtube|gallery|voices|feedback)\b/i.test(q)) return 'social';
+        if (/\b(event|events|register|registration|fee|fees|pass|passes|workshop|hackathon|competition)\b/i.test(q)) return 'events';
+        return 'unknown';
+    }
+
+    function matchByTerms(items, q, fields) {
+        const stop = new Set(['the', 'and', 'for', 'with', 'about', 'talk', 'coordinator', 'coordinators', 'event', 'events', 'speaker', 'speakers', 'schedule', 'register', 'registration']);
+        const terms = q
+            .toLowerCase()
+            .replace(/[^a-z0-9\s]/g, ' ')
+            .split(/\s+/)
+            .filter(w => w.length >= 3 && !stop.has(w));
+        if (!terms.length) return [];
+        return items.filter(item => {
+            const blob = fields.map(f => text(item[f])).join(' ').toLowerCase();
+            return terms.some(t => new RegExp(`\\b${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i').test(blob));
+        });
+    }
+
+    function eventLink(ev) {
+        const slug = text(ev.slug || ev.id || slugify(ev.title || ev.name));
+        return slug ? `${ROUTES.event}?e=${encodeURIComponent(slug)}` : ROUTES.events;
+    }
+
+    function solveLocally(prompt, data, email, history) {
+        const q = text(prompt).toLowerCase();
+        const intent = detectIntent(q);
+
+        const speakers = getItems(data, 'speakers');
+        const events = getItems(data, 'events');
+        const schedule = getItems(data, 'schedule');
+        const team = getItems(data, 'team');
+
+        if (intent === 'email') {
+            const prev = [...history].reverse().find(m => m.role === 'user' && text(m.text).toLowerCase() !== q)?.text || prompt;
+            return {
+                text: `Draft ready for ${email}. Nothing is sent automatically.`,
+                links: [{ label: `Open mail to ${email}`, href: buildMailto(email, 'Genvision 2027 Inquiry', `Hi Genvision 2027 Team,\n\n${prev}`) }]
+            };
+        }
+
+        if (intent === 'coordinators') {
+            const links = [
+                { label: 'Team page', href: ROUTES.team },
+                { label: `Mail ${email}`, href: buildMailto(email, 'Genvision 2027 — Coordinator Inquiry', 'Hi Team,\n\n') }
+            ];
+            if (!team.length) return { text: 'Team details are not loaded on this page.', links };
+
+            const overall = team.filter(m =>
+                /\b(overall|oc|convenor|convener|head|chair)\b/i.test(
+                    [m.role, m.por, m.designation, m.domain, m.category].map(text).join(' ')
+                )
+            );
+            const matched = matchByTerms(team, q, ['name', 'role', 'por', 'designation', 'domain']);
+            const rows = matched.length ? matched : (overall.length ? overall : team.slice(0, 5));
+            const heading = matched.length ? 'Matching team members:' : (overall.length ? 'Overall Coordinators:' : 'Organising team:');
+
+            return {
+                text: `${heading}\n` + rows.slice(0, 6).map(m => {
+                    const role = text(m.role || m.por || m.designation || m.domain);
+                    const contact = [text(m.phone), text(m.email)].filter(Boolean).join(' · ');
+                    return `• ${text(m.name)}${role ? ` — ${role}` : ''}${contact ? ` (${contact})` : ''}`;
+                }).join('\n'),
+                links
+            };
+        }
+
+        if (intent === 'speakers') {
+            const matched = matchByTerms(speakers, q, ['name', 'role', 'organisation', 'topics', 'talkTitle']);
+            const rows = (matched.length ? matched : speakers).slice(0, 5);
+            const slugs = typeof speakerSlugs === 'function' ? speakerSlugs(speakers) : [];
+            const links = [{ label: 'All speakers', href: ROUTES.speakers }];
+
+            if (matched.length === 1 && typeof speakerHref === 'function') {
+                const idx = speakers.indexOf(matched[0]);
+                if (idx >= 0 && slugs[idx]) {
+                    links.unshift({ label: text(matched[0].name), href: speakerHref(slugs[idx]) });
+                }
+            }
+
+            return {
+                text: (rows.length ? (matched.length ? 'Matching speakers:\n' : 'Featured speakers:\n') : 'Speaker details are not loaded here.\n') +
+                    rows.map(s => {
+                        const org = [text(s.role), text(s.organisation)].filter(Boolean).join(', ');
+                        return `• ${text(s.name)}${org ? ` (${org})` : ''}`;
+                    }).join('\n'),
+                links
+            };
+        }
+
+        if (intent === 'schedule') {
+            const matched = matchByTerms(schedule, q, ['title', 'session', 'day', 'time', 'venue']);
+            const rows = (matched.length ? matched : schedule).slice(0, 6);
+            return {
+                text: (rows.length ? (matched.length ? 'Matching schedule:\n' : 'Schedule highlights:\n') : 'Schedule items are not loaded here.\n') +
+                    rows.map(item => {
+                        const meta = [text(item.day), text(item.time), text(item.venue)].filter(Boolean).join(' · ');
+                        return `• ${text(item.title || item.session)}${meta ? ` — ${meta}` : ''}`;
+                    }).join('\n'),
+                links: [{ label: 'Schedule page', href: ROUTES.schedule }]
+            };
+        }
+
+        if (intent === 'events') {
+            const asksClosed = /\b(not\s+taking|closed|close|stopped|ended|unavailable|sold\s*out|waitlist)\b/i.test(q);
+            const asksOpen = /\b(open|taking\s+registration|available|can\s+i\s+register)\b/i.test(q);
+
+            const isClosed = ev => {
+                if (ev.registrationOpen === false || ev.regOpen === false || ev.open === false || ev.seatsFull === true || ev.isFull === true) {
+                    return true;
+                }
+
+                const cap = Number(ev.capacity ?? ev.maxSeats ?? ev.totalSeats ?? ev.seatsTotal);
+                const booked = Number(ev.booked ?? ev.registered ?? ev.seatsBooked ?? ev.filled ?? ev.seatsFilled);
+                const left = ev.seatsLeft ?? ev.remainingSeats ?? ev.availableSeats;
+                if (left !== undefined && left !== null && Number(left) <= 0) return true;
+                if (Number.isFinite(cap) && cap > 0 && Number.isFinite(booked) && booked >= cap) return true;
+
+                const blob = [
+                    ev.status, ev.registrationStatus, ev.regStatus, ev.state,
+                    ev.seats, ev.seatStatus, ev.ticketText, ev.badge, ev.note
+                ].map(text).join(' ').toLowerCase();
+
+                return /\b(closed|close|ended|full|seats\s*full|sold\s*out|paused|unavailable|not\s+open)\b/.test(blob);
+            };
+
+            const links = [
+                { label: 'Events page', href: ROUTES.events },
+                { label: 'Registration portal', href: ROUTES.registration }
+            ];
+
+            if (asksClosed || asksOpen) {
+                if (!events.length) {
+                    return {
+                        text: 'Event registration status is not included in the loaded site data. Check the Events page or registration portal.',
+                        links
+                    };
+                }
+                const filtered = events.filter(ev => (asksClosed ? isClosed(ev) : !isClosed(ev)));
+                if (!filtered.length) {
+                    return {
+                        text: asksClosed
+                            ? 'No events are marked as closed/not taking registration in the loaded data (or status flags are not set per event).'
+                            : 'No events are explicitly marked open in the loaded data. Check the registration portal.',
+                        links
+                    };
+                }
+                const heading = asksClosed ? 'Events not taking registration:' : 'Events open for registration:';
+                return {
+                    text: `${heading}\n` + filtered.map(e => {
+                        const status = text(e.status || e.registrationStatus || (isClosed(e) ? 'Closed' : 'Open'));
+                        return `• ${text(e.title || e.name)} (${status})`;
+                    }).join('\n'),
+                    links
+                };
+            }
+
+            const matched = matchByTerms(events, q, ['title', 'name', 'category', 'track', 'venue']);
+            const rows = (matched.length ? matched : events).slice(0, 6);
+            if (matched.length === 1) {
+                links.unshift({ label: `Open ${text(matched[0].title || matched[0].name)}`, href: eventLink(matched[0]) });
+            }
+            return {
+                text: (rows.length ? (matched.length ? 'Matching events:\n' : 'Events:\n') : 'See Events for tracks and the registration portal for passes.\n') +
+                    rows.map(e => {
+                        const venue = text(e.venue);
+                        return `• ${text(e.title || e.name)}${venue ? ` (${venue})` : ''}`;
+                    }).join('\n'),
+                links
+            };
+        }
+
+        if (intent === 'stay') {
+            return {
+                text: 'Accommodation and dining details are on the Stay & Food page. Carry a valid government photo ID.',
+                links: [{ label: 'Stay & Food', href: ROUTES.stayFood }]
+            };
+        }
+
+        if (intent === 'venue') {
+            return {
+                text: 'Venue: IIT Bombay, Powai, Mumbai. Non-IIT visitors need valid photo ID at the gate.',
+                links: [{ label: 'Google Maps', href: ROUTES.maps }]
+            };
+        }
+
+        if (intent === 'sponsor') {
+            return {
+                text: `For sponsorships or stalls, use the mail draft below to contact ${email}.`,
+                links: [{ label: `Mail ${email}`, href: buildMailto(email, 'Genvision 2027 Sponsorship', 'Hi Team,\n\n') }]
+            };
+        }
+
+        if (intent === 'social') {
+            return {
+                text: 'Photos and attendee voices are on Gallery and Feedback.',
+                links: [
+                    { label: 'Gallery', href: ROUTES.gallery },
+                    { label: 'Feedback / Voices', href: ROUTES.feedback }
+                ]
+            };
+        }
+
+        return {
+            text: `I couldn't map "${prompt}" to a specific section. Try one of the buttons below, or ask to draft an email to ${email}.`
+        };
+    }
+
+    async function solvePrompt(prompt, data, email, history) {
+        if (AI_ENDPOINT) {
+            try {
+                const res = await fetch(AI_ENDPOINT, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: prompt, history: history.slice(-8), allowEmailAction: wantsEmail(prompt) })
+                });
+                if (res.ok) {
+                    const out = await res.json();
+                    if (out?.reply) {
+                        const links = Array.isArray(out.links) ? out.links.filter(l => l?.label && isSafeHref(l.href)) : [];
+                        return { text: String(out.reply), links };
+                    }
+                }
+            } catch (_) { /* local fallback */ }
+        }
+        return solveLocally(prompt, data, email, history);
+    }
 
     window.GV.start(data => {
-        const isPlaceholder = v => !v || /example\.com|your-email/i.test(v) || /^[+\d\s-]*$/.test(v) && !/[1-9]/.test(v.replace(/^\+91/, ''));
-        const email = !isPlaceholder(data.contact.email) ? data.contact.email : data.footer.email;
-        const phone = !isPlaceholder(data.contact.phone) ? data.contact.phone : '';
-        const address = data.contact.address || data.footer.address;
-        const mapQuery = data.footer.mapQuery || address;
-        const socials = [
-            [data.footer.instagram, 'Instagram', 'Instagram'],
-            [data.footer.linkedin, 'Linkedin', 'LinkedIn'],
-            [data.footer.youtube, 'Youtube', 'YouTube'],
-            [data.contact.link1, 'Globe', data.contact.link1Label || 'Link'],
-            [data.contact.link2, 'Globe', data.contact.link2Label || 'Website']
-        ].filter(([url], i, all) => url && all.findIndex(([u]) => u === url) === i);
-        const people = (data.team.items || []).filter(p => p.name && p.name !== 'Name' && D.teamRank(p.role) === 0)
-            .sort((a, b) => a.name.trim().localeCompare(b.name.trim(), undefined, { sensitivity: 'base' }));
-        const logo = img((data.brand && data.brand.logo) || D.initial.brand.logo);
-        const mail = (subject, body) => `mailto:${email}?subject=${encodeURIComponent(subject)}${body ? `&body=${encodeURIComponent(body)}` : ''}`;
-        const btn = (href, label, iconName, external) => `<a class="gv-chat-act" href="${esc(href)}"${external ? ' target="_blank" rel="noreferrer"' : ''}>${iconName ? icon(iconName, 16) : ''}<span>${esc(label)}</span></a>`;
-        const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery || '')}`;
-
-        // Each topic: what the visitor "says", and the team's reply bubbles.
-        const topics = [
-            { key: 'events', label: 'Events & registration', replies: [
-                `For anything about events, registration or payments, write to us and we'll get back to you.`,
-                `<div class="gv-chat-acts">${email ? btn(mail('Genvision 2027: events & registration'), email, 'Mail') : ''}${btn('events.html', 'View events', 'CalendarDays')}</div>`
-            ] },
-            { key: 'stay', label: 'Stay & food', replies: [
-                `Coming from outside Mumbai? We've listed places to stay and eat near IIT Bombay.`,
-                `<div class="gv-chat-acts">${btn('stay-food.html', 'Stay & Food guide', 'Building2')}${email ? btn(mail('Genvision 2027: accommodation'), 'Ask about accommodation', 'Mail') : ''}</div>`
-            ] },
-            { key: 'venue', label: 'Reach the venue', replies: [
-                address ? `We're at <b>${esc(address)}</b>.` : `We're at IIT Bombay, Powai.`,
-                `<div class="gv-chat-map"><iframe title="Genvision 2027 venue map" src="https://www.google.com/maps?q=${encodeURIComponent(mapQuery || '')}&amp;output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe></div><div class="gv-chat-acts">${btn(mapsUrl, 'Open in Google Maps', 'MapPin', true)}</div>`
-            ] },
-            { key: 'sponsor', label: 'Sponsorship', replies: [
-                `We'd love to partner with you! Tell us a little about your organisation and we'll share the sponsorship options.`,
-                `<div class="gv-chat-acts">${email ? btn(mail('Sponsorship: Genvision 2027'), 'Email us about sponsorship', 'Mail') : ''}</div>`
-            ] },
-            people.length ? { key: 'people', label: 'Talk to a coordinator', replies: [
-                `These are our Overall Coordinators. Feel free to reach out to them directly.`,
-                `<div class="gv-chat-people">${people.map(p => {
-                    const pic = p.img ? cloudImg(img(p.img), 'c_fill,g_face,w_120,h_120') : '';
-                    const c = String(p.contact || '').trim();
-                    const link = !c ? '' : /@/.test(c) ? `<a href="mailto:${esc(c)}">${esc(c)}</a>` : /\d{5,}/.test(c.replace(/\s/g, '')) ? `<a href="tel:${esc(c.replace(/\s+/g, ''))}">${esc(c)}</a>` : `<span>${esc(c)}</span>`;
-                    return `<div class="gv-chat-person">${pic ? `<img src="${esc(pic)}" alt="">` : `<i>${esc(D.initials(p.name))}</i>`}<div><b>${esc(p.name.trim())}</b>${link}</div></div>`;
-                }).join('')}</div>`
-            ] } : null,
-            socials.length ? { key: 'follow', label: 'Follow us', replies: [
-                `Follow Genvision for announcements, results and behind-the-scenes moments.`,
-                `<div class="gv-chat-acts">${socials.map(([url, iconName, label]) => btn(url, label, iconName, true)).join('')}</div>`
-            ] } : null
-        ].filter(Boolean);
+        const email = pickEmail(data);
 
         const html = `
-            <section class="gv-chat-page">
-                <div class="gv-chat">
+            <main class="gv-chat-wrap">
+                <section class="gv-chat" aria-label="Genvision 2027 assistant">
                     <header class="gv-chat-head">
-                        <span class="gv-chat-avatar"><img src="${esc(logo)}" alt=""></span>
-                        <div><h1>Genvision Team</h1><p><i></i>Online · we usually reply within a day</p></div>
-                        ${phone ? `<a class="gv-chat-call" href="tel:${esc(phone.replace(/\s+/g, ''))}" aria-label="Call us">${icon('Phone', 20)}</a>` : ''}
+                        <img src="https://res.cloudinary.com/nlzahcrj/image/upload/w_120/v1796513057/genvision2027/hpmilqzmw0ipouybpvds.png" alt="Genvision 2027">
+                        <div>
+                            <strong>Genvision Team</strong>
+                            <div class="gv-chat-status">On-site answers · Email only on request</div>
+                        </div>
+                        <button type="button" class="gv-chat-clear">Clear</button>
                     </header>
                     <div class="gv-chat-log" role="log" aria-live="polite"></div>
-                    <div class="gv-chat-quick" role="group" aria-label="Choose a topic"></div>
-                    <form class="gv-chat-input">
-                        <label class="gv-sr" for="gv-chat-msg">Your message</label>
-                        <input id="gv-chat-msg" type="text" placeholder="Type a message… we'll open your email app" autocomplete="off">
-                        <button type="submit" aria-label="Send"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4Z"/></svg></button>
+                    <div class="gv-chips">
+                        ${QUICK_TOPICS.map(label => `<button type="button" class="gv-chip">${esc(label)}</button>`).join('')}
+                    </div>
+                    <form class="gv-chat-form">
+                        <input type="text" name="msg" placeholder="Ask about events, schedule, stay, venue, or sponsors..." autocomplete="off" required>
+                        <button type="submit" aria-label="Send">${getSendIcon()}</button>
                     </form>
-                </div>
-            </section>`;
+                </section>
+            </main>
+        `;
 
         return {
             html,
-            title: data.contact.title || 'Contact',
+            title: 'Contact',
             after(main) {
-                const log = main.querySelector('.gv-chat-log'), quick = main.querySelector('.gv-chat-quick');
-                const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-                const wait = ms => new Promise(r => setTimeout(r, reduce ? 0 : ms));
-                const scroll = () => log.scrollTo({ top: log.scrollHeight, behavior: reduce ? 'auto' : 'smooth' });
-                const add = (htmlContent, who) => {
-                    const b = document.createElement('div');
-                    b.className = `gv-bubble is-${who}`;
-                    b.innerHTML = htmlContent;
-                    log.appendChild(b); scroll();
-                    return b;
-                };
-                let busy = false;
-                const say = async lines => { // the team types each bubble
-                    for (const line of lines) {
-                        const typing = add('<span class="gv-typing"><i></i><i></i><i></i></span>', 'team');
-                        await wait(Math.min(1400, 500 + line.replace(/<[^>]+>/g, '').length * 12));
-                        typing.innerHTML = line;
-                        scroll();
-                        await wait(250);
+                const logEl = main.querySelector('.gv-chat-log');
+                const chipsEl = main.querySelector('.gv-chips');
+                const clearEl = main.querySelector('.gv-chat-clear');
+                const formEl = main.querySelector('.gv-chat-form');
+                const inputEl = formEl.querySelector('input');
+
+                const defaultHistory = () => ([
+                    { role: 'bot', text: 'Hi there! Welcome to Genvision 2027.' },
+                    { role: 'bot', text: 'What can we help you with?' }
+                ]);
+
+                let history = (() => {
+                    try {
+                        const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY) || 'null');
+                        return Array.isArray(saved) && saved.length ? saved : defaultHistory();
+                    } catch (_) {
+                        return defaultHistory();
                     }
-                };
-                const showQuick = prompt => {
-                    quick.innerHTML = (prompt ? `<p>${prompt}</p>` : '') + topics.map(t => `<button type="button" data-topic="${t.key}">${esc(t.label)}</button>`).join('');
-                    requestAnimationFrame(scroll);
-                };
-                quick.addEventListener('click', async e => {
-                    const b = e.target.closest('[data-topic]');
-                    if (!b || busy) return;
-                    const t = topics.find(x => x.key === b.dataset.topic);
-                    busy = true; quick.innerHTML = '';
-                    add(esc(t.label), 'me');
-                    await wait(350);
-                    await say(t.replies);
-                    busy = false; showQuick('Anything else?');
-                });
-                main.querySelector('.gv-chat-input').addEventListener('submit', e => {
-                    e.preventDefault();
-                    const input = main.querySelector('#gv-chat-msg'), text = input.value.trim();
-                    if (!text) return input.focus();
-                    add(esc(text), 'me');
-                    input.value = '';
-                    if (email) {
-                        setTimeout(() => add(`Opening your email app so you can send that to <b>${esc(email)}</b>…`, 'team'), 400);
-                        setTimeout(() => { window.location.href = mail('Message from the Genvision website', text); }, 900);
-                    }
-                });
-                (async () => {
-                    busy = true;
-                    await wait(300);
-                    await say([`Hi there! Welcome to Genvision 2027.`, `What can we help you with?`]);
-                    busy = false; showQuick('');
                 })();
+
+                function render() {
+                    logEl.innerHTML = history.map(m => {
+                        const links = Array.isArray(m.links) ? m.links.filter(l => l && isSafeHref(l.href)) : [];
+                        const actionHtml = links.length
+                            ? `<div class="gv-actions">${links.map(l => {
+                                const ext = /^https?:\/\//i.test(l.href) ? ' target="_blank" rel="noreferrer"' : '';
+                                return `<a class="gv-mail-btn" href="${esc(l.href)}"${ext}>${esc(l.label)}</a>`;
+                            }).join('')}</div>`
+                            : '';
+                        return `<div class="gv-msg ${m.role === 'user' ? 'user' : 'bot'}">${esc(m.text)}${actionHtml}</div>`;
+                    }).join('');
+                    logEl.scrollTop = logEl.scrollHeight;
+                    try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify(history.slice(-30))); } catch (_) {}
+                }
+
+                async function sendMessage(msgText) {
+                    const clean = text(msgText);
+                    if (!clean) return;
+                    history.push({ role: 'user', text: clean });
+                    render();
+                    history.push({ role: 'bot', text: 'Thinking…' });
+                    render();
+                    const res = await solvePrompt(clean, data, email, history);
+                    history[history.length - 1] = { role: 'bot', text: res.text, links: res.links || [] };
+                    render();
+                }
+
+                clearEl.addEventListener('click', () => {
+                    history = defaultHistory();
+                    try { sessionStorage.removeItem(STORAGE_KEY); } catch (_) {}
+                    render();
+                });
+
+                chipsEl.addEventListener('click', e => {
+                    const btn = e.target.closest('.gv-chip');
+                    if (btn) sendMessage(btn.textContent);
+                });
+
+                formEl.addEventListener('submit', e => {
+                    e.preventDefault();
+                    const val = inputEl.value;
+                    inputEl.value = '';
+                    sendMessage(val);
+                });
+
+                render();
             }
         };
     });
