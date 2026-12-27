@@ -13,7 +13,7 @@ All links between pages are relative, so nothing needs to change for a different
 Files
 -----
   index.html, about.html, events.html, event.html, schedule.html, team.html, speakers.html,
-  gallery.html, feedback.html, stay-food.html, faq.html, contact.html   – the pages
+  gallery.html, feedback.html, stay-food.html, speaker.html, contact.html – the pages
   css/          – stylesheets
   js/common.js  – header, menu, footer and loading of the website text
   js/pages/     – one small script per page
