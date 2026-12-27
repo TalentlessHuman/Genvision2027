@@ -100,13 +100,13 @@ ${facts}`;
 async function askAI(system, history, message) {
   const provider = String(process.env.AI_PROVIDER || '').toLowerCase(), key = process.env.AI_API_KEY;
   const turns = [...history, { role: 'user', text: message }];
-  const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 20000);
+  const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(new Error('the AI service took longer than 30 s')), 30000);
   try {
     if (provider === 'gemini') {
       const model = process.env.AI_MODEL || 'gemini-flash-latest';
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
         method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-        body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: turns.map(t => ({ role: t.role === 'user' ? 'user' : 'model', parts: [{ text: t.text }] })), generationConfig: { maxOutputTokens: 350, temperature: 0.3 } })
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: turns.map(t => ({ role: t.role === 'user' ? 'user' : 'model', parts: [{ text: t.text }] })), generationConfig: { maxOutputTokens: 600, temperature: 0.3, thinkingConfig: { thinkingBudget: 0 } } })
       });
       const j = await r.json(); if (!r.ok) throw new Error(j?.error?.message || r.status);
       return (j.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim();
@@ -145,12 +145,13 @@ router.post('/', async (req, res) => {
     .filter(t => t.text && t.text !== 'Thinking…');
   while (history.length && history[0].role !== 'user') history.shift();
   if (history.length && history[history.length - 1].role === 'user') history.pop();
+  const started = Date.now();
   try {
     const reply = await askAI(SYSTEM(await siteFacts()), history, message);
     if (!reply) throw new Error('empty');
     res.json({ reply: reply.slice(0, 1200) });
   } catch (error) {
-    console.error('chat:', error.message);
+    console.error('chat:', error.message, error.cause?.code || error.cause?.message || '', `${Date.now() - started} ms`);
     res.status(502).json({ message: 'The assistant could not answer right now.' });
   }
 });
