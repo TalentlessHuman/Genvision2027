@@ -5,7 +5,6 @@
  *   Places to eat: a cafe chalkboard menu. Each place is a line like a dish (name ..... price), with
  *   its distance and details underneath; the meals note is "Today's special".
  * The list is edited from the admin panel (Nearby tab). Open the food side directly with #food.
- * Backup of the previous design: stay-food-classic.html (js/pages/stay-food-classic.js).
  */
 (function () {
     'use strict';

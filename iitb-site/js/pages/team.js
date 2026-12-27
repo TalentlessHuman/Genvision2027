@@ -2,7 +2,6 @@
  * Team page as a night sky: every member is a star, every team a constellation.
  * Overall Coordinators are the golden guiding stars; Managers shine brighter than Coordinators.
  * Hover or tap a star to see the person's portrait (face-centred crop), name and role.
- * Backup of the original page: team-classic.html (js/pages/team-classic.js).
  */
 (function () {
     'use strict';

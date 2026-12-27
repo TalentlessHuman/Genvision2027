@@ -5,7 +5,6 @@
  * branch and join the line again. On the event days a "now and next" strip and a train marker show
  * what is on (India time). Filters dim the other kinds; each station can be added to a calendar.
  * The schedule is edited from the admin panel. Add ?now=2027-01-09T10:30 to the address to preview the live view.
- * Backup of the previous design: schedule-classic.html (js/pages/schedule-classic.js).
  */
 (function () {
     'use strict';

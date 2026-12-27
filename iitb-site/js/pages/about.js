@@ -2,7 +2,6 @@
  * About page as a magazine feature: Genvision's own "Issue Nº 29".
  * Cover (painted butterfly-wing scales as the cover photo, masthead, cover lines), cover story with a
  * pull quote and an "At a glance" box, a numbered spread of the theme examples, and a back page.
- * Backup of the previous design: about-classic.html (js/pages/about-classic.js).
  */
 (function () {
     'use strict';
@@ -44,7 +43,7 @@
                         <h2>Nature, the first engineer</h2>
                         <p class="gv-cover-sub">${esc(text(h.tagline) || 'Observe. Mimic. Engineer.')}</p>
                     </div>
-                    <div class="gv-cover-barcode" aria-hidden="true"><i></i><small>GV · ${esc(year)} · 029</small></div>
+                    <div class="gv-cover-barcode" aria-hidden="true"><i></i></div>
                 </header>
 
                 <section class="gv-feature">

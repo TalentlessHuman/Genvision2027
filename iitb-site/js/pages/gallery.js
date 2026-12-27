@@ -3,7 +3,6 @@
  * Under a red safelight, the first photo develops in a tray; the rest hang on drying lines with wooden pegs
  * and develop (fade in from blank paper) as they scroll into view. A tap opens the "enlarger": the photo
  * large under white light, with previous/next (arrow keys and swipe work too).
- * Backup of the previous design: gallery-classic.html (js/pages/gallery-classic.js).
  */
 (function () {
     'use strict';
