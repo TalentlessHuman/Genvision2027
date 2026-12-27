@@ -146,7 +146,7 @@
             ].filter(Boolean);
             const desc = text(ev.desc).split(/(?<=[.!?])\s+/).slice(0, 2).join(' ');
             return {
-                text: `${text(ev.name)}${facts.length ? ` — ${facts.join(' · ')}` : ''}\n${desc}${rows.length ? `\n\nOn the schedule:\n${rows.slice(0, 4).map(rowLine).join('\n')}` : ''}`,
+                text: `${text(ev.name)}${facts.length ? ` — ${facts.join(' · ')}` : ''}${desc ? `\n${desc}` : ''}${rows.length ? `\nOn the schedule:\n${rows.slice(0, 4).map(rowLine).join('\n')}` : ''}`,
                 links: [{ label: `About ${text(ev.name)}`, href: typeof eventHref === 'function' ? eventHref(ev) : eventLink(ev) }, { label: 'Register', href: ROUTES.registration }]
             };
         }
