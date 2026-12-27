@@ -2983,8 +2983,3 @@ html.gv-warping main { will-change: transform; }
 .gv-fx-bc .gv-bc-name.is-xlong .l, .gv-fx-bc .gv-bc-name.is-xlong .f:only-child { font-size: .6em; }
 .gv-fx-bc .gv-bc-name.is-long .l, .gv-fx-bc .gv-bc-name.is-long .f:only-child { font-size: .72em; }
 .gv-fx-bc .gv-bc-name.is-xlong .l, .gv-fx-bc .gv-bc-name.is-xlong .f:only-child { font-size: .52em; }
-/* speaker profile: small switch between the new layout and the cut-out layout */
-#root .gv-sp-toprow { margin-bottom: 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; position: relative; z-index: 2; }
-#root .gv-sp-toprow .gv-sp-back { margin-bottom: 0; }
-#root .gv-sp-switch { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: rgba(210, 240, 255, .7); text-decoration: none; padding: 4px 8px; border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(92, 225, 230, .25); }
-#root .gv-sp-switch:hover { color: #5ce1e6; box-shadow: inset 0 0 0 1px rgba(92, 225, 230, .6), 0 0 12px rgba(92, 225, 230, .2); }
