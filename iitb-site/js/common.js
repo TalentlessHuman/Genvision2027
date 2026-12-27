@@ -52,12 +52,12 @@
         veil.className = `gv-navfx-in is-${kind}`;
         if (!early) document.documentElement.appendChild(veil);
         navArrive = { kind, veil, t0: 0 };
-        if (kind === 'speaker') try { spArrivalStage(navArriveData); } catch { /* no flight, the page just fades in */ }
+        if (kind === 'speaker' || kind === 'event') try { spArrivalStage(navArriveData); } catch { /* no flight, the page just fades in */ }
         const fade = () => { document.documentElement.classList.remove('gv-arriving'); setTimeout(() => { if (!document.querySelector('.gv-navfx')) document.documentElement.classList.remove('gv-nav-keep'); }, 900); if (!veil.isConnected) return; veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ['events', 'schedule', 'team', 'speakers', 'gallery', 'testimonials', 'nearby', 'contact'].includes(kind) ? 260 : 650, easing: 'cubic-bezier(.3,.6,.3,1)', fill: 'forwards' }).onfinish = () => veil.remove(); };
         if (kind === 'home') {
             // the home page lifts the veil once its microscope slide is painted (from the saved picture this is quick)
             window.addEventListener('gv:home-painted', () => setTimeout(fade, 60), { once: true });
-        } else if (kind !== 'speaker' && !NAV_ARRIVE[kind]) {
+        } else if (kind !== 'speaker' && kind !== 'event' && !NAV_ARRIVE[kind]) {
             // keep the transition's colour up until the new page has actually drawn its content,
             // so the plain loading screen (logo on navy) never flashes between the two pages
             window.addEventListener('gv:drawn', () => requestAnimationFrame(() => setTimeout(fade, 60)), { once: true });
@@ -719,36 +719,41 @@
     }
     // the arrival layer goes up at once, so the speaker is on screen while the profile is still loading
     function spArrivalStage(d) {
-        if (spStage || !d?.photo) return;
+        if (spStage || (!d?.photo && !Object.keys(d?.parts || {}).length)) return;
         spStage = document.createElement('div');
         spStage.className = 'gv-navfx is-speaker-in';
         spStage.innerHTML = spFlyHtml(d);
+        // show the flying pieces only once their pictures can be drawn (no frame with text but no picture)
+        const ims = [...spStage.querySelectorAll('img')], st = spStage;
+        if (ims.length) { st.style.visibility = 'hidden'; let n = ims.length; const done = () => { if (--n <= 0) st.style.visibility = ''; }; ims.forEach(im => (im.decode ? im.decode() : Promise.resolve()).then(done, done)); setTimeout(() => { st.style.visibility = ''; }, 700); }
         document.documentElement.appendChild(spStage);
         setTimeout(() => { if (spStage && !spFlight) { spStage.remove(); spStage = null; } }, 4000); // never get stuck
     }
-    NAV_ARRIVE.speaker = (root, veil) => {
+    // a page arrival where a picture and some text fly from where they were on the last page to their place here
+    const flightArrival = cfg => (root, veil) => {
         const d = navArriveData || {};
-        const im = root.querySelector('.gv-sp-figure img'), fig = root.querySelector('.gv-sp-figure');
-        const targets = SP_PARTS.map(([key, , to]) => [key, root.querySelector(to)]).filter(([key, el]) => el && d.parts?.[key]);
+        const im = root.querySelector(cfg.img), fig = root.querySelector(cfg.fig);
+        const targets = cfg.parts.map(([key, , to]) => [key, root.querySelector(to)]).filter(([key, el]) => el && d.parts?.[key]);
         if (spFlight) { // drawn again while flying: keep the new copies hidden until we land
             [im, ...targets.map(t => t[1])].forEach(el => { if (el) { el.style.visibility = 'hidden'; spFlight.hidden.push(el); } });
-            [fig, root.querySelector('.gv-sp-info'), root.querySelector('.gv-sp-word')].forEach(el => { if (el) el.style.animation = 'none'; });
+            [fig, ...cfg.calm.map(q => root.querySelector(q))].forEach(el => { if (el) el.style.animation = 'none'; });
             return [];
         }
         if (!veil || !spStage || !im || !fig) { spStage?.remove(); spStage = null; return null; }
         const stage = spStage;
         // the profile's own entrance animations would move things under the flying copies
-        [fig, root.querySelector('.gv-sp-info'), root.querySelector('.gv-sp-word')].forEach(el => { if (el) el.style.animation = 'none'; });
+        [fig, ...cfg.calm.map(q => root.querySelector(q))].forEach(el => { if (el) el.style.animation = 'none'; });
         const hidden = [im, ...targets.map(t => t[1])];
         hidden.forEach(el => { el.style.visibility = 'hidden'; });
         spFlight = { hidden };
         const dur = 900, ease = 'cubic-bezier(.65,0,.2,1)';
         const land = () => {
             // the page may have been drawn again since: use what is on screen now
-            const im = root.querySelector('.gv-sp-figure img'), fig = root.querySelector('.gv-sp-figure');
-            const targets = SP_PARTS.map(([key, , to]) => [key, root.querySelector(to)]).filter(([key, el]) => el && d.parts?.[key]);
+            const im = root.querySelector(cfg.img), fig = root.querySelector(cfg.fig);
+            const targets = cfg.parts.map(([key, , to]) => [key, root.querySelector(to)]).filter(([key, el]) => el && d.parts?.[key]);
             [im, ...targets.map(t => t[1])].forEach(el => { if (el) { el.style.visibility = 'hidden'; spFlight.hidden.push(el); } });
             if (!im || !fig) { spFlight.hidden.forEach(el => { el.style.visibility = ''; }); spFlight = null; spStage = null; stage.remove(); veil.remove(); return; }
+            veil.querySelectorAll('[data-fly]').forEach(el => { el.style.visibility = 'hidden'; }); // the frozen last frame's copies: the flying ones take over
             const anims = [];
             const ph = stage.querySelector('.gv-spfly-photo');
             if (ph) {
@@ -756,7 +761,7 @@
                 if (!to.w || !to.h) { const f = spBox(fig), r = (im.naturalWidth / im.naturalHeight) || (d.photo.w / d.photo.h); let h = f.h, w = h * r; if (w > f.w) { w = f.w; h = w / r; } to = { x: f.x + (f.w - w) / 2, y: f.y + f.h - h, w, h }; }
                 const from = d.photo;
                 const cut = document.createElement('img');
-                cut.src = im.currentSrc || im.src; cut.alt = ''; cut.className = 'gv-spfly-cut';
+                cut.src = im.currentSrc || im.src; cut.alt = ''; cut.className = cfg.cutClass;
                 ph.appendChild(cut);
                 anims.push(ph.animate([
                     { left: `${from.x}px`, top: `${from.y}px`, width: `${from.w}px`, height: `${from.h}px`, borderRadius: from.radius, boxShadow: '0 24px 60px rgba(0,0,0,.55), 0 0 40px rgba(92,225,230,.25)' },
@@ -799,11 +804,15 @@
         };
         // wait (briefly) for the profile's picture so the flight ends on the real cut-out
         const t0 = performance.now();
-        const wait = () => { const cur = root.querySelector('.gv-sp-figure img'); if ((cur && cur.complete && cur.naturalWidth) || performance.now() - t0 > 600) requestAnimationFrame(land); else setTimeout(wait, 40); };
+        const wait = () => { const cur = root.querySelector(cfg.img); const ready = (cur && cur.complete && cur.naturalWidth) && stage.style.visibility !== 'hidden'; if (ready || performance.now() - t0 > 900) requestAnimationFrame(land); else setTimeout(wait, 40); };
         wait();
         setTimeout(() => { if (spFlight) { spFlight.hidden.forEach(el => { el.style.visibility = ''; }); spFlight = null; spStage = null; stage.remove(); veil.remove(); } }, 5000);
         return [];
     };
+    NAV_ARRIVE.speaker = flightArrival({ img: '.gv-sp-figure img', fig: '.gv-sp-figure', parts: SP_PARTS, calm: ['.gv-sp-info', '.gv-sp-word'], cutClass: 'gv-spfly-cut' });
+    // event page: the poster and the name on the cinema screen move into the page's poster and title
+    const EV_PARTS = [['name', '.gv-fx-scr-text b', '.gv-pm-head h1']];
+    NAV_ARRIVE.event = flightArrival({ img: '.gv-pm-poster .gv-lightbox-glass img', fig: '.gv-pm-poster .gv-lightbox-glass', parts: EV_PARTS, calm: ['.gv-pm-poster', '.gv-pm-head', '.gv-pm-grid'], cutClass: 'gv-spfly-cut is-cover' });
     function navChatBox() { // where the Contact page's chat window sits (remembered from the last visit at this width, else estimated)
         try { const m = JSON.parse(localStorage.getItem('gvChatBox') || 'null'); if (m && Math.abs(m.w - window.innerWidth) < 40 && Math.abs(m.h - window.innerHeight) < 60) return m; } catch { /* estimate */ }
         const w = window.innerWidth, h = window.innerHeight, phone = w <= 560, width = phone ? w - 44 : Math.min(760, w - 40);
@@ -881,7 +890,14 @@
         markBack(kind, data);
         // count the time from the first painted frame: a heavy scene can take a moment to draw, and the
         // page must not change before its last step has played
-        requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => { navHandOver(stage, kind); window.location.href = url; }, ms)));
+        let gone = false;
+        const go = () => { if (gone) return; gone = true; navHandOver(stage, kind); window.location.href = url; };
+        // change page when the scene's last step has really played (a heavy scene can start late), with a safety net
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+            const finite = stage.getAnimations({ subtree: true }).filter(an => Number.isFinite(Number(an.effect?.getComputedTiming().endTime)));
+            if (finite.length) Promise.all(finite.map(an => an.finished.catch(() => {}))).then(() => setTimeout(go, 30));
+            setTimeout(go, finite.length ? ms + 1500 : ms);
+        }));
     }
     // The last frame of a transition, frozen as plain HTML, so the next page can show exactly that frame
     // while it loads (no blank or plain-colour gap between the two pages). Skipped for big or canvas scenes.
@@ -916,9 +932,16 @@
     function navHandOver(stage, kind) {
         try {
             let html = '';
+            if (kind === 'event') { // the poster and the name on the screen fly on into the event page
+                const pic = stage.querySelector('.gv-fx-scr-poster'), nm = stage.querySelector('.gv-fx-scr-text b');
+                const d = { parts: {} };
+                if (pic && pic.getBoundingClientRect().width && pic.complete && pic.naturalWidth) { const r = spBox(pic); d.photo = { ...r, src: pic.currentSrc || pic.src, fit: 'cover', pos: '50% 50%', radius: '0px' }; }
+                if (nm && nm.offsetWidth) d.parts.name = { ...spBox(nm), html: spSnapshot(nm) };
+                if (d.photo || d.parts.name) { sessionStorage.setItem('gvNavData', JSON.stringify(d)); if (pic) pic.dataset.fly = '1'; if (nm) nm.dataset.fly = '1'; } // marked: the next page hides these copies once they start flying
+            }
             [...stage.children].forEach(n => { if (getComputedStyle(n).opacity === '0') n.remove(); }); // already faded out: not part of the last frame
             const scene = kind !== 'speaker' && !stage.querySelector('video, iframe') && stage.querySelectorAll('*').length <= 600;
-            if (scene) html = navFrozen(stage).innerHTML;
+            if (scene) { const fr = navFrozen(stage); fr.querySelectorAll('img').forEach(im => { im.setAttribute('decoding', 'sync'); im.setAttribute('fetchpriority', 'high'); }); html = fr.innerHTML; }
             const bar = document.querySelector('#root > .botanical-header');
             if (bar && bar.getBoundingClientRect().height) {
                 const r = bar.getBoundingClientRect(), copy = navFrozen(bar);
