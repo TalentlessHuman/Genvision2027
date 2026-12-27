@@ -5,7 +5,7 @@
    2. Launch sequence: a big flip-clock countdown and a checklist that ticks itself off from the live content.
    3. The helix: a double helix runs down the rest of the page and twists as you scroll; each rung carries a
       section (about, announcements, events, speakers, dates), and the rung you are reading glows.
-   Backups: js/pages/home-classic.js (index-classic.html) and js/pages/home-story.js (index-story.html). */
+   */
 (function () {
     'use strict';
     const { esc, icon, img, cloudImg, eventHref, getJSON, openAnnouncement, REGISTRATION_URL, D, speakerSlugs, speakerHref } = window.GV;
@@ -562,7 +562,7 @@
                 <div class="gv-scope-copy">
                     <p class="gv-scope-kicker">${esc(h.presenter)}</p>
                     <h1>${esc(h.title)} <em>${esc(h.year)}</em></h1>
-                    <p class="gv-scope-theme">BIOVINCI · ${esc(h.tagline)}</p>
+                    ${h.tagline ? `<p class="gv-scope-theme">${esc(h.tagline)}</p>` : ''}
                     ${when ? `<p class="gv-scope-when"><span>${icon('CalendarDays', 17)} ${esc(when)}</span>${h.location ? `<span>${icon('MapPin', 17)} ${esc(h.location)}</span>` : ''}</p>` : ''}
                     <div class="gv-scope-actions">
                         <a class="gv-scope-button" href="${esc(REGISTRATION_URL)}">${register} ${icon('ArrowUpRight', 17)}</a>

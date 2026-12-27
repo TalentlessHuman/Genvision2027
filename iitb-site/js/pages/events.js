@@ -10,7 +10,7 @@
     const posterImg = e => {
         if (text(e.poster)) return `<img src="${esc(cloudImg(e.poster, 'w_640'))}" alt="${esc(text(e.name))} poster" loading="lazy">`;
         const bg = e.img ? cloudImg(img(e.img), 'c_fill,g_auto,ar_376:531,w_640') : '';
-        return `<span class="gv-poster-standin">${bg ? `<img src="${esc(bg)}" alt="" loading="lazy">` : ''}<span><small>29<sup>th</sup> Genvision · BIOVINCI</small><strong>${esc(text(e.name))}</strong></span></span>`;
+        return `<span class="gv-poster-standin">${bg ? `<img src="${esc(bg)}" alt="" loading="lazy">` : ''}<span><strong>${esc(text(e.name))}</strong></span></span>`;
     };
 
     const plaque = (data, e, seats) => {
@@ -54,9 +54,8 @@
                 <header class="gv-marquee">
                     <div class="gv-marquee-sign">
                         <i class="gv-bulbs" aria-hidden="true"></i>
-                        <p class="gv-marquee-top">Now showing · 29<sup>th</sup> Genvision</p>
                         <h1>${esc(title)}</h1>
-                        <p class="gv-marquee-bottom">${esc(sub || 'BIOVINCI · Observe. Mimic. Engineer.')}</p>
+                        ${sub ? `<p class="gv-marquee-bottom">${esc(sub)}</p>` : ''}
                     </div>
                 </header>
                 ${events.length ? `
@@ -75,7 +74,7 @@
                                 </span>
                                 <span class="gv-tkflip-back"><span class="gv-evt">
                                     <span class="gv-evt-main">
-                                        <small>Admit one · 29<sup>th</sup> Genvision</small>
+                                        <small>Admit one</small>
                                         <strong>${esc(text(e.name))}</strong>
                                         ${plaque(data, e, seats)}
                                     </span>

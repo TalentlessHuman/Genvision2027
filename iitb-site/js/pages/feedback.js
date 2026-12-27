@@ -52,7 +52,7 @@
             <div class="gv-voices">
                 <header class="gv-onair">
                     <div class="gv-eq" aria-hidden="true">${bars}</div>
-                    <p class="gv-onair-kicker"><span class="gv-onair-dot"></span>On air · 29<sup>th</sup> Genvision</p>
+                    <p class="gv-onair-kicker"><span class="gv-onair-dot"></span>On air</p>
                     <h1>${esc(title)}</h1>
                     ${sub ? `<p class="gv-onair-sub">${esc(sub)}</p>` : ''}
                     <div class="gv-lanes">

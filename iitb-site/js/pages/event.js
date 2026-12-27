@@ -32,7 +32,7 @@
             : `<p class="gv-stub-seats"><span>Seats left</span><b>${esc(String(info.seatsLeft))}</b></p>`) : '';
         const posterFace = poster
             ? `<img src="${esc(cloudImg(poster, 'w_760'))}" alt="${esc(event.name)} poster">`
-            : `<span class="gv-poster-standin">${cover ? `<img src="${esc(cover)}" alt="">` : ''}<span><small>29<sup>th</sup> Genvision · BIOVINCI</small><strong>${esc(event.name)}</strong></span></span>`;
+            : `<span class="gv-poster-standin">${cover ? `<img src="${esc(cover)}" alt="">` : ''}<span><strong>${esc(event.name)}</strong></span></span>`;
         const otherPoster = o => String(o.poster || '').trim()
             ? `<img src="${esc(cloudImg(o.poster, 'w_420'))}" alt="" loading="lazy">`
             : `<span class="gv-poster-standin">${o.img ? `<img src="${esc(cloudImg(img(o.img), 'c_fill,g_auto,ar_376:531,w_420'))}" alt="" loading="lazy">` : ''}<span><strong>${esc(o.name)}</strong></span></span>`;
@@ -50,7 +50,7 @@
                                     : `<span class="gv-lightbox-frame"><span class="gv-lightbox-glass">${posterFace}</span></span>`}
                             </div>
                             <div class="gv-pm-head">
-                                <p class="gv-pm-kicker">Now showing · 29<sup>th</sup> Genvision${event.category ? ` · ${esc(event.category)}` : ''}</p>
+                                ${event.category ? `<p class="gv-pm-kicker">${esc(event.category)}</p>` : ''}
                                 <h1>${esc(event.name)}</h1>
                                 ${event.desc ? `<p class="gv-pm-tagline">${esc(event.desc)}</p>` : ''}
                                 ${sponsor ? `<${sponsor.url ? `a href="${esc(sponsor.url)}" target="_blank" rel="noreferrer"` : 'span'} class="gv-pm-sponsor"><span>Presented by</span>${sponsor.logo ? `<img src="${esc(img(sponsor.logo))}" alt="${esc(sponsor.name)}">` : `<b>${esc(sponsor.name)}</b>`}</${sponsor.url ? 'a' : 'span'}>` : ''}

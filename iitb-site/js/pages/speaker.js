@@ -22,9 +22,6 @@
         if (index < 0) { const hits = slugs.map((v, i) => bare(v) === bare(wanted) ? i : -1).filter(i => i >= 0); if (hits.length === 1) index = hits[0]; }
         const s = items[index];
         const back = `<a class="ev-back gv-pm-back gv-sp-back" href="speakers.html">${icon('ArrowLeft', 18)} All speakers</a>`;
-        // small switch between the two profile designs (new layout / cut-out), same speaker
-        const cutout = /speaker-cutout\.html$/.test(location.pathname);
-        const layoutSwitch = `<a class="gv-sp-switch" href="${cutout ? 'speaker.html' : 'speaker-cutout.html'}${esc(location.search)}">${cutout ? 'View new layout' : 'View cut-out layout'}</a>`;
         if (!s) {
             return { html: `<section class="ev-page ev-missing">${back}<h1>Speaker not found</h1><p>This speaker may have been renamed or removed. Have a look at the full list of speakers.</p></section>`, title: 'Speaker not found' };
         }
@@ -55,11 +52,10 @@
                     <div class="gv-sp-word" aria-hidden="true">${esc(first.toUpperCase())}</div>
                     <div class="gv-sp-beam" aria-hidden="true"></div>
                     <div class="gv-sp-inner">
-                        <div class="gv-sp-toprow">${back}${layoutSwitch}</div>
+                        ${back}
                         <div class="gv-sp-grid">
                             <div class="gv-sp-info">
-                                <p class="gv-sp-kicker">Speaker · 29<sup>th</sup> Genvision · BIOVINCI</p>
-                                <h1 style="--name-len:${Math.max(...String(s.name || '').split(/\s+/).map(w => w.length), Math.round(String(s.name || '').length / 2))}">${esc(s.name)}</h1>
+                                <h1>${esc(s.name)}</h1>
                                 ${line.length ? `<p class="gv-sp-role">${line.map(esc).join(' · ')}</p>` : ''}
                                 ${topics.length ? `<ul class="gv-scene-topics gv-sp-topics">${topics.map((t, k) => `<li style="--k:${k}">${esc(t)}</li>`).join('')}</ul>` : ''}
                                 ${s.talkTitle ? `<p class="gv-scene-talk gv-sp-talk"><span>The talk</span>${esc(s.talkTitle)}${when.length ? `<small>${when.map(esc).join(' · ')}</small>` : ''}</p>`
