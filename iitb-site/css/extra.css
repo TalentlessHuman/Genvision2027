@@ -3027,3 +3027,8 @@ html.gv-warping main { will-change: transform; }
 .gv-fx-seats i { position: absolute; left: 0; right: 0; bottom: calc(var(--r) * 22%); height: 34%; opacity: calc(1 - var(--r) * .18);
   background: radial-gradient(ellipse 26px 34px at 50% 100%, #160a0c 96%, transparent 100%) 0 100% / 62px 100% repeat-x;
   transform: scale(calc(1 - var(--r) * .12)); transform-origin: 50% 100%; filter: drop-shadow(0 -2px 0 rgba(255, 210, 160, .06)); }
+.gv-navfx.is-event .gv-fx-hall { perspective: 1100px; perspective-origin: 50% 45%; }
+.gv-fx-room { position: absolute; inset: 0; transform-origin: 50% 50%; transform-style: preserve-3d; }
+.gv-fx-hall-lamps { position: absolute; left: 0; right: 0; top: 46%; height: 10px;
+  background: radial-gradient(circle 5px at 50% 50%, rgba(255, 210, 140, .95), rgba(255, 170, 80, .25) 60%, transparent 70%) 0 0 / 11% 100% repeat-x;
+  filter: drop-shadow(0 0 10px rgba(255, 190, 110, .6)); opacity: .8; }
