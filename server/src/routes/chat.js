@@ -128,7 +128,7 @@ async function askAI(system, history, message) {
     if (provider === 'gemini') {
       const model = process.env.AI_MODEL || 'gemini-flash-latest';
       const r = await postJSON(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, { 'x-goog-api-key': key },
-        { systemInstruction: { parts: [{ text: system }] }, contents: turns.map(t => ({ role: t.role === 'user' ? 'user' : 'model', parts: [{ text: t.text }] })), generationConfig: { maxOutputTokens: 600, temperature: 0.3, thinkingConfig: { thinkingBudget: 0 } } });
+        { systemInstruction: { parts: [{ text: system }] }, contents: turns.map(t => ({ role: t.role === 'user' ? 'user' : 'model', parts: [{ text: t.text }] })), generationConfig: { maxOutputTokens: 600, temperature: 0.3, thinkingConfig: { thinkingLevel: 'minimal' } } });
       const j = r.json; if (!r.ok) throw new Error(j?.error?.message || r.status);
       return (j.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim();
     }
