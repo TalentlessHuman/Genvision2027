@@ -1,9 +1,10 @@
 (function () {
     'use strict';
 
-    const { esc, icon, speakerSlugs, speakerHref } = window.GV;
+    const { esc, icon, speakerSlugs, speakerHref, eventHref, MAIN_SITE } = window.GV;
     const STORAGE_KEY = 'gv_contact_chat_v6';
-    const AI_ENDPOINT = ''; // Optional backend/Worker URL
+    // The AI assistant on the main site; it answers only from the website's content. Used when the quick answers below don't fit.
+    const AI_ENDPOINT = MAIN_SITE ? `${MAIN_SITE}/api/chat` : '';
 
     const QUICK_TOPICS = [
         'Events & registration',
@@ -70,7 +71,7 @@
         if (/\b(reach|venue|location|direction|directions|map|iit\s*bombay|powai|gate|metro|airport|station)\b/i.test(q)) return 'venue';
         if (/\b(sponsor|sponsorship|partner|stall|exhibit|brochure)\b/i.test(q)) return 'sponsor';
         if (/\b(follow|social|instagram|linkedin|youtube|gallery|voices|feedback)\b/i.test(q)) return 'social';
-        if (/\b(event|events|register|registration|fee|fees|pass|passes|workshop|hackathon|competition)\b/i.test(q)) return 'events';
+        if (/\b(event|events|workshop|hackathon|competition)\b/i.test(q) && !/\b(fee|fees|cost|price|refund\w*|pay|payment|ticket|tickets)\b/i.test(q)) return 'events';
         return 'unknown';
     }
 
@@ -93,7 +94,87 @@
         return slug ? `${ROUTES.event}?e=${encodeURIComponent(slug)}` : ROUTES.events;
     }
 
+    // ---------- quick answers that come straight from the website's content ----------
+    const STOP = new Set(['the', 'and', 'for', 'with', 'about', 'what', 'when', 'where', 'which', 'who', 'how', 'can', 'will', 'are', 'is', 'there', 'does', 'any', 'this', 'that',
+        'you', 'your', 'tell', 'me', 'please', 'genvision', 'event', 'events', 'get', 'have', 'need', 'want', 'know', 'i', 'my', 'do', 'to', 'of', 'in', 'on', 'a', 'an', 'it', 'be', 'we']);
+    const words = v => text(v).toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(w => w.length >= 3 && !STOP.has(w));
+    const stem = w => w.replace(/(ing|es|s)$/, '');
+    // all schedule rows with their day
+    function scheduleRows(data) {
+        const rows = [];
+        (Array.isArray(data?.schedule?.days) ? data.schedule.days : []).forEach(d => (d.items || []).forEach(i => rows.push({ ...i, day: text(d.name) })));
+        getItems(data, 'schedule').forEach(i => rows.push({ ...i, day: text(i.day) }));
+        return rows;
+    }
+    const rowLine = r => `• ${text(r.title)} — ${[r.day.split('·')[0].trim(), [text(r.start), text(r.end)].filter(Boolean).join('–'), text(r.venue)].filter(Boolean).join(' · ')}`;
+    function eventDates(data) {
+        const d = Array.isArray(data?.home?.dates) ? data.home.dates : [];
+        return d.map(x => [String(Number(text(x.day)) || text(x.day)), text(x.month), text(x.year)].filter(Boolean).join(' '));
+    }
+    // the event a question names ("quiz", "treasure hunt", "event x", "poster presentation phase 2")
+    function namedEvent(q, events) {
+        const lower = ` ${q.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ')} `;
+        let best = null, bestLen = 0;
+        events.forEach(ev => {
+            const name = text(ev.name || ev.title).toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+            if (!name) return;
+            // the whole name, or every telling word of it ("event" alone never names an event)
+            const telling = name.split(' ').filter(w => w.length >= 3 && !/^(event|events|competition|round|the|and)$/.test(w));
+            const hit = lower.includes(` ${name} `) || lower.includes(` ${name.replace(/\s+/g, '')} `)
+                || (telling.length > 0 && telling.every(w => lower.includes(` ${w}`)) && name.split(' ').filter(w => /^\d+$/.test(w)).every(n => lower.includes(` ${n} `)));
+            if (hit && name.length > bestLen) { best = ev; bestLen = name.length; }
+        });
+        return best;
+    }
+    function quickAnswer(prompt, data, email) {
+        const q = text(prompt).toLowerCase();
+        const events = getItems(data, 'events').filter(e => e.active !== false);
+        if (/^(hi|hii+|hello|hey|hola|namaste|good\s+(morning|afternoon|evening))\b[\s!.]*$/i.test(q)) {
+            return { text: 'Hello! Ask me anything about Genvision 2027 — events, dates, registration, stay and food, or how to reach IIT Bombay.' };
+        }
+        if (/^(thanks|thank\s*you|thx|ok|okay|great|cool)\b/i.test(q) && q.length < 30) return { text: "You're welcome! Anything else you'd like to know?" };
+        const ev = namedEvent(q, events);
+        if (ev) {
+            const rows = scheduleRows(data).filter(r => text(r.title).toLowerCase().includes(text(ev.name).toLowerCase().split(' ')[0]));
+            const team = Number(ev.maxGroupSize) > 1 ? (Number(ev.minGroupSize) === Number(ev.maxGroupSize) ? `teams of ${ev.maxGroupSize}` : `teams of ${ev.minGroupSize || 1}–${ev.maxGroupSize}`) : '';
+            const facts = [
+                [text(ev.date), text(ev.time)].filter(Boolean).join(', '),
+                text(ev.venue),
+                team,
+                ev.fee ? `fee: ${text(ev.fee)}` : '',
+                ev.eligibility ? `eligibility: ${text(ev.eligibility)}` : ''
+            ].filter(Boolean);
+            const desc = text(ev.desc).split(/(?<=[.!?])\s+/).slice(0, 2).join(' ');
+            return {
+                text: `${text(ev.name)}${facts.length ? ` — ${facts.join(' · ')}` : ''}\n${desc}${rows.length ? `\n\nOn the schedule:\n${rows.slice(0, 4).map(rowLine).join('\n')}` : ''}`,
+                links: [{ label: `About ${text(ev.name)}`, href: typeof eventHref === 'function' ? eventHref(ev) : eventLink(ev) }, { label: 'Register', href: ROUTES.registration }]
+            };
+        }
+        if (/\b(when|date|dates|day\s*\d|which day|start|starts|begin|timing|timings|time|schedule)\b/i.test(q)) {
+            const rows = scheduleRows(data);
+            const asked = words(q).filter(w => !/^(date|dates|start|starts|begin|timing|timings|time|schedule|day)$/.test(w));
+            const dayNo = (q.match(/day\s*0?(\d)/) || [])[1];
+            let pick = rows.filter(r => asked.some(w => text(r.title).toLowerCase().includes(w)));
+            if (!pick.length && dayNo) pick = rows.filter(r => new RegExp(`day\\s*0?${dayNo}\\b`, 'i').test(r.day));
+            const dates = eventDates(data);
+            if (pick.length) return { text: `${pick.length > 1 ? 'Here is what I found:' : ''}\n${pick.slice(0, 8).map(rowLine).join('\n')}`.trim(), links: [{ label: 'Full schedule', href: ROUTES.schedule }] };
+            return { text: `${dates.length ? `Genvision 2027 is on ${dates.join(' and ')} at IIT Bombay.` : 'The dates are on the Schedule page.'}${rows.length ? ` Day 1 starts with ${text(rows[0].title)} at ${text(rows[0].start)}.` : ''}`, links: [{ label: 'Full schedule', href: ROUTES.schedule }] };
+        }
+        if (/\b(register|registration|sign\s*up|enrol|enroll|apply)\b/i.test(q) && !/\b(fee|fees|cost|price|refund\w*|pay|payment|ticket|tickets|deadline|last\s+date|close|closed)\b/i.test(q)) {
+            const paid = events.filter(e => text(e.fee));
+            return {
+                text: `Register on the Genvision registration form: fill in your details, pick your events and complete the payment.${paid.length ? `\nFees: ${paid.map(e => `${text(e.name)} – ${text(e.fee)}`).join(', ')}.` : ''}`,
+                links: [{ label: 'Registration form', href: ROUTES.registration }, { label: 'Events', href: ROUTES.events }]
+            };
+        }
+        if (/\b(contact|phone|number|call|whatsapp|email|mail|reach\s+you|helpline)\b/i.test(q) && !/\b(venue|campus|gate)\b/i.test(q)) {
+            return { text: `You can email the Genvision team at ${email}. The organising team is on the Team page.`, links: [{ label: `Email ${email}`, href: buildMailto(email, 'Genvision 2027 question', 'Hi Genvision team,\n\n') }, { label: 'Team page', href: ROUTES.team }] };
+        }
+        return null;
+    }
     function solveLocally(prompt, data, email, history) {
+        const quick = quickAnswer(prompt, data, email);
+        if (quick) return quick;
         const q = text(prompt).toLowerCase();
         const intent = detectIntent(q);
 
@@ -273,28 +354,27 @@
         }
 
         return {
-            text: `I couldn't map "${prompt}" to a specific section. Try one of the buttons below, or ask to draft an email to ${email}.`
+            unknown: true,
+            text: `I'm not sure about that one. Try a button below, or email the team at ${email}.`,
+            links: [{ label: `Email ${email}`, href: buildMailto(email, 'Genvision 2027 question', `Hi Genvision team,\n\n${prompt}`) }]
         };
     }
 
     async function solvePrompt(prompt, data, email, history) {
-        if (AI_ENDPOINT) {
-            try {
-                const res = await fetch(AI_ENDPOINT, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ message: prompt, history: history.slice(-8), allowEmailAction: wantsEmail(prompt) })
-                });
-                if (res.ok) {
-                    const out = await res.json();
-                    if (out?.reply) {
-                        const links = Array.isArray(out.links) ? out.links.filter(l => l?.label && isSafeHref(l.href)) : [];
-                        return { text: String(out.reply), links };
-                    }
-                }
-            } catch (_) { /* local fallback */ }
-        }
-        return solveLocally(prompt, data, email, history);
+        const local = solveLocally(prompt, data, email, history);
+        if (!local.unknown || !AI_ENDPOINT) return local;
+        // not a quick one: ask the AI assistant (it answers only from the website's content)
+        try {
+            const res = await fetch(AI_ENDPOINT, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: prompt, history: history.slice(-8, -2).map(m => ({ role: m.role, text: m.text })) })
+            });
+            const out = await res.json().catch(() => ({}));
+            if (res.ok && out?.reply) return { text: String(out.reply) };
+            if (res.status === 429 && out?.message) return { text: String(out.message), links: local.links };
+        } catch (_) { /* fall back to the built-in answer */ }
+        return local;
     }
 
     window.GV.start(data => {
@@ -307,7 +387,7 @@
                         <img src="https://res.cloudinary.com/nlzahcrj/image/upload/w_120/v1796513057/genvision2027/hpmilqzmw0ipouybpvds.png" alt="Genvision 2027">
                         <div>
                             <strong>Genvision Team</strong>
-                            <div class="gv-chat-status">On-site answers · Email only on request</div>
+                            <div class="gv-chat-status">Ask anything about Genvision 2027</div>
                         </div>
                         <button type="button" class="gv-chat-clear">Clear</button>
                     </header>
@@ -316,7 +396,7 @@
                         ${QUICK_TOPICS.map(label => `<button type="button" class="gv-chip">${esc(label)}</button>`).join('')}
                     </div>
                     <form class="gv-chat-form">
-                        <input type="text" name="msg" placeholder="Ask about events, schedule, stay, venue, or sponsors..." autocomplete="off" required>
+                        <input type="text" name="msg" placeholder="Ask about events, dates, registration, stay…" autocomplete="off" required>
                         <button type="submit" aria-label="Send">${getSendIcon()}</button>
                     </form>
                 </section>
