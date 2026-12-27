@@ -45,20 +45,24 @@
     (function navEntry() {
         let kind = null;
         try { kind = sessionStorage.getItem('gvNavFx'); sessionStorage.removeItem('gvNavFx'); navArriveData = JSON.parse(sessionStorage.getItem('gvNavData') || 'null'); sessionStorage.removeItem('gvNavData'); } catch { /* storage blocked */ }
-        if (!kind || navReduced()) return;
-        const veil = document.createElement('div');
+        const early = document.getElementById('gv-early-veil'); // put up by the page's <head> (the transition's last frame)
+        try { sessionStorage.removeItem('gvNavLast'); } catch { /* ignore */ }
+        if (!kind || navReduced()) { early?.remove(); document.documentElement.classList.remove('gv-arriving'); return; }
+        const veil = early || document.createElement('div');
         veil.className = `gv-navfx-in is-${kind}`;
-        document.documentElement.appendChild(veil);
+        if (!early) document.documentElement.appendChild(veil);
         navArrive = { kind, veil, t0: 0 };
         if (kind === 'speaker') try { spArrivalStage(navArriveData); } catch { /* no flight, the page just fades in */ }
-        const fade = () => { if (!veil.isConnected) return; veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ['events', 'schedule', 'team', 'speakers', 'gallery', 'testimonials', 'nearby', 'contact'].includes(kind) ? 260 : 650, easing: 'cubic-bezier(.3,.6,.3,1)', fill: 'forwards' }).onfinish = () => veil.remove(); };
+        const fade = () => { document.documentElement.classList.remove('gv-arriving'); if (!veil.isConnected) return; veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ['events', 'schedule', 'team', 'speakers', 'gallery', 'testimonials', 'nearby', 'contact'].includes(kind) ? 260 : 650, easing: 'cubic-bezier(.3,.6,.3,1)', fill: 'forwards' }).onfinish = () => veil.remove(); };
         if (kind === 'home') {
             // the home page lifts the veil once its microscope slide is painted (from the saved picture this is quick)
             window.addEventListener('gv:home-painted', () => setTimeout(fade, 60), { once: true });
-        } else if (!NAV_ARRIVE[kind]) {
-            const lift = () => setTimeout(fade, 120);
-            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', lift, { once: true }); else lift();
+        } else if (kind !== 'speaker' && !NAV_ARRIVE[kind]) {
+            // keep the transition's colour up until the new page has actually drawn its content,
+            // so the plain loading screen (logo on navy) never flashes between the two pages
+            window.addEventListener('gv:drawn', () => requestAnimationFrame(() => setTimeout(fade, 60)), { once: true });
         }
+        document.documentElement.classList.add('gv-arriving');
         setTimeout(() => { if (navArrive?.veil === veil && !navArrive.t0) { navArrive = null; fade(); } }, 2500); // never leave it up
     })();
     // runs after every draw: the page is drawn again when fresh content arrives, so a running arrival
@@ -841,7 +845,25 @@
         const ms = NAV_FX[kind](stage, lite, data);
         try { sessionStorage.setItem('gvNavFx', kind); if (kind === 'speaker') sessionStorage.setItem('gvNavData', JSON.stringify(data)); } catch { /* storage blocked: no entry effect */ }
         markBack(kind, data);
-        setTimeout(() => { window.location.href = url; }, ms);
+        setTimeout(() => { navHandOver(stage, kind); window.location.href = url; }, ms);
+    }
+    // The last frame of a transition, frozen as plain HTML, so the next page can show exactly that frame
+    // while it loads (no blank or plain-colour gap between the two pages). Skipped for big or canvas scenes.
+    function navHandOver(stage, kind) {
+        try {
+            if (kind === 'speaker' || stage.querySelector('canvas, video, iframe')) return;
+            const all = [stage, ...stage.querySelectorAll('*')];
+            if (all.length > 80) return;
+            const copy = stage.cloneNode(true), copies = [copy, ...copy.querySelectorAll('*')];
+            all.forEach((el, i) => {
+                const c = getComputedStyle(el), out = [];
+                for (let k = 0; k < c.length; k++) { const p = c[k]; if (!/^(animation|transition|will-change|pointer-events)/.test(p)) out.push(`${p}:${c.getPropertyValue(p)}`); }
+                copies[i].setAttribute('style', out.join(';'));
+                copies[i].removeAttribute('class');
+            });
+            const html = copy.innerHTML;
+            if (html.length < 400000) sessionStorage.setItem('gvNavLast', JSON.stringify({ kind, html, bg: getComputedStyle(stage).backgroundColor, at: Date.now() }));
+        } catch { /* no hand-over: the plain colour veil is used */ }
     }
 
     // ---------- Back button: the transition that left a page plays in reverse when you come back to it ----------
@@ -1335,6 +1357,7 @@
             result.after?.(root.querySelector('main'), data);
             matchLogoBackgrounds(root.querySelector('main'));
             navArrived(root);
+            window.dispatchEvent(new Event('gv:drawn'));
             const chatEl = page === 'contact' && root.querySelector('.gv-chat');
             if (chatEl) try { const r = chatEl.getBoundingClientRect(); localStorage.setItem('gvChatBox', JSON.stringify({ w: window.innerWidth, h: window.innerHeight, left: Math.round(r.left), top: Math.round(r.top + window.scrollY), width: Math.round(r.width), height: Math.round(r.height) })); } catch { /* ignore */ }
             const stayH1 = page === 'nearby' && root.querySelector('.gv-sf-head h1');
