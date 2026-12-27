@@ -53,7 +53,7 @@
         if (!early) document.documentElement.appendChild(veil);
         navArrive = { kind, veil, t0: 0 };
         if (kind === 'speaker') try { spArrivalStage(navArriveData); } catch { /* no flight, the page just fades in */ }
-        const fade = () => { document.documentElement.classList.remove('gv-arriving'); if (!veil.isConnected) return; veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ['events', 'schedule', 'team', 'speakers', 'gallery', 'testimonials', 'nearby', 'contact'].includes(kind) ? 260 : 650, easing: 'cubic-bezier(.3,.6,.3,1)', fill: 'forwards' }).onfinish = () => veil.remove(); };
+        const fade = () => { document.documentElement.classList.remove('gv-arriving'); setTimeout(() => { if (!document.querySelector('.gv-navfx')) document.documentElement.classList.remove('gv-nav-keep'); }, 900); if (!veil.isConnected) return; veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ['events', 'schedule', 'team', 'speakers', 'gallery', 'testimonials', 'nearby', 'contact'].includes(kind) ? 260 : 650, easing: 'cubic-bezier(.3,.6,.3,1)', fill: 'forwards' }).onfinish = () => veil.remove(); };
         if (kind === 'home') {
             // the home page lifts the veil once its microscope slide is painted (from the saved picture this is quick)
             window.addEventListener('gv:home-painted', () => setTimeout(fade, 60), { once: true });
@@ -62,7 +62,7 @@
             // so the plain loading screen (logo on navy) never flashes between the two pages
             window.addEventListener('gv:drawn', () => requestAnimationFrame(() => setTimeout(fade, 60)), { once: true });
         }
-        document.documentElement.classList.add('gv-arriving');
+        document.documentElement.classList.add('gv-arriving', 'gv-nav-keep');
         setTimeout(() => { if (navArrive?.veil === veil && !navArrive.t0) { navArrive = null; fade(); } }, 2500); // never leave it up
     })();
     // runs after every draw: the page is drawn again when fresh content arrives, so a running arrival
@@ -837,7 +837,18 @@
         const w = window.innerWidth;
         return w <= 560 ? 94 : w <= 980 ? 143 : Math.round(118 + w * .011);
     }
+    // the menu bar stays on screen during every page transition, with the page you are going to lit up
+    function navKeepBar(url) {
+        document.documentElement.classList.add('gv-nav-keep');
+        document.querySelector('.gv-menu-layer')?.setAttribute('hidden', '');
+        if (!url) return;
+        let file = ''; try { const u = new URL(url, location.href); file = u.origin === location.origin ? (u.pathname.split('/').pop() || 'index.html') : u.href; } catch { /* keep */ }
+        const links = [...document.querySelectorAll('#root > .botanical-header .desktop-nav a')];
+        const hit = links.find(l => { const h = l.getAttribute('href') || ''; return h === file || (/^https?:/.test(h) && h === file) || (file === 'event.html' && h === PAGES.events) || (file === 'speaker.html' && h === PAGES.speakers); });
+        if (hit) links.forEach(l => l.classList.toggle('active', l === hit));
+    }
     function runNavFx(kind, url, data = {}) {
+        navKeepBar(/^https?:|\.html/.test(url) ? url : '');
         const stage = document.createElement('div');
         stage.className = `gv-navfx is-${kind}`;
         document.body.appendChild(stage);
@@ -849,20 +860,46 @@
     }
     // The last frame of a transition, frozen as plain HTML, so the next page can show exactly that frame
     // while it loads (no blank or plain-colour gap between the two pages). Skipped for big or canvas scenes.
+    // the properties that decide how something looks (copying every property makes big scenes too large to hand over)
+    const NAV_FROZEN_PROPS = ['position', 'display', 'box-sizing', 'top', 'left', 'right', 'bottom', 'width', 'height', 'min-width', 'min-height', 'max-width', 'max-height',
+        'margin-top', 'margin-right', 'margin-bottom', 'margin-left', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left',
+        'transform', 'transform-origin', 'transform-style', 'perspective', 'perspective-origin', 'backface-visibility', 'opacity', 'visibility', 'z-index', 'isolation', 'mix-blend-mode',
+        'color', 'background-color', 'background-image', 'background-size', 'background-position', 'background-repeat', 'background-clip', '-webkit-background-clip', '-webkit-text-fill-color',
+        'border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width', 'border-top-style', 'border-right-style', 'border-bottom-style', 'border-left-style',
+        'border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color', 'border-top-left-radius', 'border-top-right-radius', 'border-bottom-right-radius', 'border-bottom-left-radius',
+        'box-shadow', 'text-shadow', 'filter', 'backdrop-filter', '-webkit-backdrop-filter', 'clip-path', 'mask-image', '-webkit-mask-image', 'mask-size', '-webkit-mask-size',
+        'overflow-x', 'overflow-y', 'font-family', 'font-size', 'font-weight', 'font-style', 'line-height', 'letter-spacing', 'word-spacing', 'text-transform', 'text-align', 'text-decoration-line',
+        'white-space', 'word-break', 'overflow-wrap', 'vertical-align', 'list-style-type', 'writing-mode',
+        'flex-direction', 'flex-wrap', 'flex-grow', 'flex-shrink', 'flex-basis', 'align-items', 'align-self', 'justify-content', 'row-gap', 'column-gap', 'order',
+        'grid-template-columns', 'grid-template-rows', 'grid-column-start', 'grid-column-end', 'grid-row-start', 'grid-row-end', 'justify-items',
+        'object-fit', 'object-position', 'fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-opacity', 'stroke-dasharray', 'stroke-dashoffset', 'stroke-linecap', 'stroke-linejoin', 'r', 'cx', 'cy'];
+    function navFrozen(el) { // a stand-alone copy of el that looks exactly as it does now
+        const all = [el, ...el.querySelectorAll('*')];
+        const copy = el.cloneNode(true), copies = [copy, ...copy.querySelectorAll('*')];
+        all.forEach((node, i) => {
+            const c = getComputedStyle(node);
+            copies[i].setAttribute('style', NAV_FROZEN_PROPS.map(p => { const v = c.getPropertyValue(p); return v ? `${p}:${v}` : ''; }).filter(Boolean).join(';'));
+            if (node.tagName === 'CANVAS') { // a canvas is copied as a picture of what it shows now
+                let src = ''; try { src = node.toDataURL('image/jpeg', .72); } catch { /* tainted */ }
+                const pic = document.createElement('img'); pic.setAttribute('style', copies[i].getAttribute('style')); if (src) pic.src = src; pic.alt = '';
+                copies[i].replaceWith(pic); copies[i] = pic;
+            }
+            copies[i].removeAttribute('class'); copies[i].removeAttribute('id');
+        });
+        return copy;
+    }
     function navHandOver(stage, kind) {
         try {
-            if (kind === 'speaker' || stage.querySelector('canvas, video, iframe')) return;
-            const all = [stage, ...stage.querySelectorAll('*')];
-            if (all.length > 80) return;
-            const copy = stage.cloneNode(true), copies = [copy, ...copy.querySelectorAll('*')];
-            all.forEach((el, i) => {
-                const c = getComputedStyle(el), out = [];
-                for (let k = 0; k < c.length; k++) { const p = c[k]; if (!/^(animation|transition|will-change|pointer-events)/.test(p)) out.push(`${p}:${c.getPropertyValue(p)}`); }
-                copies[i].setAttribute('style', out.join(';'));
-                copies[i].removeAttribute('class');
-            });
-            const html = copy.innerHTML;
-            if (html.length < 400000) sessionStorage.setItem('gvNavLast', JSON.stringify({ kind, html, bg: getComputedStyle(stage).backgroundColor, at: Date.now() }));
+            let html = '';
+            const scene = kind !== 'speaker' && !stage.querySelector('video, iframe') && stage.querySelectorAll('*').length <= 600;
+            if (scene) html = navFrozen(stage).innerHTML;
+            const bar = document.querySelector('#root > .botanical-header');
+            if (bar && bar.getBoundingClientRect().height) {
+                const r = bar.getBoundingClientRect(), copy = navFrozen(bar);
+                copy.style.position = 'absolute'; copy.style.left = '0'; copy.style.top = '0'; copy.style.margin = '0'; copy.style.width = `${r.width}px`;
+                html += `<div class="gv-navfx-bar" style="position:absolute;left:${r.left}px;top:${Math.max(0, r.top)}px;width:${r.width}px;height:${r.height}px;z-index:5">${copy.outerHTML}</div>`;
+            }
+            if (html && html.length < 2500000) sessionStorage.setItem('gvNavLast', JSON.stringify({ kind, html, bg: scene ? getComputedStyle(stage).backgroundColor : '', at: Date.now() }));
         } catch { /* no hand-over: the plain colour veil is used */ }
     }
 
@@ -906,7 +943,8 @@
             navReplaying = true;
             try { NAV_FX[entry.kind](stage, window.matchMedia('(max-width: 860px), (pointer: coarse)').matches, entry.data || {}); } catch { stage.remove(); navReplaying = false; return; }
             navReplaying = false;
-            navReverse(stage).then(() => stage.remove());
+            document.documentElement.classList.add('gv-nav-keep');
+            navReverse(stage).then(() => { stage.remove(); document.documentElement.classList.remove('gv-nav-keep'); });
         } else pendingBack = entry; // handled by the page once it is drawn
     }
     const navType = (() => { try { return performance.getEntriesByType('navigation')[0]?.type; } catch { return ''; } })();
