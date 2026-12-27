@@ -17,6 +17,7 @@
     <link rel="stylesheet" href="css/eventpage.css">
     <link rel="stylesheet" href="css/extra.css">
   <link rel="stylesheet" href="css/theme-biovinci.css">
+  <script>/* arriving from a page transition: put its last frame up at once, before anything else paints */(function(){try{var k=sessionStorage.getItem('gvNavFx');if(!k||matchMedia('(prefers-reduced-motion: reduce)').matches)return;var v=document.createElement('div');v.id='gv-early-veil';v.className='gv-navfx-in is-'+k;var l=JSON.parse(sessionStorage.getItem('gvNavLast')||'null');if(l&&l.kind===k&&Date.now()-l.at<8000){v.innerHTML=l.html;if(l.bg&&l.bg!=='rgba(0, 0, 0, 0)')v.style.background=l.bg;}document.documentElement.appendChild(v);document.documentElement.classList.add('gv-arriving');}catch(e){}})();</script>
 </head>
 <body data-page="schedule">
     <div id="root">
