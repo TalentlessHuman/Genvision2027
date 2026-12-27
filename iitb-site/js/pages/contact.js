@@ -94,6 +94,43 @@
         return slug ? `${ROUTES.event}?e=${encodeURIComponent(slug)}` : ROUTES.events;
     }
 
+    // ---------- live status (registration, payments, fee, stay, full events) from the main site ----------
+    let LIVE = null;
+    const liveReady = MAIN_SITE ? fetch(`${MAIN_SITE}/api/chat/status`, { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).then(d => { LIVE = d; return d; }).catch(() => null) : Promise.resolve(null);
+    const LIVE_Q = /\b(availab\w*|full|vacan\w*|rooms?|hostel|accommodation|accomodation|stay|waitlist\w*|open|opened|closed|close|paused|left|seats?|status|fee|fees|cost|price|charges?|payment|pay)\b/i;
+    function liveAnswer(q, events) {
+        if (!LIVE) return null;
+        const reg = 'https://genvision-registration.onrender.com';
+        if (/\b(rooms?|hostel|accommodation|accomodation|stay|waitlist\w*)\b/i.test(q)) {
+            const t = {
+                available: 'Yes — on-campus accommodation is available. Request it on the registration form; your room is confirmed after payment and allotment.',
+                'full-men': 'On-campus rooms for men are full right now — new requests from men go on the waitlist. Rooms for women are still available.',
+                'full-women': 'On-campus rooms for women are full right now — new requests from women go on the waitlist. Rooms for men are still available.',
+                full: 'On-campus rooms are full right now. New requests go on the waitlist and get a room only if one frees up.',
+                closed: `On-campus accommodation is closed — we are not taking new requests.${LIVE.stayMessage ? ` ${LIVE.stayMessage}` : ''}`
+            }[LIVE.stay];
+            if (t) return { text: `${t}${LIVE.stay !== 'available' ? '\nThe Stay & Food page lists places to stay and eat near IIT Bombay.' : ''}`, links: [{ label: 'Stay & Food', href: ROUTES.stayFood }, ...(LIVE.stay !== 'closed' ? [{ label: 'Registration form', href: reg }] : [])] };
+        }
+        if (/\b(fee|fees|cost|price|charges?)\b/i.test(q) && !/refund/i.test(q) && LIVE.fee) {
+            return { text: `The registration fee is ₹${LIVE.fee}${LIVE.platformCharge ? ` (₹${LIVE.baseFee} + ₹${LIVE.platformCharge} platform charge)` : ''}, paid online on the registration form.${LIVE.paymentsPaused ? `\nPayments are paused right now. ${LIVE.paymentsMessage}` : ''}`, links: [{ label: 'Registration form', href: reg }] };
+        }
+        if (/\b(payment|pay)\b/i.test(q) && /\b(open|closed|paused|working|stopped|can)\b/i.test(q)) {
+            return { text: LIVE.paymentsPaused ? `Payments are paused right now. ${LIVE.paymentsMessage}` : 'Payments are open — you can pay on the registration form.', links: [{ label: 'Registration form', href: reg }] };
+        }
+        const ev = namedEvent(q, events);
+        if (ev && /\b(seats?|full|left|available|availab\w*|space|slots?)\b/i.test(q)) {
+            const isFull = (LIVE.fullEvents || []).some(n => n.toLowerCase() === text(ev.name).toLowerCase());
+            return { text: isFull ? `${text(ev.name)} is full right now.` : `Yes, ${text(ev.name)} still has seats. Register soon to get one.`, links: [{ label: `About ${text(ev.name)}`, href: typeof eventHref === 'function' ? eventHref(ev) : eventLink(ev) }, ...(isFull ? [] : [{ label: 'Register', href: reg }])] };
+        }
+        if (/\b(seats?|full)\b/i.test(q) && /\bevents?\b/i.test(q)) {
+            return { text: (LIVE.fullEvents || []).length ? `These events are full right now: ${LIVE.fullEvents.join(', ')}. The others still have seats.` : 'All events still have seats right now.', links: [{ label: 'Events', href: ROUTES.events }] };
+        }
+        if (/\b(registration|register|regsitration)\b/i.test(q) && /\b(open|opened|closed|close|paused|still|started|start|last\s+date|deadline)\b/i.test(q)) {
+            return { text: LIVE.registrationOpen ? `Yes — registration is open. Register on the registration form.` : `Registration is closed right now. ${LIVE.registrationMessage}`, links: LIVE.registrationOpen ? [{ label: 'Registration form', href: reg }] : [] };
+        }
+        return null;
+    }
+
     // ---------- quick answers that come straight from the website's content ----------
     const STOP = new Set(['the', 'and', 'for', 'with', 'about', 'what', 'when', 'where', 'which', 'who', 'how', 'can', 'will', 'are', 'is', 'there', 'does', 'any', 'this', 'that',
         'you', 'your', 'tell', 'me', 'please', 'genvision', 'event', 'events', 'get', 'have', 'need', 'want', 'know', 'i', 'my', 'do', 'to', 'of', 'in', 'on', 'a', 'an', 'it', 'be', 'we']);
@@ -173,6 +210,8 @@
         return null;
     }
     function solveLocally(prompt, data, email, history) {
+        const live = LIVE_Q.test(prompt) ? liveAnswer(prompt, getItems(data, 'events').filter(e => e.active !== false)) : null;
+        if (live) return live;
         const quick = quickAnswer(prompt, data, email);
         if (quick) return quick;
         const q = text(prompt).toLowerCase();
@@ -361,11 +400,12 @@
     }
 
     async function solvePrompt(prompt, data, email, history) {
+        if (!LIVE && LIVE_Q.test(prompt)) await Promise.race([liveReady, new Promise(r => setTimeout(r, 1500))]);
         const local = solveLocally(prompt, data, email, history);
-        // questions about what is true right now (rooms, registration or payments open, seats, fees, refunds)
-        // also go to the assistant, which reads the live status; the built-in answer is the fallback
-        const live = /\b(availab\w*|full|vacan\w*|rooms?|hostel|accommodation|accomodation|stay|waitlist\w*|open|opened|closed|close|paused|still|left|seats?|status|refund\w*|fee|fees|cost|price|deadline|last\s+date)\b/i.test(prompt);
-        if ((!local.unknown && !live) || !AI_ENDPOINT) return local;
+        // a built-in answer that fits goes first (instant, no AI quota); the assistant handles the rest,
+        // and live-status questions when the live status could not be loaded
+        const needsLive = !LIVE && LIVE_Q.test(prompt);
+        if ((!local.unknown && !needsLive) || !AI_ENDPOINT) return local;
         // not a quick one: ask the AI assistant (it answers only from the website's content)
         try {
             const res = await fetch(AI_ENDPOINT, {
