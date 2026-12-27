@@ -103,7 +103,7 @@ async function askAI(system, history, message) {
   const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 20000);
   try {
     if (provider === 'gemini') {
-      const model = process.env.AI_MODEL || 'gemini-2.0-flash';
+      const model = process.env.AI_MODEL || 'gemini-flash-latest';
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
         method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
         body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: turns.map(t => ({ role: t.role === 'user' ? 'user' : 'model', parts: [{ text: t.text }] })), generationConfig: { maxOutputTokens: 350, temperature: 0.3 } })
