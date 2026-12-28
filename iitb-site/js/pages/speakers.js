@@ -98,7 +98,7 @@
             people.forEach(p => p.classList.toggle('is-picked', Number(p.dataset.i) === i));
             // replay the wipe
             screen.classList.remove('is-wipe'); void screen.offsetWidth; screen.classList.add('is-wipe');
-            if (how === 'user') try { history.replaceState(null, '', '#' + slides[i].id); } catch { /* ignore */ }
+            if (how === 'user') try { history.replaceState(history.state, '', '#' + slides[i].id); } catch { /* ignore */ }
         };
         screen.querySelector('.gv-bc-next')?.addEventListener('click', () => show(cur + 1, 'user'));
         screen.querySelector('.gv-bc-prev')?.addEventListener('click', () => show(cur - 1, 'user'));

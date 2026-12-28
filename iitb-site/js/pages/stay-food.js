@@ -136,7 +136,7 @@
                     main.querySelector('.gv-sf').dataset.scene = key;
                     panel.innerHTML = key === 'food' ? chalkboard(nearby) : rack(nearby);
                     main.querySelectorAll('[data-tab]').forEach(b => { const on = b.dataset.tab === key; b.classList.toggle('is-on', on); b.setAttribute('aria-selected', String(on)); });
-                    try { history.replaceState(null, '', key === 'food' ? '#food' : location.pathname + location.search); } catch { }
+                    try { history.replaceState(history.state, '', key === 'food' ? '#food' : location.pathname + location.search); } catch { }
                 };
                 main.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => show(b.dataset.tab)));
                 panel.addEventListener('click', e => {
