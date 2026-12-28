@@ -47,12 +47,14 @@
         try { kind = sessionStorage.getItem('gvNavFx'); sessionStorage.removeItem('gvNavFx'); navArriveData = JSON.parse(sessionStorage.getItem('gvNavData') || 'null'); sessionStorage.removeItem('gvNavData'); } catch { /* storage blocked */ }
         const early = document.getElementById('gv-early-veil'); // put up by the page's <head> (the transition's last frame)
         try { sessionStorage.removeItem('gvNavLast'); } catch { /* ignore */ }
+        if (early?.classList.contains('is-back-veil')) return; // the previous page's last frame on the way back: replayBack takes it down
         if (!kind || navReduced()) { early?.remove(); document.documentElement.classList.remove('gv-arriving'); return; }
         const veil = early || document.createElement('div');
         veil.className = `gv-navfx-in is-${kind}`;
         if (!early) document.documentElement.appendChild(veil);
         navArrive = { kind, veil, t0: 0 };
         if (kind === 'speaker' || kind === 'event') try { spArrivalStage(navArriveData); } catch { /* no flight, the page just fades in */ }
+        if (kind === 'speaker' || kind === 'event') { let fx = null; try { fx = JSON.parse(sessionStorage.getItem('gvNavFxData') || 'null'); sessionStorage.removeItem('gvNavFxData'); } catch { /* none */ } setTimeout(() => navGuard(kind, fx), 0); }
         const fade = () => { document.documentElement.classList.remove('gv-arriving'); setTimeout(() => { if (!document.querySelector('.gv-navfx')) document.documentElement.classList.remove('gv-nav-keep'); }, 900); if (!veil.isConnected) return; veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ['events', 'schedule', 'team', 'speakers', 'gallery', 'testimonials', 'nearby', 'contact'].includes(kind) ? 260 : 650, easing: 'cubic-bezier(.3,.6,.3,1)', fill: 'forwards' }).onfinish = () => veil.remove(); };
         if (kind === 'home') {
             // the home page lifts the veil once its microscope slide is painted (from the saved picture this is quick)
@@ -1255,6 +1257,7 @@
         const lite = window.matchMedia('(max-width: 860px), (pointer: coarse)').matches;
         const ms = NAV_FX[kind](stage, lite, data);
         try { sessionStorage.setItem('gvNavFx', kind); if (kind === 'speaker') sessionStorage.setItem('gvNavData', JSON.stringify(data)); } catch { /* storage blocked: no entry effect */ }
+        try { if (kind === 'speaker' || kind === 'event') sessionStorage.setItem('gvNavFxData', JSON.stringify(data)); } catch { /* ignore */ }
         markBack(kind, data, url);
         // count the time from the first painted frame: a heavy scene can take a moment to draw, and the
         // page must not change before its last step has played
@@ -1297,6 +1300,20 @@
         });
         return copy;
     }
+    // the stage's current frame (and the menu bar) as plain HTML, for the next page to show at once
+    function navFreeze(stage, withScene = true) {
+        let html = '';
+        [...stage.children].forEach(n => { if (getComputedStyle(n).opacity === '0') n.remove(); }); // already faded out: not part of the last frame
+        const scene = withScene && !stage.querySelector('video, iframe') && stage.querySelectorAll('*').length <= 600;
+        if (scene) { const fr = navFrozen(stage); fr.querySelectorAll('img').forEach(im => { im.setAttribute('decoding', 'sync'); im.setAttribute('fetchpriority', 'high'); }); html = fr.innerHTML; }
+        const bar = document.querySelector('#root > .botanical-header');
+        if (bar && bar.getBoundingClientRect().height) {
+            const r = bar.getBoundingClientRect(), copy = navFrozen(bar);
+            copy.style.position = 'absolute'; copy.style.left = '0'; copy.style.top = '0'; copy.style.margin = '0'; copy.style.width = `${r.width}px`;
+            html += `<div class="gv-navfx-bar" style="position:absolute;left:${r.left}px;top:${Math.max(0, r.top)}px;width:${r.width}px;height:${r.height}px;z-index:5">${copy.outerHTML}</div>`;
+        }
+        return { html, bg: scene ? getComputedStyle(stage).backgroundColor : '' };
+    }
     function navHandOver(stage, kind) {
         try {
             let html = '';
@@ -1307,16 +1324,9 @@
                 if (nm && nm.offsetWidth) d.parts.name = { ...spBox(nm), html: spSnapshot(nm) };
                 if (d.photo || d.parts.name) { sessionStorage.setItem('gvNavData', JSON.stringify(d)); if (pic) pic.dataset.fly = '1'; if (nm) nm.dataset.fly = '1'; } // marked: the next page hides these copies once they start flying
             }
-            [...stage.children].forEach(n => { if (getComputedStyle(n).opacity === '0') n.remove(); }); // already faded out: not part of the last frame
-            const scene = kind !== 'speaker' && !stage.querySelector('video, iframe') && stage.querySelectorAll('*').length <= 600;
-            if (scene) { const fr = navFrozen(stage); fr.querySelectorAll('img').forEach(im => { im.setAttribute('decoding', 'sync'); im.setAttribute('fetchpriority', 'high'); }); html = fr.innerHTML; }
-            const bar = document.querySelector('#root > .botanical-header');
-            if (bar && bar.getBoundingClientRect().height) {
-                const r = bar.getBoundingClientRect(), copy = navFrozen(bar);
-                copy.style.position = 'absolute'; copy.style.left = '0'; copy.style.top = '0'; copy.style.margin = '0'; copy.style.width = `${r.width}px`;
-                html += `<div class="gv-navfx-bar" style="position:absolute;left:${r.left}px;top:${Math.max(0, r.top)}px;width:${r.width}px;height:${r.height}px;z-index:5">${copy.outerHTML}</div>`;
-            }
-            if (html && html.length < 2500000) sessionStorage.setItem('gvNavLast', JSON.stringify({ kind, html, bg: scene ? getComputedStyle(stage).backgroundColor : '', at: Date.now() }));
+            const fr = navFreeze(stage, kind !== 'speaker');
+            html = fr.html;
+            if (html && html.length < 2500000) sessionStorage.setItem('gvNavLast', JSON.stringify({ kind, html, bg: fr.bg, at: Date.now() }));
         } catch { /* no hand-over: the plain colour veil is used */ }
     }
 
@@ -1376,7 +1386,7 @@
     }
     // on leaving the speaker or event page, remember where its picture and title are, so going back they fly from there
     function navSaveLeave() {
-        const out = { href: location.href, parts: {} };
+        const out = { href: location.href, parts: {}, at: Date.now() };
         const sets = [['.gv-sp-figure img', SP_PARTS], ['.gv-pm-poster .gv-lightbox-glass img', EV_PARTS]];
         for (const [imq, parts] of sets) {
             const im = document.querySelector(imq);
@@ -1458,7 +1468,7 @@
     // paused: only its first frame is shown (while the page loads), so the move starts from where you just were
     function navReturnFlight(entry, stage, paused = false) {
         const leave = ssGet(LEAVE_KEY);
-        if (!leave || noHash(leave.href) !== noHash(entry.href)) return null;
+        if (!leave || noHash(leave.href) !== noHash(entry.href) || (entry.at && !(leave.at > entry.at))) return null;
         const hide = [];
         let photo = null, parts = [];
         if (entry.kind === 'event') {
@@ -1474,9 +1484,51 @@
         hide.forEach(el => { if (el) el.style.opacity = '0'; }); // (opacity: copied pieces force visibility on their insides)
         const fly = navFly(photo, parts);
         if (!fly) { hide.forEach(el => { if (el) el.style.opacity = ''; }); return null; }
+        fly.layer.dataset.gvBack = '1';
         if (paused) { fly.anims.forEach(a => { a.pause(); a.currentTime = 0; }); return { layer: fly.layer, done: null }; }
         const done = Promise.all(fly.anims.map(a => a.finished.catch(() => {}))).then(() => { hide.forEach(el => { if (el) el.style.opacity = ''; }); requestAnimationFrame(() => fly.layer.remove()); });
         return { layer: fly.layer, done };
+    }
+    // On a sandboxed server (no storage) the page we go back to is restored by the browser as it was when we left it,
+    // so it cannot know where the event poster or the speaker photo now sit. So the event and speaker pages play the
+    // first part of the way back themselves: an extra history step catches the Back button, the poster (or photo)
+    // flies back into the scene, and then the browser goes back; the previous page carries the scene on from there.
+    function navGuard(kind, data) {
+        if (!window.__gvStorageShim || !data || navReduced() || !Element.prototype.animate || !NAV_BACK[kind]) return;
+        try { history.pushState({ ...(history.state && typeof history.state === 'object' ? history.state : {}), gvGuard: kind }, ''); } catch { return; }
+        let busy = false;
+        window.addEventListener('popstate', function onPop(ev) {
+            if (busy || (ev.state && ev.state.gvGuard)) return; // (Forward onto the extra step: nothing to do)
+            busy = true;
+            window.removeEventListener('popstate', onPop);
+            let done = false;
+            let st = null;
+            const leave = () => {
+                if (done) return; done = true;
+                // (if that page has to load again, it shows this frame until its own scene is up)
+                try { if (st) { const fr = navFreeze(st); if (fr.html && fr.html.length < 2500000) sessionStorage.setItem('gvBackLast', JSON.stringify({ kind, html: fr.html, bg: fr.bg, at: Date.now() })); } } catch { /* no hand-over */ }
+                history.back();
+            };
+            try { const out = navBackOut(kind, data); st = out.stage; out.done.then(leave, leave); } catch { leave(); }
+            setTimeout(leave, 2600); // never hold the visitor here
+        });
+    }
+    function navBackOut(kind, data) {
+        const lite = window.matchMedia('(max-width: 860px), (pointer: coarse)').matches;
+        const st = document.createElement('div');
+        st.className = `gv-navfx is-${kind} is-back`;
+        document.body.appendChild(st);
+        document.documentElement.classList.add('gv-nav-keep');
+        NAV_BACK[kind](st, lite, data); // the scene's last frame, under the flight
+        try { navSaveLeave(); } catch { /* no flight */ }
+        let fly = null;
+        try { fly = navReturnFlight({ kind, data, href: location.href, at: 0 }, st); } catch { /* none */ }
+        try { sessionStorage.removeItem(LEAVE_KEY); } catch { /* ignore */ } // played here: the previous page must not repeat it
+        return { stage: st, done: fly?.done || Promise.resolve() };
+    }
+    function navDropBackVeil() {
+        const bv = document.querySelector('#gv-early-veil.is-back-veil');
+        if (bv) { bv.remove(); document.documentElement.classList.remove('gv-arriving'); }
     }
     const backHandlers = {}; // page-specific exits (home page pop-outs, the feedback warp) register here
     let pendingBack = null;
@@ -1489,6 +1541,7 @@
         const build = () => {
             const st = document.createElement('div');
             st.className = `gv-navfx is-${entry.kind} is-back`;
+            st.dataset.gvBack = '1';
             document.body.appendChild(st);
             try {
                 if (NAV_BACK[entry.kind]) play = NAV_BACK[entry.kind](st, lite, entry.data || {}); // its own way back
@@ -1502,6 +1555,7 @@
         // real page (the event doors are made of it) and played backwards
         let cover = null, coverFly = null;
         if (!drawn) try { cover = build(); } catch { quit(); return; }
+        navDropBackVeil();
         if (cover) try { coverFly = navReturnFlight(entry, cover, true); } catch { /* none */ }
         let started = false;
         const go = () => {
@@ -1521,7 +1575,9 @@
     window.addEventListener('pageshow', ev => {
         if (!ev.persisted) return;
         const prev = ssGet(LAST_KEY); leavingFx = false; navHere(false);
-        setTimeout(() => { try { replayBack(takeBack(prev), true); } catch {} if (pendingBack && backHandlers[pendingBack.kind]) { const b = pendingBack; pendingBack = null; backHandlers[b.kind](b); } }, 0);
+        document.querySelectorAll('.gv-navfx:not([data-gv-back]), .gv-navfx-in').forEach(n => n.remove()); // last visit's leftovers
+        try { replayBack(takeBack(prev), true); } catch { /* none */ } // at once, so the restored page never shows before its reverse
+        setTimeout(() => { if (pendingBack && backHandlers[pendingBack.kind]) { const b = pendingBack; pendingBack = null; backHandlers[b.kind](b); } }, 0);
     });
     function runPendingBack() {
         if (!pendingBack || !backHandlers[pendingBack.kind]) return;
@@ -1587,7 +1643,7 @@
             document.querySelector('.gv-menu-layer')?.setAttribute('hidden', '');
             runNavFx(key, a.href);
         });
-        window.addEventListener('pageshow', ev => { if (ev.persisted) { document.querySelectorAll('.gv-navfx, .gv-navfx-in').forEach(n => n.remove()); document.querySelectorAll('[data-gv-hid]').forEach(n => { n.style.visibility = ''; delete n.dataset.gvHid; }); } });
+        window.addEventListener('pageshow', ev => { if (ev.persisted) { document.querySelectorAll('.gv-navfx:not([data-gv-back]), .gv-navfx-in').forEach(n => n.remove()); document.querySelectorAll('[data-gv-hid]').forEach(n => { n.style.visibility = ''; delete n.dataset.gvHid; }); } });
         // while the page is idle, fetch what the transitions show: the rendered train, and the 3D doors (WebGL only)
         const preload = () => {
             if (navReduced()) return;
@@ -2067,4 +2123,5 @@
     window.GV = { start, loadScripts, markBack, navReverse, backHandlers, cloudImg, cardImage, eventStats, statStrip, eventSponsor, sponsorBadge, pageHeader, openCard, wireCards, wireTabs, publicEvents, eventFacts, loadSeats, esc, icon, href, img, eventSlug, eventHref, speakerSlugs, speakerHref, getJSON, openAnnouncement, isExternal, PAGES, MAIN_SITE, REGISTRATION_URL, D };
     // came back with the Back button: play this page's exit backwards
     if (navType === 'back_forward' && document.body) { try { replayBack(takeBack(navPrevAtLoad), false); } catch (e) { document.querySelectorAll('.gv-navfx').forEach(n => n.remove()); document.documentElement.classList.remove('gv-nav-keep'); } }
+    if (document.body && !document.querySelector('.gv-navfx.is-back')) navDropBackVeil(); // nothing to play: never leave the hand-over up
 })();

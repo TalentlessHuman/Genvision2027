@@ -637,11 +637,19 @@
     const VER = 'v1', CACHE = 'gv-art';
     const keyURL = k => new URL('__gv-art/' + k + '-' + VER + '.webp', document.baseURI).href;
     const toBlob = c => new Promise(r => c.toBlob ? c.toBlob(r, 'image/webp', .92) : c.convertToBlob({ type: 'image/webp', quality: .92 }).then(r));
+    // without a cache (a sandboxed page, as on the IITB server) the pictures are kept with the tab's other saved state
+    const tabKey = k => 'gvArtData-' + k + '-' + VER;
+    const toDataURL = b => new Promise((ok, fail) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = fail; r.readAsDataURL(b); });
+    const fromDataURL = d => { const [head, b64] = d.split(','), bin = atob(b64), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return new Blob([a], { type: (head.match(/data:([^;]+)/) || [])[1] || 'image/webp' }); };
     async function cachedBlob(key, make) {
         let store = null;
         try { store = await caches.open(CACHE); const hit = await store.match(keyURL(key)); if (hit) return await hit.blob(); } catch { /* no cache storage */ }
+        if (!store && window.__gvStorageShim) try { const d = localStorage.getItem(tabKey(key)); if (d) return fromDataURL(d); } catch { /* not kept */ }
         const blob = await make();
-        try { if (store && blob) { await store.put(keyURL(key), new Response(blob, { headers: { 'content-type': 'image/webp' } })); markReady(key); } } catch { /* full or blocked */ }
+        try {
+            if (store && blob) { await store.put(keyURL(key), new Response(blob, { headers: { 'content-type': 'image/webp' } })); markReady(key); }
+            else if (blob && window.__gvStorageShim) { localStorage.setItem(tabKey(key), await toDataURL(blob)); markReady(key); }
+        } catch { /* full or blocked */ }
         return blob;
     }
     function markReady(key) { try { localStorage.setItem('gvArt-' + key, VER); } catch { /* ignore */ } }
@@ -667,8 +675,8 @@
     // true when the home slide for this screen size is already saved
     function ready() { const s = window.innerWidth < 860 ? 1.1 : 1.5; try { return localStorage.getItem('gvArt-field-' + s) === VER && localStorage.getItem('gvArt-ambient') === VER; } catch { return false; } }
     // paint and save the home pictures ahead of time (called on other pages while they are idle)
-    // (only where the browser can keep the pictures: a sandboxed page has no cache, so painting them here would be wasted)
-    const canKeep = () => { try { return typeof caches !== 'undefined' && !!caches; } catch { return false; } };
+    // (only where the pictures can be kept: the browser's cache, or the tab's saved state on a sandboxed page)
+    const canKeep = () => { try { if (typeof caches !== 'undefined' && caches) return true; } catch { /* sandboxed */ } return !!window.__gvStorageShim; };
     function warm() { if (ready() || !canKeep()) return; fieldImage(window.innerWidth < 860 ? 1.1 : 1.5).catch(() => {}); ambientURL().catch(() => {}); }
 
     window.GVArt = { paintField, drawHelix, paintAmbient, fieldImage, panelImage, ambientURL, ready, warm, W, H };
