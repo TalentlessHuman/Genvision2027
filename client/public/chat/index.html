@@ -40,20 +40,24 @@
     })();</script>
     <script>/* The IITB server runs these pages sandboxed (no cookies or storage). The transitions pass what the next page
        should show through sessionStorage, so when storage is blocked, keep it in window.name instead: it stays with the tab
-       from page to page. Nothing private is kept there, only transition state and small display settings. */
+       from page to page. Nothing private is kept there: transition state, the site's public content and the home page's
+       painted pictures (kept in a separate part, so other writes don't copy them each time). */
     (function () {
         try { sessionStorage.getItem('gv'); localStorage.getItem('gv'); return; } catch (e) { /* blocked: use window.name */ }
-        var P = 'gvstore:', all = { s: {}, l: {} };
-        try { if (String(window.name).indexOf(P) === 0) all = JSON.parse(window.name.slice(P.length)) || all; } catch (e) { /* start empty */ }
+        var P = 'gvstore:', SEP = '\u0002', all = { s: {}, l: {} }, bigStr = '{}', big = null;
+        try {
+            var n = String(window.name);
+            if (n.indexOf(P) === 0) { var i = n.indexOf(SEP); all = JSON.parse(i < 0 ? n.slice(P.length) : n.slice(P.length, i)) || all; if (i >= 0) bigStr = n.slice(i + 1); }
+        } catch (e) { /* start empty */ }
         all.s = all.s || {}; all.l = all.l || {};
-        // the big content cache stays in this page only (each page fetches fresh content anyway)
-        var mem = { s: {}, l: {} }, local = function (n) { return /^gv_static_content/.test(n); };
-        var save = function () { try { window.name = P + JSON.stringify(all); } catch (e) { /* too large */ } };
+        var isBig = function (n) { return /^gvArtData-/.test(n); };
+        var bigObj = function () { if (!big) { try { big = JSON.parse(bigStr) || {}; } catch (e) { big = {}; } } return big; };
+        var save = function () { try { window.name = P + JSON.stringify(all) + SEP + bigStr; } catch (e) { /* too large */ } };
         var make = function (k) {
             var api = {
-                getItem: function (n) { n = String(n); var o = local(n) ? mem[k] : all[k]; return Object.prototype.hasOwnProperty.call(o, n) ? o[n] : null; },
-                setItem: function (n, v) { n = String(n); if (local(n)) { mem[k][n] = String(v); return; } all[k][n] = String(v); save(); },
-                removeItem: function (n) { n = String(n); if (local(n)) { delete mem[k][n]; return; } delete all[k][n]; save(); },
+                getItem: function (n) { n = String(n); var o = isBig(n) ? bigObj() : all[k]; return Object.prototype.hasOwnProperty.call(o, n) ? o[n] : null; },
+                setItem: function (n, v) { n = String(n); if (isBig(n)) { bigObj()[n] = String(v); bigStr = JSON.stringify(big); } else all[k][n] = String(v); save(); },
+                removeItem: function (n) { n = String(n); if (isBig(n)) { delete bigObj()[n]; bigStr = JSON.stringify(big); } else delete all[k][n]; save(); },
                 clear: function () { all[k] = {}; save(); },
                 key: function (i) { return Object.keys(all[k])[i] || null; }
             };
@@ -81,7 +85,7 @@
     <link rel="stylesheet" href="css/eventpage.css">
     <link rel="stylesheet" href="css/extra.css">
     <link rel="stylesheet" href="css/theme-biovinci.css">
-    <script>/* arriving from a page transition: put its last frame up at once, before anything else paints */(function(){try{var k=sessionStorage.getItem('gvNavFx');if(!k||matchMedia('(prefers-reduced-motion: reduce)').matches)return;var v=document.createElement('div');v.id='gv-early-veil';v.className='gv-navfx-in is-'+k;var l=JSON.parse(sessionStorage.getItem('gvNavLast')||'null');if(l&&l.kind===k&&Date.now()-l.at<8000){v.innerHTML=l.html;if(l.bg&&l.bg!=='rgba(0, 0, 0, 0)')v.style.background=l.bg;}var ims=v.querySelectorAll('img');if(ims.length){v.style.visibility='hidden';var show=function(){v.style.visibility='';};var n=ims.length;ims.forEach(function(i){(i.decode?i.decode():Promise.resolve()).then(function(){if(--n===0)show();},function(){if(--n===0)show();});});setTimeout(show,700);}document.documentElement.appendChild(v);document.documentElement.classList.add('gv-arriving');}catch(e){}})();</script>
+    <script>/* arriving from a page transition: put its last frame up at once, before anything else paints */(function(){try{var k=sessionStorage.getItem('gvNavFx'),l=null,bk=false;if(!k){l=JSON.parse(sessionStorage.getItem('gvBackLast')||'null');sessionStorage.removeItem('gvBackLast');if(l&&Date.now()-l.at<8000){k=l.kind;bk=true;}}if(!k||matchMedia('(prefers-reduced-motion: reduce)').matches)return;var v=document.createElement('div');v.id='gv-early-veil';v.className='gv-navfx-in is-'+k+(bk?' is-back-veil':'');if(!bk)l=JSON.parse(sessionStorage.getItem('gvNavLast')||'null');if(l&&l.kind===k&&Date.now()-l.at<8000){v.innerHTML=l.html;if(l.bg&&l.bg!=='rgba(0, 0, 0, 0)')v.style.background=l.bg;}var ims=v.querySelectorAll('img');if(ims.length){v.style.visibility='hidden';var show=function(){v.style.visibility='';};var n=ims.length;ims.forEach(function(i){(i.decode?i.decode():Promise.resolve()).then(function(){if(--n===0)show();},function(){if(--n===0)show();});});setTimeout(show,700);}document.documentElement.appendChild(v);document.documentElement.classList.add('gv-arriving');}catch(e){}})();</script>
     <style>
         [data-page="contact"] main,
         [data-page="contact"] .gv-chat-wrap {
