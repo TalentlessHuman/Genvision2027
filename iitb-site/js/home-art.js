@@ -611,12 +611,20 @@
         return;
     }
     let worker = null, nextId = 0;
+    // a page served sandboxed (as on the IITB server) may not start a worker from a script URL, but it may start one
+    // from a small inline script that loads this file, which keeps the painting off the page
+    function makeWorker() {
+        try { return new Worker(SELF_URL); } catch (err) {
+            const src = "importScripts(" + JSON.stringify(SELF_URL) + ");";
+            return new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+        }
+    }
     function inWorker(job, scale) {
         const id = ++nextId;
         return new Promise((resolve, reject) => {
             try {
                 if (typeof OffscreenCanvas === 'undefined' || !SELF_URL || !('transferToImageBitmap' in OffscreenCanvas.prototype)) throw new Error('no offscreen');
-                worker = worker || new Worker(SELF_URL);
+                worker = worker || makeWorker();
                 const onMsg = e => { if (e.data.id !== id) return; worker.removeEventListener('message', onMsg); resolve(e.data); };
                 worker.addEventListener('message', onMsg);
                 worker.addEventListener('error', reject, { once: true });
@@ -659,7 +667,9 @@
     // true when the home slide for this screen size is already saved
     function ready() { const s = window.innerWidth < 860 ? 1.1 : 1.5; try { return localStorage.getItem('gvArt-field-' + s) === VER && localStorage.getItem('gvArt-ambient') === VER; } catch { return false; } }
     // paint and save the home pictures ahead of time (called on other pages while they are idle)
-    function warm() { if (ready()) return; fieldImage(window.innerWidth < 860 ? 1.1 : 1.5).catch(() => {}); ambientURL().catch(() => {}); }
+    // (only where the browser can keep the pictures: a sandboxed page has no cache, so painting them here would be wasted)
+    const canKeep = () => { try { return typeof caches !== 'undefined' && !!caches; } catch { return false; } };
+    function warm() { if (ready() || !canKeep()) return; fieldImage(window.innerWidth < 860 ? 1.1 : 1.5).catch(() => {}); ambientURL().catch(() => {}); }
 
     window.GVArt = { paintField, drawHelix, paintAmbient, fieldImage, panelImage, ambientURL, ready, warm, W, H };
 })();

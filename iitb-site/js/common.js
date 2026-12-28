@@ -1337,11 +1337,16 @@
         try { history.replaceState({ ...(s && typeof s === 'object' ? s : {}), gvId: me.id, gvIdx: me.idx }, ''); } catch { /* ignore */ }
         return me;
     })();
+    // "this page is showing" is written when the page loads (and again when it starts a transition), not only while
+    // leaving: what is written while a page is being left can be lost (storage kept in window.name on the IITB server)
+    const navHere = fx => ssSet(LAST_KEY, { id: navMe.id, idx: navMe.idx, fx: !!fx, at: Date.now() });
+    navHere(false);
     const noHash = u => String(u || '').split('#')[0];
     // this entry's place in the tab's history (the browser's own count where it has one)
     const navIdx = () => { const i = window.navigation?.currentEntry?.index; return typeof i === 'number' && i >= 0 ? i : navMe.idx; };
     function markBack(kind, data = {}, url = data.href || '') {
         leavingFx = true;
+        navHere(true);
         let href = '', external = false;
         try { const u = new URL(url, location.href); href = u.href; external = u.origin !== location.origin; } catch { /* unknown target */ }
         const map = ssGet(BACK_KEY) || {};
@@ -1364,7 +1369,9 @@
         }
         // older browsers: what the page we left wrote down (it can arrive late: then it is still our own record)
         if (!prev) return null;
-        const fromThere = entry.external ? prev.id === navMe.id : (prev.idx === entry.toIdx || prev.id === navMe.id);
+        // (our own record means the page came back from the browser's page cache, which also brings back its old
+        // window.name when storage is kept there: then it counts only if we left this page by its transition)
+        const fromThere = prev.id === navMe.id ? !!prev.fx : !entry.external && prev.idx === entry.toIdx;
         return fromThere ? entry : null;
     }
     // on leaving the speaker or event page, remember where its picture and title are, so going back they fly from there
@@ -1513,7 +1520,7 @@
     }
     window.addEventListener('pageshow', ev => {
         if (!ev.persisted) return;
-        const prev = ssGet(LAST_KEY); leavingFx = false;
+        const prev = ssGet(LAST_KEY); leavingFx = false; navHere(false);
         setTimeout(() => { try { replayBack(takeBack(prev), true); } catch {} if (pendingBack && backHandlers[pendingBack.kind]) { const b = pendingBack; pendingBack = null; backHandlers[b.kind](b); } }, 0);
     });
     function runPendingBack() {
@@ -1594,8 +1601,11 @@
             }
             if (gl && !document.body.matches('[data-page="nearby"]')) loadScripts(['js/vendor/three.min.js', 'js/pages/doors3d.js']).then(() => { if (window.GvDoors3d) window.__gvDoors3d = window.GvDoors3d; }).catch(() => {});
         };
+        // only after the page has been drawn (and the browser is idle), so the preloading never holds up the page
         const idle = window.requestIdleCallback || (f => setTimeout(f, 1200));
-        if (document.readyState === 'complete') idle(preload, { timeout: 4000 }); else window.addEventListener('load', () => idle(preload, { timeout: 4000 }), { once: true });
+        const loaded = document.readyState === 'complete' ? Promise.resolve() : new Promise(r => window.addEventListener('load', r, { once: true }));
+        const drawn = new Promise(r => { window.addEventListener('gv:drawn', r, { once: true }); setTimeout(r, 8000); });
+        Promise.all([loaded, drawn]).then(() => idle(preload, { timeout: 4000 }));
     }
 
     // ---------- small helpers ----------
