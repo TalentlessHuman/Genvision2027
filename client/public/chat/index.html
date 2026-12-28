@@ -17,6 +17,27 @@
         b = new URL(b).href.replace(/[^/]*$/, '');
         document.write('<base href="' + b.replace(/[<>"]/g, '') + '">');
     })();</script>
+    <script>/* opened from the IITB Contact page's transition (?fx=chat&box=left,top,width,height): put up that transition's
+       last frame (the chat window on the dark background) before anything paints; common.js fades it into the chat */
+    (function () {
+        try {
+            var q = new URLSearchParams(location.search);
+            if (q.get('fx') !== 'chat') return;
+            var w = innerWidth, h = innerHeight, b = (q.get('box') || '').split(',').map(Number);
+            if (b.length !== 4 || !b.every(function (v) { return isFinite(v) && v >= 0 && v < 5000; })) {
+                var ph = w <= 560, wd = ph ? w - 44 : Math.min(760, w - 40), tp = ph ? 74 : 98;
+                b = [Math.round((w - wd) / 2), tp, Math.round(wd), Math.round(h - tp - (ph ? 22 : 26))];
+            }
+            var html = '<i class="gv-navfx-flash is-contact" style="opacity:1"></i>'
+                + '<div class="gv-fx-chat" style="left:' + b[0] + 'px;top:' + b[1] + 'px;width:' + b[2] + 'px;height:' + b[3] + 'px;border-radius:6px">'
+                + '<div class="gv-fx-chathead" style="opacity:1"><span class="av"></span><div><b>Genvision Team</b><small><i></i>Online · we usually reply within a day</small></div></div>'
+                + '<p class="gv-fx-hello" style="opacity:1">Hi there! Welcome to Genvision 2027.</p></div>';
+            sessionStorage.setItem('gvNavFx', 'chat');
+            sessionStorage.setItem('gvNavLast', JSON.stringify({ kind: 'chat', html: html, bg: '', at: Date.now() }));
+            q.delete('fx'); q.delete('box'); // (a full address: the <base> above points at the IITB site)
+            history.replaceState(history.state, '', location.origin + location.pathname + (q.toString() ? '?' + q.toString() : '') + location.hash);
+        } catch (e) { /* no arrival frame */ }
+    })();</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#030912">
     <title>Chat · Genvision 2027</title>
