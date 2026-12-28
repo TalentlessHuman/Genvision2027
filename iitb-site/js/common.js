@@ -1527,7 +1527,7 @@
                 if (window.GVArt) warm();
                 else { const sc = document.createElement('script'); sc.src = new URL('js/home-art.js', document.baseURI).href; sc.onload = warm; document.head.appendChild(sc); }
             }
-            if (gl && !document.body.matches('[data-page="nearby"]')) import(new URL('js/pages/doors3d.js', document.baseURI).href).then(m => { window.__gvDoors3d = m; }).catch(() => {});
+            if (gl && !document.body.matches('[data-page="nearby"]')) loadScripts(['js/vendor/three.min.js', 'js/pages/doors3d.js']).then(() => { if (window.GvDoors3d) window.__gvDoors3d = window.GvDoors3d; }).catch(() => {});
         };
         const idle = window.requestIdleCallback || (f => setTimeout(f, 1200));
         if (document.readyState === 'complete') idle(preload, { timeout: 4000 }); else window.addEventListener('load', () => idle(preload, { timeout: 4000 }), { once: true });
@@ -1977,7 +1977,19 @@
 
     // came back with the Back button: play this page's exit backwards (now that every helper is defined)
 
-    window.GV = { start, markBack, navReverse, backHandlers, cloudImg, cardImage, eventStats, statStrip, eventSponsor, sponsorBadge, pageHeader, openCard, wireCards, wireTabs, publicEvents, eventFacts, loadSeats, esc, icon, href, img, eventSlug, eventHref, speakerSlugs, speakerHref, getJSON, openAnnouncement, isExternal, PAGES, MAIN_SITE, REGISTRATION_URL, D };
+    // plain <script> files loaded once, in order (the site uses no JavaScript modules)
+    const scriptLoads = {};
+    function loadScripts(list) {
+        return list.reduce((p, src) => p.then(() => scriptLoads[src] || (scriptLoads[src] = new Promise((ok, fail) => {
+            const el = document.createElement('script');
+            el.src = new URL(src, document.baseURI).href;
+            el.async = false;
+            el.onload = () => ok();
+            el.onerror = () => { delete scriptLoads[src]; fail(new Error(`could not load ${src}`)); };
+            document.head.appendChild(el);
+        }))), Promise.resolve());
+    }
+    window.GV = { start, loadScripts, markBack, navReverse, backHandlers, cloudImg, cardImage, eventStats, statStrip, eventSponsor, sponsorBadge, pageHeader, openCard, wireCards, wireTabs, publicEvents, eventFacts, loadSeats, esc, icon, href, img, eventSlug, eventHref, speakerSlugs, speakerHref, getJSON, openAnnouncement, isExternal, PAGES, MAIN_SITE, REGISTRATION_URL, D };
     // came back with the Back button: play this page's exit backwards
     if (navType === 'back_forward' && document.body) { try { replayBack(takeBack(navPrevAtLoad), false); } catch (e) { document.querySelectorAll('.gv-navfx').forEach(n => n.remove()); document.documentElement.classList.remove('gv-nav-keep'); } }
 })();
