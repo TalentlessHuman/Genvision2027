@@ -143,7 +143,7 @@
                 const m = new DOMMatrixReadOnly(getComputedStyle(svg).transform);
                 const tail = m.m41 + L;
                 sheet.style.clipPath = `inset(0 0 0 ${Math.max(0, Math.min(box.width, tail - box.left))}px)`;
-                if (run.playState !== 'finished' && stage.isConnected) requestAnimationFrame(follow);
+                if (run.playState === 'running' && stage.isConnected) requestAnimationFrame(follow);
                 else sheet.style.clipPath = 'none';
             };
             requestAnimationFrame(follow);
@@ -670,6 +670,319 @@
             return 400 * T;
         }
     };
+
+    // ---------- Back button: each transition has its own way back ----------
+    // Not the forward animation run backwards: the story is undone the way it would happen (the doors swing shut,
+    // the safelight goes off, the train leaves, the chat says goodbye), at an unhurried pace, ending on the page
+    // you came back to. Each one starts from the forward transition's last frame (the page you are leaving).
+    function navEndFrame(stage, kind, lite, data = {}) {
+        navReplaying = true;
+        try { NAV_FX[kind](stage, lite, data); } finally { navReplaying = false; }
+        const anims = stage.getAnimations({ subtree: true });
+        navAtEnd(stage);
+        anims.forEach(a => { try { if (a.playState !== 'idle') a.commitStyles(); } catch { /* not committable */ } });
+        anims.forEach(a => { try { a.cancel(); } catch { /* ignore */ } });
+    }
+    const fwd = (d, delay = 0, easing = 'ease-in-out') => ({ duration: d, delay, easing, fill: 'forwards' });
+    const both = (d, delay = 0, easing = 'ease-in-out') => ({ duration: d, delay, easing, fill: 'both' });
+    // the scene's colour wash lifts at the end, and the page you came back to is underneath
+    const liftWash = (stage, delay, d = 650) => stage.querySelectorAll(':scope > .gv-navfx-flash').forEach(f => f.animate([{ opacity: getComputedStyle(f).opacity }, { opacity: 0 }], fwd(d, delay, 'ease-out')));
+    const NAV_BACK = {
+        // Events: the marquee's bulbs flicker off, the sign goes back into the screen, and the house lights come up
+        events(stage, lite) {
+            navEndFrame(stage, 'events', lite);
+            return () => {
+                const sign = stage.querySelector('.gv-marquee-sign'), bulbs = sign?.querySelector('.gv-bulbs');
+                bulbs?.animate([{ opacity: 1 }, { opacity: .2, offset: .2 }, { opacity: .9, offset: .32 }, { opacity: .1, offset: .55 }, { opacity: .5, offset: .66 }, { opacity: 0 }], fwd(700, 100, 'linear'));
+                sign?.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(.5)' }], fwd(700, 100));
+                sign?.animate([{ transform: 'none', opacity: 1 }, { transform: 'translate3d(0, -10px, -60px) rotateX(-3deg)', opacity: 1, offset: .25 }, { transform: `translate3d(0, ${lite ? -30 : -60}px, -900px) rotateX(12deg)`, opacity: 0 }], fwd(1000, 750, 'cubic-bezier(.45,0,.7,.4)'));
+                liftWash(stage, 1550, 700);
+                return 2300;
+            };
+        },
+        // Schedule: the train comes back the other way and takes the printed map with it
+        schedule(stage, lite) {
+            navEndFrame(stage, 'schedule', lite);
+            return () => {
+                const vw = window.innerWidth, train = stage.querySelector('.gv-fx-train'), sheet = stage.querySelector('.gv-fx-sheet'), rail = stage.querySelector('.gv-fx-rail');
+                if (!train || !sheet) { liftWash(stage, 300); return 1000; }
+                const L = parseFloat(train.style.width) || 600, sr = sheet.getBoundingClientRect(), D = lite ? 1500 : 1700;
+                sheet.style.clipPath = 'none';
+                rail?.animate([{ opacity: 0 }, { opacity: 1 }], fwd(350, 150));
+                // the cars face the other way, heading right
+                train.querySelectorAll('img').forEach(im => { im.style.transform = 'scaleX(-1)'; im.style.left = `${L - parseFloat(im.style.left) - parseFloat(im.style.width)}px`; });
+                const beam = train.querySelector('.gv-fx-lamp-beam'); if (beam) beam.style.display = 'none';
+                const run = train.animate([{ transform: `translateX(${-L - 40}px)` }, { transform: `translateX(${(vw - L) / 2 - L * .1}px)`, offset: .5 }, { transform: `translateX(${vw + 40}px)` }], both(D, 450, 'cubic-bezier(.45,.05,.55,.95)'));
+                // the map is gathered up behind the train's front
+                const roll = () => {
+                    const m = new DOMMatrixReadOnly(getComputedStyle(train).transform), head = m.m41 + L;
+                    sheet.style.clipPath = `inset(0 0 0 ${Math.max(0, Math.min(sr.width, head - sr.left))}px)`;
+                    if (run.playState === 'running' && stage.isConnected) requestAnimationFrame(roll);
+                };
+                requestAnimationFrame(roll);
+                rail?.animate([{ opacity: 1 }, { opacity: 0 }], { ...fwd(300, 450 + D - 150), composite: 'replace' });
+                liftWash(stage, 450 + D - 100, 650);
+                return 450 + D + 600;
+            };
+        },
+        // Team: dawn: the title fades, the constellation is rubbed out, the stars go out and the sky lightens
+        team(stage, lite) {
+            navEndFrame(stage, 'team', lite);
+            return () => {
+                const h1 = stage.querySelector('.gv-fx-teamhead h1'), p = stage.querySelector('.gv-fx-teamhead p');
+                p?.animate([{ opacity: 1 }, { opacity: 0 }], fwd(300));
+                h1?.animate([{ opacity: 1, filter: 'blur(0)', letterSpacing: '0em' }, { opacity: 0, filter: 'blur(8px)', letterSpacing: '.1em' }], fwd(650, 150));
+                const cons = stage.querySelector('.gv-fx-cons');
+                cons?.animate([{ opacity: .25 }, { opacity: 1 }], fwd(300, 300));
+                stage.querySelector('.gv-fx-cons path')?.animate([{ strokeDashoffset: 0 }, { strokeDashoffset: -1 }], fwd(700, 550, 'cubic-bezier(.4,.1,.3,1)'));
+                const stars = [...stage.querySelectorAll('.gv-fx-star')];
+                stars.forEach((g, i) => { const t = g.getAttribute('transform'); g.animate([{ opacity: 1, transform: `${t} scale(1)` }, { opacity: 1, transform: `${t} scale(1.5)`, offset: .3 }, { opacity: 0, transform: `${t} scale(0)` }], fwd(380, 900 + (stars.length - 1 - i) * 60)); });
+                stage.querySelectorAll('.gv-fx-stars i').forEach(d => d.animate([{ opacity: 1 }, { opacity: 0 }], fwd(500, 1000 + Math.random() * 600)));
+                const dawn = document.createElement('i');
+                dawn.style.cssText = 'position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse 90% 55% at 50% 105%, rgba(255,176,120,.55), rgba(255,140,90,.18) 45%, transparent 75%)';
+                stage.appendChild(dawn);
+                dawn.animate([{ opacity: 0 }, { opacity: 1, offset: .55 }, { opacity: 0 }], fwd(1300, 1100));
+                liftWash(stage, 1650, 750);
+                return 2500;
+            };
+        },
+        // Speakers: the show is over: the letters go dark one by one, the stage lights go down, then the house lights come up
+        speakers(stage, lite) {
+            navEndFrame(stage, 'speakers', lite);
+            return () => {
+                stage.querySelector('.gv-fx-stagelight')?.animate([{ opacity: 1 }, { opacity: 0 }], fwd(500));
+                stage.querySelector('.gv-fx-dark')?.animate([{ opacity: 0 }, { opacity: 1 }], fwd(500, 100));
+                const spans = [...stage.querySelectorAll('.gv-fx-spkword span span')];
+                spans.forEach((sp, i) => sp.animate([{ opacity: 1, filter: 'brightness(1)' }, { opacity: 1, filter: 'brightness(2) drop-shadow(0 0 14px rgba(92,225,230,.8))', offset: .25 }, { opacity: .04, filter: 'brightness(.6)' }],
+                    fwd(380, 450 + (spans.length - 1 - i) * (600 / Math.max(1, spans.length - 1)))));
+                liftWash(stage, 1450, 750);
+                stage.querySelector('.gv-fx-dark')?.animate([{ opacity: 1 }, { opacity: 0 }], { ...fwd(750, 1450, 'ease-out'), composite: 'replace' });
+                return 2250;
+            };
+        },
+        // Gallery: the print fades out, the red safelight clicks off, and the room lights come back on
+        gallery(stage, lite) {
+            navEndFrame(stage, 'gallery', lite);
+            return () => {
+                const head = stage.querySelector('.gv-fx-galhead');
+                head?.querySelector('.gv-fx-wash')?.animate([{ transform: 'translateX(130%) skewX(-12deg)', opacity: 0 }, { opacity: .9, offset: .4 }, { transform: 'translateX(-30%) skewX(-12deg)', opacity: 0 }], fwd(800, 100));
+                head?.querySelector('h1')?.animate([{ opacity: 1, filter: 'blur(0) brightness(1)' }, { opacity: 0, filter: 'blur(5px) brightness(2)' }], fwd(800, 250));
+                head?.querySelector('p')?.animate([{ opacity: 1 }, { opacity: 0 }], fwd(500, 200));
+                const lamp = stage.querySelector('.gv-fx-lamp i');
+                lamp?.animate([{ opacity: 1 }, { opacity: .2, offset: .3 }, { opacity: .8, offset: .45 }, { opacity: 0 }], fwd(380, 1050, 'linear'));
+                const [, red] = stage.querySelectorAll(':scope > .gv-navfx-flash');
+                red?.animate([{ opacity: 1 }, { opacity: .3, offset: .3 }, { opacity: .7, offset: .45 }, { opacity: 0 }], fwd(380, 1050, 'linear'));
+                stage.querySelector('.gv-fx-lamp')?.animate([{ opacity: 1 }, { opacity: 0 }], fwd(300, 1400));
+                liftWash(stage, 1550, 750);
+                return 2350;
+            };
+        },
+        // Voices: the letters lift away, the equaliser falls silent and the ON AIR light switches off
+        testimonials(stage, lite) {
+            navEndFrame(stage, 'testimonials', lite);
+            return () => {
+                const cs = [...stage.querySelectorAll('.gv-fx-voicetitle .c')];
+                cs.forEach((c, i) => c.animate([{ opacity: 1, transform: 'none', filter: 'blur(0)' }, { opacity: 0, transform: 'translateY(-45%) scale(1.5)', filter: 'blur(6px)' }], fwd(380, 100 + i * (500 / Math.max(1, cs.length - 1)), 'cubic-bezier(.5,0,.8,.4)')));
+                stage.querySelectorAll('.gv-fx-eq i').forEach((bar, i) => bar.animate([{ transform: getComputedStyle(bar).transform }, { transform: 'scaleY(.35)', offset: .3 }, { transform: 'scaleY(0)' }], fwd(700, 500 + (i % 5) * 30)));
+                const onair = stage.querySelector('.gv-fx-onair');
+                onair?.animate([{ opacity: 1 }, { opacity: .2, offset: .25 }, { opacity: .9, offset: .4 }, { opacity: 0 }], fwd(450, 1200, 'linear'));
+                liftWash(stage, 1550, 700);
+                return 2300;
+            };
+        },
+        // Stay & Food: the doors swing shut behind you, the key turns back in the lock, then they slide apart onto the page
+        nearby(stage, lite) {
+            navEndFrame(stage, 'nearby', lite);
+            return () => {
+                const doors = stage.querySelectorAll('.gv-fx-door'), lock = stage.querySelector('.gv-fx-lock'), k = stage.querySelector('.gv-fx-key'), wrap = stage.querySelector('.gv-fx-doors');
+                stage.querySelector('.gv-fx-sfhead h1')?.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(12px)' }], fwd(400));
+                doors.forEach((d, i) => {
+                    d.animate([{ opacity: 0 }, { opacity: 1 }], fwd(200, 150));
+                    d.animate([{ transform: `perspective(1400px) rotateY(${i ? -105 : 105}deg)` }, { transform: 'perspective(1400px) rotateY(0deg)' }], fwd(700, 200, 'cubic-bezier(.5,0,.6,1)'));
+                });
+                wrap?.animate([{ transform: 'none' }, { transform: 'translateX(-3px)' }, { transform: 'translateX(2px)' }, { transform: 'none' }], { duration: 180, delay: 900 });
+                lock?.animate([{ opacity: 0 }, { opacity: 1 }], fwd(200, 950));
+                k?.animate([
+                    { opacity: 0, transform: 'translate(-12px, -50%) rotateX(80deg) scale(1)' },
+                    { opacity: 1, transform: 'translate(-12px, -50%) rotateX(80deg) scale(1)', offset: .15 },
+                    { opacity: 1, transform: 'translate(-12px, -50%) rotateX(0deg) scale(1)', offset: .5 },
+                    { opacity: 1, transform: 'translate(30px, -50%) rotateX(0deg) scale(1)', offset: .7 },
+                    { opacity: 0, transform: 'translate(40vw, -50%) rotateX(0deg) scale(1.4)' }
+                ], fwd(800, 1050));
+                wrap?.animate([{ transform: 'none' }, { transform: 'translateY(1px)' }, { transform: 'none' }], { duration: 120, delay: 1450 });
+                lock?.animate([{ opacity: 1 }, { opacity: 0 }], { ...fwd(150, 1800), composite: 'replace' });
+                // the room behind is gone: the doors part onto the page you came back to
+                stage.querySelectorAll(':scope > .gv-navfx-flash').forEach(f => f.animate([{ opacity: getComputedStyle(f).opacity }, { opacity: 0 }], fwd(10, 1900)));
+                doors.forEach((d, i) => d.animate([{ transform: 'none' }, { transform: `translateX(${i ? 101 : -101}%)` }], { ...fwd(600, 1950, 'cubic-bezier(.5,0,.3,1)'), composite: 'replace' }));
+                return 2650;
+            };
+        },
+        // Bio-Arcade: GAME OVER: we pull back out of the screen, the CRT switches off to a dot, the cabinet goes dark and sinks away
+        game(stage, lite) {
+            navEndFrame(stage, 'game', lite);
+            return () => {
+                const cab = stage.querySelector('.gv-fx-cab'), crt = stage.querySelector('.gv-fx-crt'), go = crt?.querySelector('.go');
+                if (go) { go.textContent = 'GAME OVER'; go.style.opacity = '1'; }
+                crt?.querySelector('.cr')?.style.setProperty('opacity', '0');
+                stage.querySelector('.gv-fx-crtflash')?.animate([{ opacity: 1 }, { opacity: 0 }], fwd(350));
+                cab?.animate([{ transform: getComputedStyle(cab).transform }, { transform: 'none' }], fwd(900, 150, 'cubic-bezier(.2,.7,.3,1)'));
+                const line = crt?.querySelector('.line'), boot = crt?.querySelector('.boot');
+                boot?.animate([{ opacity: 1, filter: 'none' }, { opacity: 1, filter: 'brightness(1.6)', offset: .5 }, { opacity: 0, filter: 'brightness(3) blur(2px)' }], fwd(250, 1250));
+                line?.animate([{ transform: 'scale(1, 1)', opacity: .9 }, { transform: 'scale(1, .004)', opacity: 1, offset: .45 }, { transform: 'scale(.02, .004)', opacity: 1, offset: .8 }, { transform: 'scale(0, 0)', opacity: 0 }], fwd(450, 1300, 'ease-in'));
+                stage.querySelector('.gv-fx-cabimg')?.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(.5)', offset: .3 }, { filter: 'brightness(.85)', offset: .45 }, { filter: 'brightness(.16) saturate(.5)' }], fwd(450, 1700, 'linear'));
+                cab?.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(60px) scale(.94)', opacity: 0 }], { ...fwd(550, 2150, 'cubic-bezier(.5,0,.8,.4)'), composite: 'replace' });
+                liftWash(stage, 2300, 650);
+                return 3000;
+            };
+        },
+        // Register/Login: signing out: the ID card comes back to the scanner, is read one last time, and is taken away
+        portal(stage, lite) {
+            navEndFrame(stage, 'portal', lite);
+            return () => {
+                const wrap = stage.querySelector('.gv-fx-idwrap'), status = stage.querySelector('.gv-fx-idstatus'), beam = stage.querySelector('.gv-fx-idwrap .beam');
+                const vh = window.innerHeight;
+                if (status) { status.classList.remove('pending'); status.innerHTML = '<i></i><span>Signing out…</span>'; }
+                wrap?.animate([{ transform: getComputedStyle(wrap).transform, filter: 'drop-shadow(0 0 22px rgba(61,220,132,.75))' }, { transform: 'translateY(10px) rotate(2deg)', filter: 'none', offset: .75 }, { transform: 'none', filter: 'none' }], fwd(750, 100, 'cubic-bezier(.2,.8,.3,1)'));
+                status?.animate([{ opacity: 0 }, { opacity: 1 }], fwd(200, 800));
+                beam?.animate([{ top: '0%', opacity: 0 }, { top: '0%', opacity: 1, offset: .05 }, { top: '100%', opacity: 1, offset: .5 }, { top: '0%', opacity: 1, offset: .95 }, { top: '0%', opacity: 0 }], both(650, 900));
+                status?.querySelector('i')?.animate([{ background: '#ffb020', boxShadow: '0 0 10px #ffb020' }, { background: '#8a96a3', boxShadow: '0 0 0 #8a96a3' }], fwd(200, 1550));
+                status?.querySelector('span')?.animate([{ opacity: 1 }, { opacity: .55 }], fwd(200, 1550));
+                wrap?.animate([{ transform: 'none', opacity: 1 }, { transform: `translateY(${vh}px) rotate(8deg)`, opacity: 1 }], { ...fwd(550, 1850, 'cubic-bezier(.5,0,.85,.4)'), composite: 'replace' });
+                status?.animate([{ opacity: 1 }, { opacity: 0 }], { ...fwd(300, 1950), composite: 'replace' });
+                liftWash(stage, 2100, 650);
+                return 2800;
+            };
+        },
+        // Register: we lean back from the form, and the clipboard is slid off the desk
+        register(stage, lite) {
+            navEndFrame(stage, 'register', lite);
+            return () => {
+                const board = stage.querySelector('.gv-fx-board'), vh = window.innerHeight;
+                board?.animate([{ transform: 'translateY(30px) scale(1.9) rotate(0deg)', opacity: 0 }, { transform: 'rotate(-1.2deg)', opacity: 1 }], fwd(700, 100, 'cubic-bezier(.2,.7,.3,1)'));
+                board?.animate([{ transform: 'rotate(-1.2deg)' }, { transform: 'translateY(-12px) rotate(-2deg)', offset: .2 }, { transform: `translateY(${vh}px) rotate(6deg)` }], { ...fwd(650, 1150, 'cubic-bezier(.5,0,.8,.4)'), composite: 'replace' });
+                liftWash(stage, 1550, 650);
+                return 2250;
+            };
+        },
+        // Contact: the team says goodbye, the chat window folds back into a bubble and pops away
+        contact(stage, lite) {
+            navEndFrame(stage, 'contact', lite);
+            return () => {
+                const vw = window.innerWidth, vh = window.innerHeight, box = navChatBox(), chat = stage.querySelector('.gv-fx-chat');
+                if (!chat) { liftWash(stage, 300); return 1000; }
+                const bye = document.createElement('p');
+                bye.className = 'gv-fx-hello'; bye.textContent = 'Thanks for stopping by. See you soon!';
+                bye.style.cssText = 'display:block;width:fit-content;opacity:0;margin-top:10px';
+                chat.appendChild(bye);
+                bye.animate([{ opacity: 0, transform: 'translateY(10px) scale(.92)' }, { opacity: 1, transform: 'none' }], fwd(320, 200, 'cubic-bezier(.2,.9,.3,1.3)'));
+                stage.querySelector('.gv-fx-chathead')?.animate([{ opacity: 1 }, { opacity: 0 }], fwd(250, 1100));
+                chat.querySelectorAll('.gv-fx-hello').forEach(h => h.animate([{ opacity: 1 }, { opacity: 0 }], { ...fwd(200, 1150), composite: 'replace' }));
+                const bw = 86, bh = 44, sx = bw / box.width, sy = bh / box.height, dx = vw / 2 - (box.left + box.width / 2), dy = vh / 2 - (box.top + box.height / 2);
+                chat.animate([
+                    { transform: 'none', borderRadius: '6px', backgroundColor: '#0a1c18', opacity: 1 },
+                    { transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`, borderRadius: '22px', backgroundColor: '#f6f1e3', opacity: 1, offset: .9 },
+                    { transform: `translate(${dx}px, ${dy}px) scale(${sx * .2}, ${sy * .2})`, borderRadius: '22px', backgroundColor: '#f6f1e3', opacity: 0 }
+                ], fwd(650, 1250, 'cubic-bezier(.6,0,.4,1)'));
+                liftWash(stage, 1750, 650);
+                return 2450;
+            };
+        },
+        // Home: the lens closes back in from the edges, the focus knob turns back, the word goes out of focus
+        // and the lens drops away as the page comes back into view
+        home(stage, lite) {
+            navEndFrame(stage, 'home', lite);
+            return () => {
+                const lens = stage.querySelector('.gv-fx-lens'), word = lens?.querySelector('.word');
+                lens?.animate([{ transform: `scale(${lite ? 5 : 6})`, opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], fwd(650, 50, 'cubic-bezier(.2,.7,.3,1)'));
+                stage.querySelector('.gv-fx-knob')?.animate([{ transform: 'translate(-50%, -50%) rotate(300deg)', opacity: 0 }, { opacity: 1, offset: .15 }, { transform: 'translate(-50%, -50%) rotate(0deg)', opacity: 1, offset: .85 }, { transform: 'translate(-50%, -50%) rotate(0deg)', opacity: 0 }], fwd(950, 550));
+                lens?.querySelector('.ticks')?.animate([{ transform: 'rotate(150deg)' }, { transform: 'rotate(0deg)' }], fwd(850, 600));
+                word?.animate([{ filter: 'blur(0px)', opacity: 1, transform: 'scale(1)' }, { filter: 'blur(14px)', opacity: .3, transform: 'scale(1.12)' }], fwd(850, 650, 'ease-in'));
+                lens?.animate([{ transform: 'scale(1) rotate(0deg)', opacity: 1 }, { transform: 'scale(.25) rotate(-40deg)', opacity: 0 }], { ...fwd(600, 1500, 'cubic-bezier(.5,0,.8,.4)'), composite: 'replace' });
+                liftWash(stage, 1600, 700);
+                stage.querySelector('.gv-fx-blur')?.animate([{ opacity: 1 }, { opacity: 0 }], fwd(600, 1800));
+                return 2500;
+            };
+        },
+        // About: the page sinks back into the notebook, the cover closes, the band slips back on and the book is lifted away
+        about(stage, lite) {
+            navEndFrame(stage, 'about', lite);
+            return () => {
+                const book = stage.querySelector('.gv-fx-book'), inner = book?.querySelector('.gv-fx-book-inner');
+                if (!book || !inner) { liftWash(stage, 300); return 1000; }
+                book.animate([{ scale: getComputedStyle(book).scale }, { scale: '1' }], fwd(650, 100, 'cubic-bezier(.2,.7,.3,1)'));
+                inner.animate([{ opacity: 0 }, { opacity: 1, offset: .4 }, { opacity: 1 }], fwd(650, 100));
+                book.querySelector('.cover')?.animate([{ transform: 'rotateY(-178deg)' }, { transform: 'rotateY(0deg)' }], fwd(750, 800, 'cubic-bezier(.45,.05,.3,1)'));
+                inner.animate([{ transform: 'translateX(50%)' }, { transform: 'translateX(0)' }], fwd(750, 800, 'cubic-bezier(.45,.05,.3,1)'));
+                book.querySelector('.band')?.animate([{ transform: 'translateX(40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], fwd(260, 1600));
+                book.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-8px) rotate(1deg)', opacity: 1, offset: .2 }, { transform: 'translateY(-75vh) rotate(-14deg)', opacity: 0 }], fwd(650, 1950, 'cubic-bezier(.5,0,.8,.4)'));
+                liftWash(stage, 2150, 650);
+                return 2850;
+            };
+        },
+        // Event: we step back from the screen, the projector switches off, we turn to the entrance on the left and
+        // walk out, and the doors close behind us
+        event(stage, lite, d = {}) {
+            navEndFrame(stage, 'event', lite, d);
+            return () => {
+                const vw = window.innerWidth, vh = window.innerHeight;
+                const hall = stage.querySelector('.gv-fx-hall'), room = stage.querySelector('.gv-fx-room'), scr = stage.querySelector('.gv-fx-scr'), beam = stage.querySelector('.gv-fx-hall-beam');
+                const [dl, dr] = stage.querySelectorAll('.gv-fx-door');
+                // 1. step back from the screen until the hall is in view again
+                hall?.animate([{ transform: getComputedStyle(hall).transform }, { transform: 'none' }], fwd(1000, 0, 'cubic-bezier(.25,.6,.3,1)'));
+                stage.querySelectorAll('.gv-fx-hall-curtain, .gv-fx-seats, .gv-fx-hall-wall, .gv-fx-hall-lamps').forEach(x => x.animate([{ opacity: 0 }, { opacity: 1 }], fwd(700, 250)));
+                beam?.animate([{ opacity: 0 }, { opacity: .9 }], fwd(500, 400));
+                // 2. the show ends: the projector flickers off
+                scr?.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(1.3)', offset: .2 }, { filter: 'brightness(.4)', offset: .4 }, { filter: 'brightness(.9)', offset: .55 }, { filter: 'brightness(.12)' }], fwd(600, 1150, 'linear'));
+                beam?.animate([{ opacity: .9 }, { opacity: 0 }], { ...fwd(450, 1300), composite: 'replace' });
+                // 3. turn toward the entrance on the left and walk out (the hall swings away to the right and darkens)
+                room?.animate([
+                    { transform: 'translate3d(0px, 0px, 0) rotateY(0deg) scale(1)', filter: 'brightness(1)' },
+                    { transform: `translate3d(${vw * .1}px, ${vh * .012}px, 0) rotateY(12deg) scale(1.05)`, filter: 'brightness(.8)', offset: .3 },
+                    { transform: `translate3d(${vw * .3}px, ${vh * .03}px, 0) rotateY(32deg) scale(1.14)`, filter: 'brightness(.5)', offset: .65 },
+                    { transform: `translate3d(${vw * .55}px, ${vh * .02}px, 0) rotateY(55deg) scale(1.25)`, filter: 'brightness(.35)' }
+                ], fwd(1400, 1450, 'cubic-bezier(.45,0,.4,1)'));
+                // 4. the doors swing shut behind us: the Events page is whole again
+                const close = fwd(1000, 2250, 'cubic-bezier(.45,0,.3,1)');
+                [dl, dr].forEach((x, i) => {
+                    if (!x) return;
+                    x.animate([{ opacity: 0 }, { opacity: 1 }], fwd(200, 2250));
+                    x.animate([{ transform: `perspective(1600px) rotateY(${i ? 102 : -102}deg)`, filter: 'brightness(.45)' }, { transform: 'perspective(1600px) rotateY(0deg)', filter: 'brightness(1)' }], close);
+                });
+                stage.querySelector('.gv-fx-hall')?.animate([{ opacity: 1 }, { opacity: 0 }], { ...fwd(300, 3200), composite: 'replace' });
+                // a soft thud as they meet, then the doors (a picture of the page) give way to the page itself
+                stage.animate([{ transform: 'none' }, { transform: 'translateY(2px)' }, { transform: 'none' }], { duration: 160, delay: 3250 });
+                [dl, dr].forEach(x => x?.animate([{ opacity: 1 }, { opacity: 0 }], { ...fwd(350, 3500), composite: 'replace' }));
+                stage.animate([{ backgroundColor: getComputedStyle(stage).backgroundColor }, { backgroundColor: 'rgba(0,0,0,0)' }], fwd(10, 3490));
+                return 3900;
+            };
+        },
+        // Home page speaker badge: the broadcast shrinks back into the badge and flickers as it tunes back in
+        speakerzoom(stage, lite, d = {}) {
+            navEndFrame(stage, 'speakerzoom', lite, d);
+            return () => {
+                const vw = window.innerWidth, vh = window.innerHeight, R = d.rect || { x: vw * .1, y: vh * .2, w: vw * .8, h: vh * .6 };
+                const box = stage.querySelector('.gv-fx-bc'), inner = box?.querySelector('.gv-fx-bc-in');
+                if (!box) { liftWash(stage, 300); return 1000; }
+                inner?.animate([{ opacity: 0, transform: 'scale(1.1)' }, { opacity: 1, transform: 'scale(1)' }], fwd(450, 100));
+                liftWash(stage, 300, 500);
+                box.animate([{ left: '0px', top: '0px', width: `${vw}px`, height: `${vh}px`, borderRadius: '0px' }, { left: `${R.x}px`, top: `${R.y}px`, width: `${R.w}px`, height: `${R.h}px`, borderRadius: '3px' }], fwd(750, 400, 'cubic-bezier(.3,.6,.25,1)'));
+                box.animate([{ transform: 'none', filter: 'none' }, { transform: 'translateX(-6px) skewX(-3deg)', filter: 'hue-rotate(40deg) saturate(2)', offset: .2 }, { transform: 'translateX(5px)', filter: 'none', offset: .4 }, { transform: 'translateX(-2px)', filter: 'contrast(1.5) brightness(1.3)', offset: .6 }, { transform: 'none', filter: 'none' }], { duration: 420, delay: 1200, easing: 'steps(1)' });
+                box.animate([{ opacity: 1 }, { opacity: 0 }], fwd(350, 1700));
+                return 2150;
+            };
+        },
+        // Speaker profile: the flight back to the card is played first (navReturnFlight); then the room lights come back
+        speaker(stage, lite, d = {}) {
+            navEndFrame(stage, 'speaker', lite, d);
+            return () => {
+                const ph = stage.querySelector('.gv-spfly-photo');
+                ph?.animate([{ transform: 'translateY(-6px) scale(1.03)' }, { transform: 'none' }], fwd(450, 0, 'ease-out'));
+                stage.querySelectorAll('.gv-spfly-photo, .gv-spfly-part').forEach(x => x.animate([{ opacity: 1 }, { opacity: 0 }], fwd(450, 350)));
+                stage.querySelector('.gv-fx-dark')?.animate([{ opacity: 1 }, { opacity: 0 }], fwd(700, 150, 'ease-out'));
+                return 950;
+            };
+        }
+    };
     // ---- Speaker profile arrival: the photo, the name and the details fly from where they were clicked to
     // their place on the profile, changing font, colour and look on the way ----
     function spEsc(v) { return String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])); }
@@ -1039,11 +1352,11 @@
         const finite = anims.filter(a => endOf(a) > 0);
         anims.filter(a => !finite.includes(a)).forEach(a => { try { a.cancel(); } catch {} }); // looping bits just stop
         const total = Math.max(0, ...finite.map(endOf));
-        finite.forEach(a => { try { a.effect.updateTiming({ fill: /both|backwards/.test(a.effect.getTiming().fill) ? 'both' : 'forwards' }); a.pause(); a.playbackRate = -1.35; a.play(); a.currentTime = total; /* after play(): play() would jump each one to its own end */ } catch {} });
-        return new Promise(done => setTimeout(done, total / 1.35 + 60)); // a little quicker than going forward
+        finite.forEach(a => { try { a.effect.updateTiming({ fill: /both|backwards/.test(a.effect.getTiming().fill) ? 'both' : 'forwards' }); a.pause(); a.playbackRate = -.85; a.play(); a.currentTime = total; /* after play(): play() would jump each one to its own end */ } catch {} });
+        return new Promise(done => setTimeout(done, total / .85 + 60)); // a little slower than going forward
     }
     // a picture and some text fly from one place to another, changing look on the way; resolves when landed
-    function navFly(photo, parts, dur = 820) {
+    function navFly(photo, parts, dur = 1100) {
         const layer = document.createElement('div');
         layer.className = 'gv-navfx is-speaker-in';
         document.documentElement.appendChild(layer);
@@ -1110,13 +1423,15 @@
         if (!entry || navReduced() || !Element.prototype.animate) return;
         if (!NAV_FX[entry.kind]) { pendingBack = entry; return; } // handled by the page once it is drawn
         const lite = window.matchMedia('(max-width: 860px), (pointer: coarse)').matches;
+        let play = null;
         const build = () => {
             const st = document.createElement('div');
             st.className = `gv-navfx is-${entry.kind} is-back`;
             document.body.appendChild(st);
-            navReplaying = true;
-            try { NAV_FX[entry.kind](st, lite, entry.data || {}); } catch (e) { st.remove(); throw e; } finally { navReplaying = false; }
-            navAtEnd(st);
+            try {
+                if (NAV_BACK[entry.kind]) play = NAV_BACK[entry.kind](st, lite, entry.data || {}); // its own way back
+                else { navReplaying = true; try { NAV_FX[entry.kind](st, lite, entry.data || {}); } finally { navReplaying = false; } navAtEnd(st); play = null; }
+            } catch (e) { st.remove(); throw e; }
             return st;
         };
         document.documentElement.classList.add('gv-nav-keep');
@@ -1135,7 +1450,8 @@
             const end = () => { st.remove(); restoreBar(); document.documentElement.classList.remove('gv-nav-keep'); };
             let fly = null; try { fly = navReturnFlight(entry, st); } catch { /* no flight */ }
             cover?.remove(); coverFly?.layer.remove();
-            (fly?.done || Promise.resolve()).then(() => navReverse(st)).then(end, end);
+            const scene = () => { if (!play) return navReverse(st); let ms = 1500; try { ms = play() || ms; } catch { /* end at once */ ms = 0; } return new Promise(r => setTimeout(r, ms + 80)); };
+            (fly?.done || Promise.resolve()).then(scene).then(end, end);
         };
         if (drawn) go();
         else { window.addEventListener('gv:drawn', () => requestAnimationFrame(() => requestAnimationFrame(go)), { once: true }); setTimeout(go, 2000); }
