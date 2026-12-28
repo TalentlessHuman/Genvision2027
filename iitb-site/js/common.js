@@ -1536,7 +1536,12 @@
             // "Chat with us" on the Contact page: opens the chat on the main site
             const chat = e.target.closest?.('a.gv-chat-open');
             if (chat && !e.defaultPrevented && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && chat.target !== '_blank' && !navReduced() && Element.prototype.animate) {
-                e.preventDefault(); runNavFx('chat', chat.href); return;
+                // the chat page is on another site, so it is told where the chat window stands at the end of this
+                // transition: it puts up that same frame at once and fades it into the chat
+                e.preventDefault();
+                let to = chat.href;
+                try { const u = new URL(chat.href), b = navChatBox(); u.searchParams.set('fx', 'chat'); u.searchParams.set('box', [b.left, b.top, b.width, b.height].map(Math.round).join(',')); to = u.href; } catch { /* plain link */ }
+                runNavFx('chat', to); return;
             }
             // an event poster or ticket on the Events page (or another event on an event page): the ticket tears, the poster grows
             const ok = el => el && !e.defaultPrevented && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && el.target !== '_blank' && !navReduced() && Element.prototype.animate;
