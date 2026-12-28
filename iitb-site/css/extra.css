@@ -2460,7 +2460,7 @@ html.gv-warping main { will-change: transform; }
 .gv-fx-sfhead h1 { margin: 0; font: 400 clamp(46px, 7vw, 84px)/1.05 'Playfair Display', 'IM Fell English', Georgia, serif; color: #f6e6c8; text-align: left; letter-spacing: -.01em; text-shadow: 0 0 30px rgba(255,190,110,.25); }
 
 /* Contact: a typing bubble grows into the chat window */
-.gv-navfx-flash.is-contact, .gv-navfx-in.is-contact { background: radial-gradient(ellipse 60% 50% at 50% 30%, rgba(40,90,110,.35), transparent 70%), linear-gradient(180deg, #071620, #030b12); }
+.gv-navfx-flash.is-contact, .gv-navfx-in.is-contact, .gv-navfx-in.is-chat { background: radial-gradient(ellipse 60% 50% at 50% 30%, rgba(40,90,110,.35), transparent 70%), linear-gradient(180deg, #071620, #030b12); }
 .gv-fx-bubble { position: absolute; left: 50%; top: 50%; display: flex; gap: 6px; align-items: center; justify-content: center; width: 86px; height: 44px; border-radius: 22px 22px 22px 6px; background: #f6f1e3; box-shadow: 0 10px 24px rgba(0,0,0,.45); }
 .gv-fx-bubble i { width: 9px; height: 9px; border-radius: 50%; background: #6b7c75; opacity: .5; }
 .gv-fx-chat { position: absolute; overflow: hidden; transform-origin: 50% 50%; background: linear-gradient(rgba(10,28,24,.92), rgba(6,18,16,.96)); box-shadow: 0 30px 60px rgba(0,0,0,.5); text-align: left; }
