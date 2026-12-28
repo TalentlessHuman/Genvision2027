@@ -970,12 +970,14 @@
         return me;
     })();
     const noHash = u => String(u || '').split('#')[0];
+    // this entry's place in the tab's history (the browser's own count where it has one)
+    const navIdx = () => { const i = window.navigation?.currentEntry?.index; return typeof i === 'number' && i >= 0 ? i : navMe.idx; };
     function markBack(kind, data = {}, url = data.href || '') {
         leavingFx = true;
         let href = '', external = false;
         try { const u = new URL(url, location.href); href = u.href; external = u.origin !== location.origin; } catch { /* unknown target */ }
         const map = ssGet(BACK_KEY) || {};
-        map[navMe.id] = { kind, data, href, external, toIdx: navMe.idx + 1, scroll: Math.round(window.scrollY), at: Date.now() };
+        map[navMe.id] = { kind, data, href, external, toIdx: navIdx() + 1, scroll: Math.round(window.scrollY), at: Date.now() };
         const keys = Object.keys(map);
         if (keys.length > 40) keys.sort((x, y) => map[x].at - map[y].at).slice(0, keys.length - 40).forEach(k => delete map[k]);
         ssSet(BACK_KEY, map);
@@ -983,13 +985,19 @@
     // the reverse for this page, if we have just come back (Back, not Forward) from the page its transition opened
     function takeBack(prev) {
         const entry = (ssGet(BACK_KEY) || {})[navMe.id];
-        if (!entry || !prev || Date.now() - entry.at > 6 * 3600e3) return null;
-        const fromThere = entry.external ? prev.id === navMe.id : prev.idx === entry.toIdx;
+        if (!entry || Date.now() - entry.at > 6 * 3600e3) return null;
+        // the browser says which entry we came from (also when the page comes back from its page cache)
+        const nav = window.navigation, act = nav?.activation, cur = nav?.currentEntry;
+        if (act && cur && typeof cur.index === 'number' && cur.index >= 0) {
+            if (act.navigationType !== 'traverse') return null;
+            const from = act.from; // null when we came from another site
+            if (entry.external) return !from || (from.index === cur.index + 1 && noHash(from.url) === noHash(entry.href)) ? entry : null;
+            return from && from.index === cur.index + 1 && noHash(from.url) === noHash(entry.href) ? entry : null;
+        }
+        // older browsers: what the page we left wrote down (it can arrive late: then it is still our own record)
+        if (!prev) return null;
+        const fromThere = entry.external ? prev.id === navMe.id : (prev.idx === entry.toIdx || prev.id === navMe.id);
         return fromThere ? entry : null;
-    }
-    // left by a plain link: this page's old transition no longer leads to the page after it
-    if (navType !== 'back_forward' && navType !== 'reload' && navPrevAtLoad && !navPrevAtLoad.fx) {
-        const map = ssGet(BACK_KEY); if (map && map[navPrevAtLoad.id]) { delete map[navPrevAtLoad.id]; ssSet(BACK_KEY, map); }
     }
     // on leaving the speaker or event page, remember where its picture and title are, so going back they fly from there
     function navSaveLeave() {
@@ -1004,6 +1012,14 @@
             break;
         }
         if (out.photo || Object.keys(out.parts).length) ssSet(LEAVE_KEY, out); else try { sessionStorage.removeItem(LEAVE_KEY); } catch { /* ignore */ }
+    }
+    // also kept up to date while you are on the page: what is written while leaving can reach the next page too late
+    {
+        let tm = 0; const soon = (ms = 160) => { clearTimeout(tm); tm = setTimeout(() => { try { if (document.querySelector('.gv-sp-figure img, .gv-pm-poster .gv-lightbox-glass img')) navSaveLeave(); } catch { /* ignore */ } }, ms); };
+        window.addEventListener('scroll', () => soon(), { passive: true });
+        window.addEventListener('resize', () => soon());
+        window.addEventListener('gv:drawn', () => { soon(700); setTimeout(() => soon(0), 2000); });
+        window.addEventListener('load', () => soon(300));
     }
     window.addEventListener('pagehide', () => {
         ssSet(LAST_KEY, { id: navMe.id, idx: navMe.idx, fx: leavingFx, at: Date.now() });
