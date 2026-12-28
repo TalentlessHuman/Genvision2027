@@ -753,7 +753,7 @@
             const targets = cfg.parts.map(([key, , to]) => [key, root.querySelector(to)]).filter(([key, el]) => el && d.parts?.[key]);
             [im, ...targets.map(t => t[1])].forEach(el => { if (el) { el.style.visibility = 'hidden'; spFlight.hidden.push(el); } });
             if (!im || !fig) { spFlight.hidden.forEach(el => { el.style.visibility = ''; }); spFlight = null; spStage = null; stage.remove(); veil.remove(); return; }
-            veil.querySelectorAll('[data-fly]').forEach(el => { el.style.visibility = 'hidden'; }); // the frozen last frame's copies: the flying ones take over
+            veil.querySelectorAll('[data-fly]').forEach(el => { el.style.opacity = '0'; }); // the frozen last frame's copies: the flying ones take over
             const anims = [];
             const ph = stage.querySelector('.gv-spfly-photo');
             if (ph) {
@@ -887,7 +887,7 @@
         const lite = window.matchMedia('(max-width: 860px), (pointer: coarse)').matches;
         const ms = NAV_FX[kind](stage, lite, data);
         try { sessionStorage.setItem('gvNavFx', kind); if (kind === 'speaker') sessionStorage.setItem('gvNavData', JSON.stringify(data)); } catch { /* storage blocked: no entry effect */ }
-        markBack(kind, data);
+        markBack(kind, data, url);
         // count the time from the first painted frame: a heavy scene can take a moment to draw, and the
         // page must not change before its last step has played
         let gone = false;
@@ -952,24 +952,69 @@
         } catch { /* no hand-over: the plain colour veil is used */ }
     }
 
-    // ---------- Back button: the transition that left a page plays in reverse when you come back to it ----------
-    // Each page remembers (per tab) how it was left; coming back with Back, it plays that exit backwards.
-    let navReplaying = false;
-    const BACK_KEY = 'gvBackMap', herePath = () => location.pathname + location.search;
-    function markBack(kind, data = {}) {
-        try {
-            const map = JSON.parse(sessionStorage.getItem(BACK_KEY) || '{}');
-            map[herePath()] = { kind, data, scroll: Math.round(window.scrollY), at: Date.now() };
-            sessionStorage.setItem(BACK_KEY, JSON.stringify(map));
-        } catch { /* storage blocked: no reverse */ }
+    // ---------- Back button: going back, the transition that led away from a page plays backwards ----------
+    // Every history entry gets an id and a position (kept in history.state), so the reverse plays only when you
+    // really come back from the page that transition opened: not on Forward, not after leaving by a plain link,
+    // not when you jump several pages back, and it plays again each time you come back that way.
+    let navReplaying = false, leavingFx = false;
+    const navType = (() => { try { return performance.getEntriesByType('navigation')[0]?.type; } catch { return ''; } })();
+    const BACK_KEY = 'gvBackMap', LAST_KEY = 'gvLastPage', LEAVE_KEY = 'gvLeave';
+    const ssGet = k => { try { return JSON.parse(sessionStorage.getItem(k) || 'null'); } catch { return null; } };
+    const ssSet = (k, v) => { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch { /* storage blocked or full */ } };
+    const navPrevAtLoad = ssGet(LAST_KEY); // the page this tab showed just before this one
+    const navMe = (() => {
+        let s = null; try { s = history.state; } catch { /* ignore */ }
+        if (s && s.gvId) return { id: s.gvId, idx: s.gvIdx };
+        const me = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), idx: (navPrevAtLoad?.idx || 0) + 1 };
+        try { history.replaceState({ ...(s && typeof s === 'object' ? s : {}), gvId: me.id, gvIdx: me.idx }, ''); } catch { /* ignore */ }
+        return me;
+    })();
+    const noHash = u => String(u || '').split('#')[0];
+    function markBack(kind, data = {}, url = data.href || '') {
+        leavingFx = true;
+        let href = '', external = false;
+        try { const u = new URL(url, location.href); href = u.href; external = u.origin !== location.origin; } catch { /* unknown target */ }
+        const map = ssGet(BACK_KEY) || {};
+        map[navMe.id] = { kind, data, href, external, toIdx: navMe.idx + 1, scroll: Math.round(window.scrollY), at: Date.now() };
+        const keys = Object.keys(map);
+        if (keys.length > 40) keys.sort((x, y) => map[x].at - map[y].at).slice(0, keys.length - 40).forEach(k => delete map[k]);
+        ssSet(BACK_KEY, map);
     }
-    function takeBack() {
-        try {
-            const map = JSON.parse(sessionStorage.getItem(BACK_KEY) || '{}'), entry = map[herePath()];
-            if (!entry) return null;
-            delete map[herePath()]; sessionStorage.setItem(BACK_KEY, JSON.stringify(map));
-            return Date.now() - entry.at < 6 * 3600e3 ? entry : null;
-        } catch { return null; }
+    // the reverse for this page, if we have just come back (Back, not Forward) from the page its transition opened
+    function takeBack(prev) {
+        const entry = (ssGet(BACK_KEY) || {})[navMe.id];
+        if (!entry || !prev || Date.now() - entry.at > 6 * 3600e3) return null;
+        const fromThere = entry.external ? prev.id === navMe.id : prev.idx === entry.toIdx;
+        return fromThere ? entry : null;
+    }
+    // left by a plain link: this page's old transition no longer leads to the page after it
+    if (navType !== 'back_forward' && navType !== 'reload' && navPrevAtLoad && !navPrevAtLoad.fx) {
+        const map = ssGet(BACK_KEY); if (map && map[navPrevAtLoad.id]) { delete map[navPrevAtLoad.id]; ssSet(BACK_KEY, map); }
+    }
+    // on leaving the speaker or event page, remember where its picture and title are, so going back they fly from there
+    function navSaveLeave() {
+        const out = { href: location.href, parts: {} };
+        const sets = [['.gv-sp-figure img', SP_PARTS], ['.gv-pm-poster .gv-lightbox-glass img', EV_PARTS]];
+        for (const [imq, parts] of sets) {
+            const im = document.querySelector(imq);
+            if (!im) continue;
+            const r = spBox(im), c = getComputedStyle(im);
+            if (r.w && r.h && im.naturalWidth) out.photo = { ...r, src: im.currentSrc || im.src, fit: c.objectFit, pos: c.objectPosition, cut: imq.startsWith('.gv-sp') ? 'gv-spfly-cut' : '' };
+            parts.forEach(([k, , to]) => { const el = document.querySelector(to); if (el && el.offsetWidth) out.parts[k] = { ...spBox(el), html: spSnapshot(el) }; });
+            break;
+        }
+        if (out.photo || Object.keys(out.parts).length) ssSet(LEAVE_KEY, out); else try { sessionStorage.removeItem(LEAVE_KEY); } catch { /* ignore */ }
+    }
+    window.addEventListener('pagehide', () => {
+        ssSet(LAST_KEY, { id: navMe.id, idx: navMe.idx, fx: leavingFx, at: Date.now() });
+        try { navSaveLeave(); } catch { /* nothing to fly back */ }
+    });
+    // every animation of a scene stopped on its last frame (the frame the next page started from)
+    function navAtEnd(root) {
+        const anims = root.getAnimations({ subtree: true });
+        const endOf = a => { const t = Number(a.effect?.getComputedTiming().endTime); return Number.isFinite(t) ? t : 0; };
+        const total = Math.max(0, ...anims.map(endOf));
+        anims.forEach(a => { try { if (!endOf(a)) { a.cancel(); return; } a.effect.updateTiming({ fill: /both|backwards/.test(a.effect.getTiming().fill) ? 'both' : 'forwards' }); a.pause(); a.currentTime = total; } catch { /* ignore */ } });
     }
     // plays every animation inside root backwards, as one mirrored timeline; resolves when done
     function navReverse(root, extra = []) {
@@ -981,23 +1026,109 @@
         finite.forEach(a => { try { a.effect.updateTiming({ fill: /both|backwards/.test(a.effect.getTiming().fill) ? 'both' : 'forwards' }); a.pause(); a.playbackRate = -1.35; a.play(); a.currentTime = total; /* after play(): play() would jump each one to its own end */ } catch {} });
         return new Promise(done => setTimeout(done, total / 1.35 + 60)); // a little quicker than going forward
     }
+    // a picture and some text fly from one place to another, changing look on the way; resolves when landed
+    function navFly(photo, parts, dur = 820) {
+        const layer = document.createElement('div');
+        layer.className = 'gv-navfx is-speaker-in';
+        document.documentElement.appendChild(layer);
+        const ease = 'cubic-bezier(.65,0,.2,1)', anims = [];
+        const pic = (p, op) => `<img src="${spEsc(p.src)}" alt="" class="${spEsc(p.cut || '')}" style="opacity:${op};${p.cut ? '' : `object-fit:${spEsc(p.fit || 'cover')};object-position:${spEsc(p.pos || '50% 50%')}`}">`;
+        if (photo) {
+            const { from: f, to: t } = photo;
+            const box = document.createElement('div');
+            box.className = 'gv-spfly-photo';
+            box.style.cssText = `left:${f.x}px;top:${f.y}px;width:${f.w}px;height:${f.h}px`;
+            box.innerHTML = pic(f, 1) + (f.src === t.src && f.cut === t.cut ? '' : pic(t, 0));
+            layer.appendChild(box);
+            anims.push(box.animate([
+                { left: `${f.x}px`, top: `${f.y}px`, width: `${f.w}px`, height: `${f.h}px`, borderRadius: f.radius || '0px', boxShadow: '0 0 0 rgba(0,0,0,0)' },
+                { left: `${t.x}px`, top: `${t.y}px`, width: `${t.w}px`, height: `${t.h}px`, borderRadius: t.radius || '0px', boxShadow: '0 24px 60px rgba(0,0,0,.55), 0 0 40px rgba(92,225,230,.25)' }
+            ], { duration: dur, easing: ease, fill: 'both' }));
+            const [a, b] = box.querySelectorAll('img');
+            if (b) { anims.push(a.animate([{ opacity: 1 }, { opacity: 1, offset: .25 }, { opacity: 0, offset: .75 }, { opacity: 0 }], { duration: dur, fill: 'both' })); anims.push(b.animate([{ opacity: 0 }, { opacity: 0, offset: .3 }, { opacity: 1 }], { duration: dur, fill: 'both' })); }
+        }
+        parts.forEach(({ from: f, to: t }, i) => {
+            const mk = (v, op) => { const el = document.createElement('div'); el.className = 'gv-spfly-part'; el.style.cssText = `left:${v.x}px;top:${v.y}px;width:${v.w}px;height:${v.h}px;opacity:${op}`; el.innerHTML = v.html; layer.appendChild(el); return el; };
+            const src = mk(f, 1), dst = mk(t, 0);
+            const s = Math.max(.25, Math.min(4, f.h / Math.max(1, t.h))), o = { duration: dur - 40 * i, delay: 40 * i, easing: ease, fill: 'both' };
+            anims.push(src.animate([{ transform: 'none', opacity: 1, filter: 'blur(0)' }, { opacity: .9, offset: .25 }, { transform: `translate(${t.x - f.x}px, ${t.y - f.y}px) scale(${1 / s})`, opacity: 0, filter: 'blur(2px)' }], o));
+            anims.push(dst.animate([{ transform: `translate(${f.x - t.x}px, ${f.y - t.y}px) scale(${s})`, opacity: 0, filter: 'blur(2px)' }, { opacity: 0, offset: .3 }, { transform: 'none', opacity: 1, filter: 'blur(0)' }], o));
+        });
+        if (!anims.length) { layer.remove(); return null; }
+        return { layer, anims };
+    }
+    // the menu bar shows the page you are leaving until the reverse has played
+    function navBarAs(href) {
+        const links = [...document.querySelectorAll('#root > .botanical-header .desktop-nav a')], was = links.map(l => l.classList.contains('active'));
+        if (href) navKeepBar(href);
+        return () => links.forEach((l, i) => l.classList.toggle('active', was[i]));
+    }
+    // coming back from the speaker or event page: its picture and title fly back to where they started
+    // paused: only its first frame is shown (while the page loads), so the move starts from where you just were
+    function navReturnFlight(entry, stage, paused = false) {
+        const leave = ssGet(LEAVE_KEY);
+        if (!leave || noHash(leave.href) !== noHash(entry.href)) return null;
+        const hide = [];
+        let photo = null, parts = [];
+        if (entry.kind === 'event') {
+            const pic = stage.querySelector('.gv-fx-scr-poster'), nm = stage.querySelector('.gv-fx-scr-text b');
+            if (pic && leave.photo) { const r = spBox(pic); if (r.w) { photo = { from: { ...leave.photo, cut: '', fit: 'cover' }, to: { ...r, src: leave.photo.src, fit: 'cover', pos: '50% 50%' } }; hide.push(pic); } }
+            if (nm && leave.parts.name && nm.offsetWidth) { parts.push({ from: leave.parts.name, to: { ...spBox(nm), html: spSnapshot(nm) } }); hide.push(nm); }
+        } else if (entry.kind === 'speaker') {
+            const d = entry.data || {};
+            if (leave.photo && d.photo) { photo = { from: leave.photo, to: { ...d.photo, cut: '' } }; hide.push(stage.querySelector('.gv-spfly-photo')); }
+            Object.keys(d.parts || {}).forEach(k => { if (leave.parts[k]) { parts.push({ from: leave.parts[k], to: d.parts[k] }); hide.push(stage.querySelector(`.gv-spfly-part[data-part="${k}"]`)); } });
+        } else return null;
+        if (!photo && !parts.length) return null;
+        hide.forEach(el => { if (el) el.style.opacity = '0'; }); // (opacity: copied pieces force visibility on their insides)
+        const fly = navFly(photo, parts);
+        if (!fly) { hide.forEach(el => { if (el) el.style.opacity = ''; }); return null; }
+        if (paused) { fly.anims.forEach(a => { a.pause(); a.currentTime = 0; }); return { layer: fly.layer, done: null }; }
+        const done = Promise.all(fly.anims.map(a => a.finished.catch(() => {}))).then(() => { hide.forEach(el => { if (el) el.style.opacity = ''; }); requestAnimationFrame(() => fly.layer.remove()); });
+        return { layer: fly.layer, done };
+    }
     const backHandlers = {}; // page-specific exits (home page pop-outs, the feedback warp) register here
     let pendingBack = null;
-    function replayBack(entry) {
+    // drawn: the page is already on screen (restored from the browser's page cache)
+    function replayBack(entry, drawn) {
         if (!entry || navReduced() || !Element.prototype.animate) return;
-        if (NAV_FX[entry.kind]) {
-            const stage = document.createElement('div');
-            stage.className = `gv-navfx is-${entry.kind} is-back`;
-            document.body.appendChild(stage);
+        if (!NAV_FX[entry.kind]) { pendingBack = entry; return; } // handled by the page once it is drawn
+        const lite = window.matchMedia('(max-width: 860px), (pointer: coarse)').matches;
+        const build = () => {
+            const st = document.createElement('div');
+            st.className = `gv-navfx is-${entry.kind} is-back`;
+            document.body.appendChild(st);
             navReplaying = true;
-            try { NAV_FX[entry.kind](stage, window.matchMedia('(max-width: 860px), (pointer: coarse)').matches, entry.data || {}); } catch { stage.remove(); navReplaying = false; return; }
-            navReplaying = false;
-            document.documentElement.classList.add('gv-nav-keep');
-            navReverse(stage).then(() => { stage.remove(); document.documentElement.classList.remove('gv-nav-keep'); });
-        } else pendingBack = entry; // handled by the page once it is drawn
+            try { NAV_FX[entry.kind](st, lite, entry.data || {}); } catch (e) { st.remove(); throw e; } finally { navReplaying = false; }
+            navAtEnd(st);
+            return st;
+        };
+        document.documentElement.classList.add('gv-nav-keep');
+        const quit = () => { document.querySelectorAll('.gv-navfx.is-back, .gv-navfx.is-speaker-in').forEach(n => n.remove()); document.documentElement.classList.remove('gv-nav-keep'); };
+        // the scene's last frame covers the page while it loads; once drawn, the scene is set up again from the
+        // real page (the event doors are made of it) and played backwards
+        let cover = null, coverFly = null;
+        if (!drawn) try { cover = build(); } catch { quit(); return; }
+        if (cover) try { coverFly = navReturnFlight(entry, cover, true); } catch { /* none */ }
+        let started = false;
+        const go = () => {
+            if (started) return; started = true;
+            if (!drawn && entry.scroll) window.scrollTo(0, entry.scroll);
+            let st; try { st = build(); } catch { quit(); return; }
+            const restoreBar = navBarAs(entry.href);
+            const end = () => { st.remove(); restoreBar(); document.documentElement.classList.remove('gv-nav-keep'); };
+            let fly = null; try { fly = navReturnFlight(entry, st); } catch { /* no flight */ }
+            cover?.remove(); coverFly?.layer.remove();
+            (fly?.done || Promise.resolve()).then(() => navReverse(st)).then(end, end);
+        };
+        if (drawn) go();
+        else { window.addEventListener('gv:drawn', () => requestAnimationFrame(() => requestAnimationFrame(go)), { once: true }); setTimeout(go, 2000); }
     }
-    const navType = (() => { try { return performance.getEntriesByType('navigation')[0]?.type; } catch { return ''; } })();
-    window.addEventListener('pageshow', ev => { if (ev.persisted) setTimeout(() => { try { replayBack(takeBack()); } catch {} if (pendingBack && backHandlers[pendingBack.kind]) { const b = pendingBack; pendingBack = null; backHandlers[b.kind](b); } }, 0); });
+    window.addEventListener('pageshow', ev => {
+        if (!ev.persisted) return;
+        const prev = ssGet(LAST_KEY); leavingFx = false;
+        setTimeout(() => { try { replayBack(takeBack(prev), true); } catch {} if (pendingBack && backHandlers[pendingBack.kind]) { const b = pendingBack; pendingBack = null; backHandlers[b.kind](b); } }, 0);
+    });
     function runPendingBack() {
         if (!pendingBack || !backHandlers[pendingBack.kind]) return;
         const b = pendingBack; pendingBack = null;
@@ -1516,5 +1647,5 @@
 
     window.GV = { start, markBack, navReverse, backHandlers, cloudImg, cardImage, eventStats, statStrip, eventSponsor, sponsorBadge, pageHeader, openCard, wireCards, wireTabs, publicEvents, eventFacts, loadSeats, esc, icon, href, img, eventSlug, eventHref, speakerSlugs, speakerHref, getJSON, openAnnouncement, isExternal, PAGES, MAIN_SITE, REGISTRATION_URL, D };
     // came back with the Back button: play this page's exit backwards
-    if (navType === 'back_forward' && document.body) { try { replayBack(takeBack()); } catch (e) { document.querySelectorAll('.gv-navfx').forEach(n => n.remove()); } }
+    if (navType === 'back_forward' && document.body) { try { replayBack(takeBack(navPrevAtLoad), false); } catch (e) { document.querySelectorAll('.gv-navfx').forEach(n => n.remove()); document.documentElement.classList.remove('gv-nav-keep'); } }
 })();
