@@ -1,9 +1,12 @@
 /* Stay & Food menu transition in real 3D (WebGL, three.js): a pair of varnished wooden doors slides shut over the
    page, the view moves in to the brass lock, a key flies in, slides into the cylinder and turns with a click, the
    view pulls back and the doors swing open (the key still in the lock) onto the Stay & Food title.
-   common.js loads this module when the browser is idle and keeps the CSS version for when it isn't ready. */
-import * as THREE from '../vendor/three.module.min.js';
-import { RoomEnvironment } from '../vendor/RoomEnvironment.js';
+   common.js loads this script (and js/vendor/three.min.js first) when the browser is idle and keeps the CSS version for when it isn't ready. */
+(function () {
+'use strict';
+const THREE = window.THREE;
+const { RoomEnvironment } = THREE;
+
 
 const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const easeOut = t => 1 - Math.pow(1 - t, 3);
@@ -71,7 +74,7 @@ function keyShape() { // a pin-tumbler key in its own plane: blade along +x from
     return s;
 }
 
-export function playDoors(stage, { lite = false, T = 1 } = {}) {
+function playDoors(stage, { lite = false, T = 1 } = {}) {
     const vw = window.innerWidth, vh = window.innerHeight;
     const canvas = document.createElement('canvas'); canvas.className = 'gv-fx-doors3d';
     stage.appendChild(canvas);
@@ -206,3 +209,6 @@ export function playDoors(stage, { lite = false, T = 1 } = {}) {
     frame();
     return 2300 * T;
 }
+
+window.GvDoors3d = { playDoors };
+})();

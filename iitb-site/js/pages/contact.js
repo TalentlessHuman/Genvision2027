@@ -1,7 +1,7 @@
 (function () {
     'use strict';
 
-    const { esc, icon, speakerSlugs, speakerHref, eventHref, MAIN_SITE } = window.GV;
+    const { esc, icon, img, D, speakerSlugs, speakerHref, eventHref, MAIN_SITE } = window.GV;
     const STORAGE_KEY = 'gv_contact_chat_v6';
     // The AI assistant on the main site; it answers only from the website's content. Used when the quick answers below don't fit.
     const AI_ENDPOINT = MAIN_SITE ? `${MAIN_SITE}/api/chat` : '';
@@ -420,6 +420,54 @@
         return local;
     }
 
+    // e-mail, phone, address, social links and the overall coordinators, for anyone who would rather not chat
+    function contactDetails(data) {
+        const isPlaceholder = v => !v || /example\.com|your-email/i.test(v) || /^[+\d\s-]*$/.test(v) && !/[1-9]/.test(v.replace(/^\+91/, ''));
+        const c = data.contact || {}, f = data.footer || {};
+        const mail = !isPlaceholder(c.email) ? c.email : !isPlaceholder(f.email) ? f.email : '';
+        const phone = !isPlaceholder(c.phone) ? c.phone : !isPlaceholder(f.phone) ? f.phone : '';
+        const address = c.address || f.address || '';
+        const mapQuery = f.mapQuery || address;
+        const socials = [
+            [f.instagram, 'Instagram', 'Instagram'],
+            [f.linkedin, 'Linkedin', 'LinkedIn'],
+            [f.youtube, 'Youtube', 'YouTube'],
+            [c.link1, 'Globe', c.link1Label || 'Link'],
+            [c.link2, 'Globe', c.link2Label || 'Website']
+        ].filter(([url], i, all) => url && all.findIndex(([u]) => u === url) === i);
+        const people = ((data.team && data.team.items) || []).filter(p => p.name && p.name !== 'Name' && D.teamRank(p.role) === 0)
+            .sort((a, b) => b.name.trim().localeCompare(a.name.trim(), undefined, { sensitivity: 'base' }));
+        const card = (url, iconName, label, value, external) => `
+            <a class="gv-contact-card" href="${esc(url)}"${external ? ' target="_blank" rel="noreferrer"' : ''}>
+                <span class="gv-contact-icon">${icon(iconName)}</span>
+                <span class="gv-contact-text"><small>${label}</small><b>${esc(value)}</b></span>
+                ${icon('ArrowUpRight', 24, 'gv-contact-go')}
+            </a>`;
+        const contactLine = p => !p.contact ? ''
+            : /@/.test(p.contact) ? `<a href="mailto:${esc(p.contact)}">${esc(p.contact)}</a>`
+            : /\d{5,}/.test(p.contact.replace(/\s/g, '')) ? `<a href="tel:${esc(p.contact.replace(/\s+/g, ''))}">${esc(p.contact)}</a>`
+            : `<span>${esc(p.contact)}</span>`;
+        if (!mail && !phone && !address && !socials.length && !people.length) return '';
+        return `
+            <section class="gv-contact-direct" aria-label="Contact details">
+                <h2>Reach us directly</h2>
+                <div class="gv-contact-cards">
+                    ${mail ? card(`mailto:${mail}`, 'Mail', 'Email us', mail) : ''}
+                    ${phone ? card(`tel:${phone.replace(/\s+/g, '')}`, 'Phone', 'Call us', phone) : ''}
+                    ${address ? card(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`, 'MapPin', 'Visit us', address, true) : ''}
+                    ${socials.length ? `<div class="gv-contact-socials"><small>Follow Genvision</small><div>
+                        ${socials.map(([url, iconName, label]) => `<a href="${esc(url)}" target="_blank" rel="noreferrer" aria-label="${esc(label)}">${icon(iconName)}<span>${esc(label)}</span></a>`).join('')}
+                    </div></div>` : ''}
+                </div>
+                ${people.length ? `<div class="gv-contact-people"><h2>Overall Coordinators</h2><div class="gv-contact-people-grid">
+                    ${people.map(p => `<div class="gv-contact-person">
+                        ${p.img ? `<img src="${esc(img(p.img))}" alt="">` : `<span class="gv-contact-avatar">${esc(p.name.trim().charAt(0))}</span>`}
+                        <div><b>${esc(p.name)}</b>${p.role ? `<small>${esc(p.role)}</small>` : ''}${contactLine(p)}</div>
+                    </div>`).join('')}
+                </div></div>` : ''}
+            </section>`;
+    }
+
     window.GV.start(data => {
         const email = pickEmail(data);
 
@@ -438,11 +486,12 @@
                     <div class="gv-chips">
                         ${QUICK_TOPICS.map(label => `<button type="button" class="gv-chip">${esc(label)}</button>`).join('')}
                     </div>
-                    <form class="gv-chat-form">
-                        <input type="text" name="msg" placeholder="Ask about events, dates, registration, stay…" autocomplete="off" required>
-                        <button type="submit" aria-label="Send">${getSendIcon()}</button>
-                    </form>
+                    <div class="gv-chat-form" role="group" aria-label="Ask a question">
+                        <input type="text" name="msg" placeholder="Ask about events, dates, registration, stay…" autocomplete="off" enterkeyhint="send" aria-label="Your question">
+                        <button type="button" class="gv-chat-send" aria-label="Send">${getSendIcon()}</button>
+                    </div>
                 </section>
+                ${contactDetails(data)}
             </main>
         `;
 
@@ -508,11 +557,16 @@
                     if (btn) sendMessage(btn.textContent);
                 });
 
-                formEl.addEventListener('submit', e => {
-                    e.preventDefault();
+                // no form element: the message is sent by the Send button or the Enter key
+                const sendTyped = () => {
                     const val = inputEl.value;
+                    if (!text(val)) { inputEl.focus(); return; }
                     inputEl.value = '';
                     sendMessage(val);
+                };
+                formEl.querySelector('.gv-chat-send').addEventListener('click', sendTyped);
+                inputEl.addEventListener('keydown', e => {
+                    if (e.key === 'Enter' && !e.isComposing && !e.shiftKey) { e.preventDefault(); sendTyped(); }
                 });
 
                 render();

@@ -2,9 +2,13 @@
    Each bottle is lathe-turned glass with refraction and reflections, liquid inside, a label wrapped round the
    glass (a canvas texture: the sponsor's logo, or the reagent's name), a ridged screw cap and a soft shadow.
    The HTML bottles stay in the page for layout, links and screen readers; this canvas draws over them.
+   A plain script (no modules): home.js loads js/vendor/three.min.js first, which sets window.THREE.
    Angles come from wireBottles in home.js (li._a, in degrees), so hover and the slow turning still work. */
-import * as THREE from '../vendor/three.module.min.js';
-import { RoomEnvironment } from '../vendor/RoomEnvironment.js';
+(function () {
+'use strict';
+const THREE = window.THREE;
+const { RoomEnvironment } = THREE;
+
 
 const TILT = THREE.MathUtils.degToRad(13);
 
@@ -95,7 +99,7 @@ function capGeometry(radius, height) { // a ridged screw cap
     return geo;
 }
 
-export async function mountShelf3D(shelf) {
+async function mountShelf3D(shelf) {
     const row = shelf.querySelector('.gv-shelf-row'), section = shelf.closest('.gv-shelf-sec');
     const items = [...row.querySelectorAll('.gv-b3')];
     if (!items.length) return null;
@@ -207,3 +211,6 @@ export async function mountShelf3D(shelf) {
     }).observe(shelf);
     return renderer;
 }
+
+window.GvShelf3d = { mountShelf3D };
+})();

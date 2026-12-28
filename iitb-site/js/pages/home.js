@@ -707,14 +707,14 @@
                 wireFeedbackBoard(main);
                 wireSponsorTiles(main);
                 wireBottles(main);
-                // real 3D bottles (WebGL); the CSS bottles stay if WebGL or modules are unavailable
+                // real 3D bottles (WebGL); the CSS bottles stay if WebGL or the 3D scripts are unavailable
                 const shelf = main.querySelector('.gv-shelf');
                 // started only when the shelf is close to the screen: setting up WebGL briefly freezes the page,
                 // so it must not happen while the first screen is appearing
                 if (shelf && !shelf.dataset.gl) {
                     shelf.dataset.gl = '1';
-                    const mount = () => import(new URL('js/pages/shelf3d.js', document.baseURI).href)
-                        .then(m => document.fonts.ready.then(() => { if (shelf.isConnected) m.mountShelf3D(shelf); }))
+                    const mount = () => window.GV.loadScripts(['js/vendor/three.min.js', 'js/pages/shelf3d.js'])
+                        .then(() => document.fonts.ready.then(() => { if (shelf.isConnected && window.GvShelf3d) window.GvShelf3d.mountShelf3D(shelf); }))
                         .catch(() => {});
                     const idle = window.requestIdleCallback || (f => setTimeout(f, 200));
                     if ('IntersectionObserver' in window) {
