@@ -406,6 +406,42 @@
         };
     }
 
+    // The AI writes plain text: pages it names ("schedule.html", "the Stay & Food page"), the registration form,
+    // and events or speakers it mentions become buttons that open those IITB pages.
+    const PAGE_LINKS = [
+        ['events', 'Events', ROUTES.events, /\bevents\.html\b|\bevents page\b/i],
+        ['schedule', 'Schedule', ROUTES.schedule, /\bschedule\.html\b|\bschedule page\b/i],
+        ['speakers', 'Speakers', ROUTES.speakers, /\bspeakers\.html\b|\bspeakers page\b/i],
+        ['team', 'Team', ROUTES.team, /\bteam\.html\b|\bteam page\b/i],
+        ['stay', 'Stay & Food', ROUTES.stayFood, /\bstay-food\.html\b|\bstay (&|and) food\b/i],
+        ['gallery', 'Gallery', ROUTES.gallery, /\bgallery\.html\b|\bgallery page\b/i],
+        ['voices', 'Voices', ROUTES.feedback, /\bfeedback\.html\b|\bvoices page\b/i],
+        ['contact', 'Contact', 'contact.html', /\bcontact\.html\b|\bcontact page\b/i]
+    ];
+    function replyLinks(reply, data) {
+        const out = [], seen = new Set();
+        const add = (label, href) => { if (href && !seen.has(href) && out.length < 4) { seen.add(href); out.push({ label, href }); } };
+        const low = reply.toLowerCase();
+        getItems(data, 'events').filter(e => e.active !== false).forEach(ev => {
+            const nm = text(ev.name || ev.title);
+            if (nm.length >= 4 && low.includes(nm.toLowerCase())) add(nm, eventLink(ev));
+        });
+        const speakers = getItems(data, 'speakers');
+        const slugs = typeof speakerSlugs === 'function' ? speakerSlugs(speakers) : [];
+        speakers.forEach((sp, i) => {
+            const nm = text(sp.name).replace(/^(dr|prof)\.?\s+/i, '');
+            if (nm.length >= 5 && slugs[i] && low.includes(nm.toLowerCase())) add(text(sp.name), speakerHref(slugs[i]));
+        });
+        if (/genvision-registration\.onrender\.com|registration form/i.test(reply)) add('Registration form', ROUTES.registration);
+        PAGE_LINKS.forEach(([, label, href, re]) => { if (re.test(reply)) add(label, href); });
+        return out;
+    }
+    // "see schedule.html" reads better as "see the Schedule page" (the button below opens it)
+    const tidyReply = reply => reply
+        .replace(/\b(events|schedule|speakers|team|gallery|contact)\.html\b/gi, (m, p) => `the ${p[0].toUpperCase()}${p.slice(1).toLowerCase()} page`)
+        .replace(/\bstay-food\.html\b/gi, 'the Stay & Food page').replace(/\bfeedback\.html\b/gi, 'the Voices page')
+        .replace(/https?:\/\/genvision-registration\.onrender\.com\/?/gi, 'the registration form');
+
     async function solvePrompt(prompt, data, email, history) {
         if (!LIVE && LIVE_Q.test(prompt)) await Promise.race([liveReady, new Promise(r => setTimeout(r, 1500))]);
         const local = solveLocally(prompt, data, email, history);
@@ -421,7 +457,11 @@
                 body: JSON.stringify({ message: prompt, history: history.slice(-8, -2).map(m => ({ role: m.role, text: m.text })) })
             });
             const out = await res.json().catch(() => ({}));
-            if (res.ok && out?.reply) return { text: String(out.reply), links: local.unknown ? [] : (local.links || []) };
+            if (res.ok && out?.reply) {
+                const reply = String(out.reply), links = local.unknown ? [] : [...(local.links || [])];
+                replyLinks(reply, data).forEach(l => { if (links.length < 4 && !links.some(x => x.href === l.href)) links.push(l); });
+                return { text: tidyReply(reply), links };
+            }
             if (res.status === 429 && out?.message) return { text: String(out.message), links: local.links };
         } catch (_) { /* fall back to the built-in answer */ }
         return local;
