@@ -289,6 +289,59 @@
         [data-page="contact"] .gv-chip, [data-page="contact"] .gv-chat-clear { border-radius: 999px !important; padding-left: 14px; padding-right: 14px; }
         [data-page="contact"] .gv-chat-form input { border-radius: 999px !important; padding-left: 18px; }
         [data-page="contact"] .gv-chat-form .gv-chat-send { border-radius: 50% !important; }
+
+        /* ---------- Contact details as a periodic table (IITB site) ---------- */
+        [data-page="contact"] .gv-pt-page { max-width: 1120px; margin: 0 auto; padding: 40px 20px 72px; }
+        [data-page="contact"] .gv-pt-head { margin-bottom: 30px; }
+        [data-page="contact"] .gv-pt-head small { display: block; font: 600 .74rem/1 'Poppins', system-ui, sans-serif; letter-spacing: .22em; text-transform: uppercase; color: #5ce1e6; margin-bottom: 14px; }
+        [data-page="contact"] .gv-pt-head h1 { margin: 0; font: 700 clamp(2rem, 5vw, 3.6rem)/1.08 'Poppins', system-ui, sans-serif; color: #f6f1e3; }
+        [data-page="contact"] .gv-pt-head h1 em { font-style: normal; color: #5ce1e6; text-shadow: 0 0 28px rgba(92, 225, 230, .35); }
+        [data-page="contact"] .gv-pt-head p { margin: 14px 0 0; color: rgba(246, 241, 227, .62); font: 400 .98rem/1.4 'Poppins', system-ui, sans-serif; }
+        [data-page="contact"] .gv-pt { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; perspective: 1200px; }
+        [data-page="contact"] .gv-pt-tile { --c: 92, 225, 230; position: relative; aspect-ratio: 1; list-style: none; text-decoration: none; color: inherit;
+            animation: gvPtIn .55s cubic-bezier(.2, .8, .3, 1) both; animation-delay: calc(var(--i) * 45ms + 80ms); }
+        [data-page="contact"] .gv-pt-tile.is-social { --c: 180, 140, 255; }
+        [data-page="contact"] .gv-pt-tile.is-people { --c: 255, 195, 92; }
+        [data-page="contact"] .gv-pt-tile.is-ai { --c: 61, 220, 132; }
+        [data-page="contact"] .gv-pt-tile.is-wide { grid-column: span 2; aspect-ratio: auto; }
+        @keyframes gvPtIn { from { opacity: 0; transform: translateY(18px) rotateX(35deg); } to { opacity: 1; transform: none; } }
+        [data-page="contact"] .gv-pt-inner { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .6s cubic-bezier(.3, .7, .2, 1); }
+        [data-page="contact"] .gv-pt-tile.is-flipped .gv-pt-inner { transform: rotateY(180deg); }
+        [data-page="contact"] .gv-pt-face { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 12px 14px; border: 0; border-radius: 3px; margin: 0;
+            backface-visibility: hidden; -webkit-backface-visibility: hidden; text-align: left; font-family: 'Poppins', system-ui, sans-serif; color: #f6f1e3;
+            background: linear-gradient(160deg, rgba(var(--c), .16), rgba(var(--c), .05) 60%), #0b1a22;
+            box-shadow: inset 0 0 22px rgba(var(--c), .10), 0 10px 26px rgba(0, 0, 0, .4); transition: box-shadow .25s, transform .25s; }
+        [data-page="contact"] .gv-pt-tile.is-wide .gv-pt-face { position: relative; min-height: 100%; }
+        [data-page="contact"] button.gv-pt-front, [data-page="contact"] a.gv-pt-tile { cursor: pointer; }
+        [data-page="contact"] .gv-pt-tile:hover .gv-pt-front, [data-page="contact"] .gv-pt-front:focus-visible, [data-page="contact"] a.gv-pt-tile:focus-visible .gv-pt-front {
+            box-shadow: inset 0 0 26px rgba(var(--c), .22), 0 0 28px rgba(var(--c), .32), 0 14px 30px rgba(0, 0, 0, .45); outline: none; }
+        [data-page="contact"] .gv-pt-front .n { font: 600 .8rem/1 'Poppins', system-ui, sans-serif; font-style: normal; color: rgba(var(--c), .95); }
+        [data-page="contact"] .gv-pt-front b { margin: auto 0 4px; font: 700 clamp(2.4rem, 4.2vw, 3.2rem)/1 'Poppins', system-ui, sans-serif; color: rgb(var(--c)); text-shadow: 0 0 22px rgba(var(--c), .45); }
+        [data-page="contact"] .gv-pt-front .nm { font-weight: 600; font-size: .95rem; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        [data-page="contact"] .gv-pt-front small { margin-top: 3px; font-size: .72rem; color: rgba(246, 241, 227, .55); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        [data-page="contact"] .gv-pt-front small svg { vertical-align: -2px; }
+        [data-page="contact"] .gv-pt-tile.is-wide .gv-pt-front b { margin-top: 18px; }
+        [data-page="contact"] .gv-pt-back { transform: rotateY(180deg); justify-content: center; gap: 6px;
+            background: linear-gradient(160deg, rgba(var(--c), .30), rgba(var(--c), .10)), #0b1a22; }
+        [data-page="contact"] .gv-pt-back img { width: 38px; height: 38px; object-fit: cover; border-radius: 3px; }
+        [data-page="contact"] .gv-pt-back small { font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; color: rgb(var(--c)); }
+        [data-page="contact"] .gv-pt-back b { font-size: .9rem; line-height: 1.3; word-break: break-word; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+        [data-page="contact"] .gv-pt-act { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; padding: 6px 9px; border-radius: 3px;
+            background: rgb(var(--c)); color: #04131a; font-weight: 700; font-size: .78rem; line-height: 1.2; text-decoration: none; }
+        [data-page="contact"] .gv-pt-close { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 3px;
+            background: rgba(0, 0, 0, .3); color: #f6f1e3; cursor: pointer; }
+        [data-page="contact"] .gv-pt-key { display: flex; flex-wrap: wrap; gap: 16px; margin: 22px 0 0; padding: 0; list-style: none; font: 500 .8rem/1 'Poppins', system-ui, sans-serif; color: rgba(246, 241, 227, .6); }
+        [data-page="contact"] .gv-pt-key li { display: flex; align-items: center; gap: 7px; }
+        [data-page="contact"] .gv-pt-key li::before { content: ''; width: 12px; height: 12px; border-radius: 3px; background: rgb(var(--c)); box-shadow: 0 0 10px rgba(var(--c), .6); }
+        [data-page="contact"] .gv-pt-key .is-contact { --c: 92, 225, 230; } [data-page="contact"] .gv-pt-key .is-social { --c: 180, 140, 255; }
+        [data-page="contact"] .gv-pt-key .is-people { --c: 255, 195, 92; } [data-page="contact"] .gv-pt-key .is-ai { --c: 61, 220, 132; }
+        [data-page="contact"] .gv-chat-more { text-align: center; margin: 18px 0 0; }
+        [data-page="contact"] .gv-chat-more a { color: #5ce1e6; font: 600 .9rem/1 'Poppins', system-ui, sans-serif; text-decoration: none; }
+        @media (max-width: 560px) {
+            [data-page="contact"] .gv-pt { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+            [data-page="contact"] .gv-pt-page { padding-top: 24px; }
+        }
+        @media (prefers-reduced-motion: reduce) { [data-page="contact"] .gv-pt-tile { animation: none; } [data-page="contact"] .gv-pt-inner { transition: none; } }
     </style>
 </head>
 <body data-page="contact">
