@@ -3,6 +3,13 @@
 
     const { esc, icon, img, D, speakerSlugs, speakerHref, eventHref, MAIN_SITE } = window.GV;
     const STORAGE_KEY = 'gv_contact_chat_v6';
+    // The chat runs on the main site (genvision2027.onrender.com/chat/), so nothing a visitor types passes through
+    // the IITB server. On the IITB site this page shows the contact details as periodic-table tiles and a button to it.
+    const CHAT_MODE = (() => {
+        try { if (MAIN_SITE && location.origin === new URL(MAIN_SITE).origin) return true; } catch (_) { /* ignore */ }
+        return /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]chatmode=1\b/.test(location.search); // for local testing
+    })();
+    const CHAT_URL = () => `${MAIN_SITE}/chat/?from=${encodeURIComponent(new URL('.', location.href).href)}`;
     // The AI assistant on the main site; it answers only from the website's content. Used when the quick answers below don't fit.
     const AI_ENDPOINT = MAIN_SITE ? `${MAIN_SITE}/api/chat` : '';
 
@@ -96,7 +103,7 @@
 
     // ---------- live status (registration, payments, fee, stay, full events) from the main site ----------
     let LIVE = null;
-    const liveReady = MAIN_SITE ? fetch(`${MAIN_SITE}/api/chat/status`, { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).then(d => { LIVE = d; return d; }).catch(() => null) : Promise.resolve(null);
+    const liveReady = MAIN_SITE && CHAT_MODE ? fetch(`${MAIN_SITE}/api/chat/status`, { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).then(d => { LIVE = d; return d; }).catch(() => null) : Promise.resolve(null);
     const LIVE_Q = /\b(availab\w*|full|vacan\w*|rooms?|hostel|accommodation|accomodation|stay|waitlist\w*|open|opened|closed|close|paused|left|seats?|status|fee|fees|cost|price|charges?|payment|pay)\b/i;
     function liveAnswer(q, events) {
         if (!LIVE) return null;
@@ -420,56 +427,93 @@
         return local;
     }
 
-    // e-mail, phone, address, social links and the overall coordinators, for anyone who would rather not chat
-    function contactDetails(data) {
-        const isPlaceholder = v => !v || /example\.com|your-email/i.test(v) || /^[+\d\s-]*$/.test(v) && !/[1-9]/.test(v.replace(/^\+91/, ''));
+    // ---------- the IITB Contact page: contact details as a periodic table ----------
+    const isPlaceholder = v => !v || /example\.com|your-email/i.test(v) || /^[+\d\s-]*$/.test(v) && !/[1-9]/.test(v.replace(/^\+91/, ''));
+    // an element symbol from a name: "Ravi Kumawat" → Rk, "Sarvesh" → Sr
+    const symbolOf = name => {
+        const w = text(name).replace(/^(dr|prof|mr|ms|mrs)\.?\s+/i, '').split(/\s+/).filter(Boolean);
+        if (!w.length) return '?';
+        if (w.length > 1) return w[0][0].toUpperCase() + w[w.length - 1][0].toLowerCase();
+        const rest = w[0].slice(1).match(/[bcdfghjklmnpqrstvwxz]/i);
+        return w[0][0].toUpperCase() + (rest ? rest[0].toLowerCase() : (w[0][1] || '').toLowerCase());
+    };
+    function periodicTable(data) {
         const c = data.contact || {}, f = data.footer || {};
-        const mail = !isPlaceholder(c.email) ? c.email : !isPlaceholder(f.email) ? f.email : '';
+        const mail = !isPlaceholder(c.email) ? c.email : !isPlaceholder(f.email) ? f.email : pickEmail(data);
         const phone = !isPlaceholder(c.phone) ? c.phone : !isPlaceholder(f.phone) ? f.phone : '';
         const address = c.address || f.address || '';
         const mapQuery = f.mapQuery || address;
-        const socials = [
-            [f.instagram, 'Instagram', 'Instagram'],
-            [f.linkedin, 'Linkedin', 'LinkedIn'],
-            [f.youtube, 'Youtube', 'YouTube'],
-            [c.link1, 'Globe', c.link1Label || 'Link'],
-            [c.link2, 'Globe', c.link2Label || 'Website']
-        ].filter(([url], i, all) => url && all.findIndex(([u]) => u === url) === i);
-        const people = ((data.team && data.team.items) || []).filter(p => p.name && p.name !== 'Name' && D.teamRank(p.role) === 0)
-            .sort((a, b) => b.name.trim().localeCompare(a.name.trim(), undefined, { sensitivity: 'base' }));
-        const card = (url, iconName, label, value, external) => `
-            <a class="gv-contact-card" href="${esc(url)}"${external ? ' target="_blank" rel="noreferrer"' : ''}>
-                <span class="gv-contact-icon">${icon(iconName)}</span>
-                <span class="gv-contact-text"><small>${label}</small><b>${esc(value)}</b></span>
-                ${icon('ArrowUpRight', 24, 'gv-contact-go')}
-            </a>`;
-        const contactLine = p => !p.contact ? ''
-            : /@/.test(p.contact) ? `<a href="mailto:${esc(p.contact)}">${esc(p.contact)}</a>`
-            : /\d{5,}/.test(p.contact.replace(/\s/g, '')) ? `<a href="tel:${esc(p.contact.replace(/\s+/g, ''))}">${esc(p.contact)}</a>`
-            : `<span>${esc(p.contact)}</span>`;
-        if (!mail && !phone && !address && !socials.length && !people.length) return '';
-        return `
-            <section class="gv-contact-direct" aria-label="Contact details">
-                <h2>Reach us directly</h2>
-                <div class="gv-contact-cards">
-                    ${mail ? card(`mailto:${mail}`, 'Mail', 'Email us', mail) : ''}
-                    ${phone ? card(`tel:${phone.replace(/\s+/g, '')}`, 'Phone', 'Call us', phone) : ''}
-                    ${address ? card(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`, 'MapPin', 'Visit us', address, true) : ''}
-                    ${socials.length ? `<div class="gv-contact-socials"><small>Follow Genvision</small><div>
-                        ${socials.map(([url, iconName, label]) => `<a href="${esc(url)}" target="_blank" rel="noreferrer" aria-label="${esc(label)}">${icon(iconName)}<span>${esc(label)}</span></a>`).join('')}
-                    </div></div>` : ''}
+        const tiles = [];
+        const add = t => tiles.push({ ...t, n: tiles.length + 1 });
+        if (mail) add({ sym: 'Em', name: 'Email', group: 'contact', value: mail, href: `mailto:${mail}`, action: 'Send an e-mail' });
+        if (phone) add({ sym: 'Ph', name: 'Phone', group: 'contact', value: phone, href: `tel:${phone.replace(/\s+/g, '')}`, action: 'Call us' });
+        if (address) add({ sym: 'Ad', name: 'Venue', group: 'contact', value: address, href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`, action: 'Open in Maps', ext: true });
+        [[f.instagram, 'Ig', 'Instagram'], [f.linkedin, 'In', 'LinkedIn'], [f.youtube, 'Yt', 'YouTube'], [c.link1, 'Lk', c.link1Label || 'Link'], [c.link2, 'Wb', c.link2Label || 'Website']]
+            .filter(([url], i, all) => url && all.findIndex(([u]) => u === url) === i)
+            .forEach(([url, sym, name]) => add({ sym, name, group: 'social', value: `Follow Genvision on ${name}`, href: url, action: `Open ${name}`, ext: true }));
+        ((data.team && data.team.items) || []).filter(p => p.name && p.name !== 'Name' && D.teamRank(p.role) === 0)
+            .sort((a, b) => a.name.trim().localeCompare(b.name.trim(), undefined, { sensitivity: 'base' }))
+            .forEach(p => {
+                const ct = text(p.contact), isMail = /@/.test(ct), isTel = /\d{5,}/.test(ct.replace(/\s/g, ''));
+                add({ sym: symbolOf(p.name), name: p.name.trim(), group: 'people', role: p.role || 'Overall Coordinator', photo: p.img ? img(p.img) : '', value: ct,
+                    href: isMail ? `mailto:${ct}` : isTel ? `tel:${ct.replace(/\s+/g, '')}` : '', action: isMail ? 'Send an e-mail' : isTel ? 'Call' : '' });
+            });
+        const tile = t => `
+            <div class="gv-pt-tile is-${t.group}" role="listitem" style="--i:${t.n - 1}">
+                <div class="gv-pt-inner">
+                    <button type="button" class="gv-pt-face gv-pt-front" aria-expanded="false" aria-label="${esc(t.name)}: show details">
+                        <i class="n">${t.n}</i><b>${esc(t.sym)}</b><span class="nm">${esc(t.name)}</span><small>${esc(t.role || (t.group === 'social' ? 'Social' : 'Contact'))}</small>
+                    </button>
+                    <div class="gv-pt-face gv-pt-back" aria-hidden="true">
+                        ${t.photo ? `<img src="${esc(t.photo)}" alt="" loading="lazy">` : ''}
+                        <small>${esc(t.name)}</small>
+                        ${t.value ? `<b>${esc(t.value)}</b>` : ''}
+                        ${t.href ? `<a class="gv-pt-act" href="${esc(t.href)}"${t.ext ? ' target="_blank" rel="noreferrer"' : ''} tabindex="-1">${esc(t.action)} ${icon('ArrowUpRight', 14)}</a>` : ''}
+                        <button type="button" class="gv-pt-close" aria-label="Flip back" tabindex="-1">${icon('X', 15)}</button>
+                    </div>
                 </div>
-                ${people.length ? `<div class="gv-contact-people"><h2>Overall Coordinators</h2><div class="gv-contact-people-grid">
-                    ${people.map(p => `<div class="gv-contact-person">
-                        ${p.img ? `<img src="${esc(img(p.img))}" alt="">` : `<span class="gv-contact-avatar">${esc(p.name.trim().charAt(0))}</span>`}
-                        <div><b>${esc(p.name)}</b>${p.role ? `<small>${esc(p.role)}</small>` : ''}${contactLine(p)}</div>
-                    </div>`).join('')}
-                </div></div>` : ''}
+            </div>`;
+        const chatN = tiles.length + 1;
+        return `
+            <section class="gv-pt-page" aria-labelledby="gv-pt-title">
+                <header class="gv-pt-head">
+                    <small>Genvision 2027 · Contact</small>
+                    <h1 id="gv-pt-title">The elements of <em>getting in touch</em></h1>
+                    <p>Tap a tile to flip it.</p>
+                </header>
+                <div class="gv-pt" role="list">
+                    ${tiles.map(tile).join('')}
+                    <a class="gv-pt-tile is-ai is-wide gv-chat-open" role="listitem" href="${esc(CHAT_URL())}" style="--i:${chatN - 1}">
+                        <span class="gv-pt-face gv-pt-front"><i class="n">${chatN}</i><b>Ch</b><span class="nm">Chat with us</span><small>Ask anything about Genvision 2027 ${icon('ArrowUpRight', 14)}</small></span>
+                    </a>
+                </div>
+                <ul class="gv-pt-key" aria-label="Key">
+                    <li class="is-contact">Contact</li><li class="is-social">Social</li><li class="is-people">Overall Coordinators</li><li class="is-ai">Chat</li>
+                </ul>
             </section>`;
+    }
+    function wireTable(main) {
+        const flip = (t, on) => {
+            t.classList.toggle('is-flipped', on);
+            t.querySelector('.gv-pt-front')?.setAttribute('aria-expanded', String(on));
+            const back = t.querySelector('.gv-pt-back');
+            back?.setAttribute('aria-hidden', String(!on));
+            back?.querySelectorAll('a, button').forEach(el => { el.tabIndex = on ? 0 : -1; });
+        };
+        main.querySelectorAll('.gv-pt-tile:not(.gv-chat-open)').forEach(t => {
+            t.querySelector('.gv-pt-front')?.addEventListener('click', () => {
+                main.querySelectorAll('.gv-pt-tile.is-flipped').forEach(o => { if (o !== t) flip(o, false); });
+                flip(t, true);
+                t.querySelector('.gv-pt-back a, .gv-pt-close')?.focus({ preventScroll: true });
+            });
+            t.querySelector('.gv-pt-close')?.addEventListener('click', () => { flip(t, false); t.querySelector('.gv-pt-front')?.focus({ preventScroll: true }); });
+        });
+        main.addEventListener('keydown', e => { if (e.key === 'Escape') main.querySelectorAll('.gv-pt-tile.is-flipped').forEach(o => flip(o, false)); });
     }
 
     window.GV.start(data => {
         const email = pickEmail(data);
+        if (!CHAT_MODE) return { html: periodicTable(data), title: 'Contact', after: main => wireTable(main) };
 
         const html = `
             <main class="gv-chat-wrap">
@@ -491,7 +535,7 @@
                         <button type="button" class="gv-chat-send" aria-label="Send">${getSendIcon()}</button>
                     </div>
                 </section>
-                ${contactDetails(data)}
+                <p class="gv-chat-more"><a href="contact.html">All contact details ${icon('ArrowUpRight', 14)}</a></p>
             </main>
         `;
 
