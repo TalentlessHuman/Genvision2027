@@ -3033,3 +3033,14 @@ html.gv-warping main { will-change: transform; }
   background: radial-gradient(circle 5px at 50% 50%, rgba(255, 210, 140, .95), rgba(255, 170, 80, .25) 60%, transparent 70%) 0 0 / 11% 100% repeat-x;
   filter: drop-shadow(0 0 10px rgba(255, 190, 110, .6)); opacity: .8; }
 .gv-spfly-photo > img.gv-spfly-cut.is-cover { object-fit: cover; object-position: 50% 50%; filter: none; }
+
+/* Contact transition: element tiles lock into a periodic table */
+.gv-fx-pt { position: absolute; inset: 0; transform-origin: 50% 55%; }
+.gv-fx-el { --c: 92, 225, 230; position: absolute; display: flex; flex-direction: column; padding: 7px 9px; border-radius: 3px; color: #f6f1e3; font-family: 'Poppins', system-ui, sans-serif;
+    background: linear-gradient(160deg, rgba(var(--c), .22), rgba(var(--c), .06) 65%), #0b1a22; box-shadow: inset 0 0 18px rgba(var(--c), .14), 0 10px 24px rgba(0, 0, 0, .45); }
+.gv-fx-el.is-social { --c: 180, 140, 255; } .gv-fx-el.is-people { --c: 255, 195, 92; } .gv-fx-el.is-ai { --c: 61, 220, 132; }
+.gv-fx-el i { font-style: normal; font-size: .62rem; font-weight: 600; color: rgba(var(--c), .95); }
+.gv-fx-el b { margin: auto 0 2px; font-size: clamp(1.4rem, 3vw, 2.3rem); line-height: 1; font-weight: 700; color: rgb(var(--c)); text-shadow: 0 0 18px rgba(var(--c), .5); }
+.gv-fx-el small { font-size: .6rem; color: rgba(246, 241, 227, .7); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gv-fx-pthead { position: absolute; left: 50%; transform: translate(-50%, 0); white-space: nowrap; font: 700 clamp(1.6rem, 4vw, 2.8rem)/1 'Poppins', system-ui, sans-serif; color: #f6f1e3; opacity: 0; }
+.gv-fx-pthead em { font-style: normal; color: #5ce1e6; text-shadow: 0 0 24px rgba(92, 225, 230, .45); }
