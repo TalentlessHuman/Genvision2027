@@ -79,6 +79,9 @@
         setTimeout(() => { navArrive = null; }, 1800 - elapsed);
     }
 
+    // the element tiles of the Contact transition: [symbol, name, group]
+    const NAV_PT = [['Em', 'Email', 'contact'], ['Ph', 'Phone', 'contact'], ['Ad', 'Venue', 'contact'], ['Ch', 'Chat', 'ai'], ['Oc', 'Coordinators', 'people'], ['Gv', 'Genvision', 'people'],
+        ['Ig', 'Instagram', 'social'], ['In', 'LinkedIn', 'social'], ['Yt', 'YouTube', 'social'], ['Bs', 'BSBE', 'contact'], ['Ib', 'IIT Bombay', 'contact'], ['Hi', 'Hello', 'ai']];
     const NAV_FX = {
         // Events: the lights go down like a cinema, then the marquee sign comes out of the screen toward you
         // and lands where it sits on the Events page; its bulbs flicker on, and the Events page opens under it
@@ -480,7 +483,40 @@
         },
         // Contact: a chat bubble pops up with typing dots, grows into the chat window where it sits on the Contact
         // page, and the team's header and first message appear
+        // Contact: element tiles (Em, Ph, Ad, ...) tumble in from all sides and lock into a periodic table,
+        // "Get in touch" lights up, then the table comes forward onto the Contact page
         contact(stage, lite) {
+            const T = lite ? .85 : 1, vw = window.innerWidth, vh = window.innerHeight;
+            const els = NAV_PT;
+            const cols = vw < 640 ? 4 : 6, size = Math.min(vw < 640 ? 74 : 104, (vw - 48) / cols - 8), gap = 8;
+            const rows = Math.ceil(els.length / cols), gw = cols * size + (cols - 1) * gap, gh = rows * size + (rows - 1) * gap;
+            const x0 = (vw - gw) / 2, y0 = (vh - gh) / 2 + 26;
+            stage.innerHTML = `<i class="gv-navfx-flash is-contact"></i><div class="gv-fx-pt">${els.map(([sym, nm, g], i) =>
+                `<span class="gv-fx-el is-${g}" style="left:${x0 + (i % cols) * (size + gap)}px;top:${y0 + Math.floor(i / cols) * (size + gap)}px;width:${size}px;height:${size}px"><i>${i + 1}</i><b>${sym}</b><small>${nm}</small></span>`).join('')}</div>
+                <div class="gv-fx-pthead" style="top:${Math.max(70, y0 - 70)}px">Get in <em>touch</em></div>`;
+            stage.querySelector('.gv-navfx-flash').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320 * T, easing: 'ease-in', fill: 'forwards' });
+            const tiles = [...stage.querySelectorAll('.gv-fx-el')];
+            tiles.forEach((t, i) => {
+                const a = (i * 137.5) * Math.PI / 180, r = Math.max(vw, vh) * .75;
+                t.animate([
+                    { transform: `translate(${Math.cos(a) * r}px, ${Math.sin(a) * r}px) rotate(${(i % 2 ? 1 : -1) * (120 + i * 17)}deg) scale(.6)`, opacity: 0 },
+                    { opacity: 1, offset: .3 },
+                    { transform: 'translate(0, 0) rotate(0deg) scale(1.06)', opacity: 1, offset: .85 },
+                    { transform: 'none', opacity: 1 }
+                ], { duration: 760 * T, delay: (180 + i * 45) * T, easing: 'cubic-bezier(.2,.75,.25,1)', fill: 'both' });
+                // each tile lights up as it locks in
+                t.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(1.9)' }, { filter: 'brightness(1)' }], { duration: 320 * T, delay: (180 + i * 45 + 640) * T, fill: 'both' });
+            });
+            const head = stage.querySelector('.gv-fx-pthead');
+            head.animate([{ opacity: 0, transform: 'translate(-50%, 10px)', letterSpacing: '.3em' }, { opacity: 1, transform: 'translate(-50%, 0)', letterSpacing: '0em' }], { duration: 520 * T, delay: 1150 * T, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'both' });
+            // the table comes forward and opens onto the page
+            const pt = stage.querySelector('.gv-fx-pt');
+            pt.animate([{ transform: 'none', opacity: 1, filter: 'blur(0)' }, { transform: 'scale(1.5)', opacity: 0, filter: 'blur(4px)' }], { duration: 520 * T, delay: 1750 * T, easing: 'cubic-bezier(.5,0,.8,.4)', fill: 'both' });
+            head.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 360 * T, delay: 1750 * T, fill: 'forwards', composite: 'replace' });
+            return 2280 * T;
+        },
+        // Chat with us (Contact page → the chat on the main site): a typing bubble pops up and grows into the chat window
+        chat(stage, lite) {
             let logo = '';
             try { const c = JSON.parse(localStorage.getItem('gv_static_content') || 'null'); logo = img(c?.brand?.logo || D.initial?.brand?.logo || ''); } catch { /* no logo */ }
             const vw = window.innerWidth, vh = window.innerHeight, box = navChatBox(), T = lite ? .85 : 1;
@@ -864,9 +900,28 @@
                 return 2250;
             };
         },
-        // Contact: the team says goodbye, the chat window folds back into a bubble and pops away
+        // Back from Contact: the periodic table comes back together, then its tiles drop away one by one
         contact(stage, lite) {
             navEndFrame(stage, 'contact', lite);
+            return () => {
+                const pt = stage.querySelector('.gv-fx-pt'), head = stage.querySelector('.gv-fx-pthead'), vh = window.innerHeight;
+                if (!pt) { liftWash(stage, 300); return 1000; }
+                pt.animate([{ transform: 'scale(1.5)', opacity: 0, filter: 'blur(4px)' }, { transform: 'none', opacity: 1, filter: 'blur(0)' }], fwd(650, 100, 'cubic-bezier(.2,.7,.3,1)'));
+                if (head) { head.textContent = 'See you soon'; head.animate([{ opacity: 0, transform: 'translate(-50%, 10px)' }, { opacity: 1, transform: 'translate(-50%, 0)' }], fwd(450, 500)); }
+                const tiles = [...stage.querySelectorAll('.gv-fx-el')];
+                tiles.forEach((t, i) => {
+                    const j = tiles.length - 1 - i;
+                    t.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-10px) rotate(0deg)', opacity: 1, offset: .2 }, { transform: `translateY(${vh * .7}px) rotate(${(i % 2 ? 1 : -1) * (25 + (i % 5) * 9)}deg)`, opacity: 0 }],
+                        fwd(650, 1150 + j * 50, 'cubic-bezier(.5,0,.8,.4)'));
+                });
+                head?.animate([{ opacity: 1 }, { opacity: 0 }], { ...fwd(350, 1500 + tiles.length * 50), composite: 'replace' });
+                liftWash(stage, 1550 + tiles.length * 50, 650);
+                return 2250 + tiles.length * 50;
+            };
+        },
+        // Back from the chat: the team says goodbye, the chat window folds back into a bubble and pops away
+        chat(stage, lite) {
+            navEndFrame(stage, 'chat', lite);
             return () => {
                 const vw = window.innerWidth, vh = window.innerHeight, box = navChatBox(), chat = stage.querySelector('.gv-fx-chat');
                 if (!chat) { liftWash(stage, 300); return 1000; }
@@ -1477,6 +1532,11 @@
             const reg = e.target.closest?.('a.register-top, .side-menu a[href$="/participant"], a[href*="/participant?event="]');
             if (reg && !e.defaultPrevented && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && !navReduced() && Element.prototype.animate) {
                 e.preventDefault(); document.querySelector('.gv-menu-layer')?.setAttribute('hidden', ''); runNavFx('portal', reg.href); return;
+            }
+            // "Chat with us" on the Contact page: opens the chat on the main site
+            const chat = e.target.closest?.('a.gv-chat-open');
+            if (chat && !e.defaultPrevented && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && chat.target !== '_blank' && !navReduced() && Element.prototype.animate) {
+                e.preventDefault(); runNavFx('chat', chat.href); return;
             }
             // an event poster or ticket on the Events page (or another event on an event page): the ticket tears, the poster grows
             const ok = el => el && !e.defaultPrevented && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && el.target !== '_blank' && !navReduced() && Element.prototype.animate;
