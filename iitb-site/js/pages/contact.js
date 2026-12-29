@@ -6,7 +6,8 @@
     // The chat runs on the main site (genvision2027.onrender.com/chat/), so nothing a visitor types passes through
     // the IITB server. On the IITB site this page shows the contact details as periodic-table tiles and a button to it.
     const CHAT_MODE = (() => {
-        try { if (MAIN_SITE && location.origin === new URL(MAIN_SITE).origin) return true; } catch (_) { /* ignore */ }
+        // The chat page is /chat/ on the main site; the Contact page itself (same server) shows the periodic table.
+        try { if (MAIN_SITE && location.origin === new URL(MAIN_SITE).origin && /^\/chat(\/|$)/.test(location.pathname)) return true; } catch (_) { /* ignore */ }
         return /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]chatmode=1\b/.test(location.search); // for local testing
     })();
     const CHAT_URL = () => `${MAIN_SITE}/chat/?from=${encodeURIComponent(new URL('.', location.href).href)}`;
