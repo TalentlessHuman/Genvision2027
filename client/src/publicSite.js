@@ -1,13 +1,13 @@
-// The public website (home, events, schedule, ...) is the plain HTML copy hosted by IIT Bombay.
-// This app keeps only the participant dashboard (/participant), the admin (/admin) and Bio-Arcade (/game);
-// every other page sends visitors to the IITB site. Set VITE_PUBLIC_SITE_URL to change the address.
-const base = (import.meta.env.VITE_PUBLIC_SITE_URL || 'https://www.bio.iitb.ac.in/genvision').replace(/\/+$/, '') + '/';
+// The public website (home, events, schedule, ...) is the plain HTML site served by this same server
+// (iitb-site/, at / ; iitb.ac.in only links here). This app keeps only the participant dashboard (/participant),
+// the admin (/admin) and Bio-Arcade (/game); links to other pages open the website's .html pages.
+const base = window.location.origin + '/';
 const isLocal = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname);
 export const PUBLIC_SITE = isLocal ? '' : base;
 
 const FILES = {
     '/': 'index.html', '/about': 'about.html', '/events': 'events.html', '/schedule': 'schedule.html',
-    '/team': 'team.html', '/speakers': 'speakers.html', '/gallery': 'gallery.html', '/faq': 'faq.html',
+    '/team': 'team.html', '/speakers': 'speakers.html', '/gallery': 'gallery.html', '/faq': 'index.html',
     '/feedback': 'feedback.html', '/testimonials': 'feedback.html', '/nearby': 'stay-food.html', '/contact': 'contact.html'
 };
 const APP_PATHS = ['/participant', '/admin', '/game'];
