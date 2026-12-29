@@ -40,10 +40,10 @@
 
     // Star positions (in % of the constellation's box) and the lines joining them (a minimum spanning tree).
     // Each star has a name label under it, so stars keep a label's width apart sideways or a label's height apart
-    // up and down (measured on a constellation about 360 px wide; wider screens only add room).
-    // Big teams also get a second, wider layout (about 760 px) for when they span two columns.
-    const GAP_X = 100, GAP_Y = 78;
-    function layout(group, fieldH, boxW = 360, salt = '') {
+    // up and down (planned for a constellation 300 px wide, the narrowest the page makes one; wider screens only add room).
+    // Big teams also get a second, wider layout (at least 640 px) for when they span two columns.
+    const GAP_X = 100, GAP_Y = 90;
+    function layout(group, fieldH, boxW = 300, salt = '') {
         const R = rng(group.key + salt), n = group.people.length, pts = [];
         const room = (p, q) => Math.max(Math.abs(p[0] - q[0]) * boxW / 100 / GAP_X, Math.abs(p[1] - q[1]) * fieldH / 100 / GAP_Y);
         for (let i = 0; i < n; i++) {
@@ -75,10 +75,10 @@
         const thumb = person => person.img ? (cloudImg(img(person.img), 'c_fill,g_face,w_96,h_96') || img(person.img)) : '';
 
         const constellation = (g, gi) => {
-            const n = g.people.length, h = g.key === 'oc' ? 320 : Math.round(Math.max(300, 130 + n * 46));
+            const n = g.people.length, h = g.key === 'oc' ? 320 : Math.round(Math.max(300, 130 + n * 60));
             const { pts, edges } = layout(g, h - 52), tint = gi === 0 ? '#ffd27a' : TINTS[gi % TINTS.length];
-            const wide = g.key !== 'oc' && n >= 10, hw = Math.round(Math.max(300, 150 + n * 24));
-            const W = wide ? layout(g, hw - 52, 760, ':wide') : null;
+            const wide = g.key !== 'oc' && n >= 10, hw = Math.round(Math.max(300, 150 + n * 31));
+            const W = wide ? layout(g, hw - 52, 640, ':wide') : null;
             const lines = (L, cls) => `<svg class="gv-const-lines${cls}" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${L.edges.map(([a, b]) => `<line x1="${L.pts[a][0].toFixed(1)}" y1="${L.pts[a][1].toFixed(1)}" x2="${L.pts[b][0].toFixed(1)}" y2="${L.pts[b][1].toFixed(1)}"/>`).join('')}</svg>`;
             return `
             <figure class="gv-const${g.key === 'oc' ? ' is-guiding' : ''}${wide ? ' is-wide' : ''}" style="--tint:${tint};--h:${h}px${wide ? `;--hw:${hw}px` : ''}">
