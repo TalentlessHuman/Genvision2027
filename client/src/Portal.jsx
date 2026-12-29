@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { dashTourDone, startDashTour } from './dashTour.js';
 import api from './api';
 
 const token = () => localStorage.getItem('gv_participant_token');
@@ -55,6 +56,14 @@ function Portal({ onClose }) {
   const [eventForms, setEventForms] = useState({});
   // Message shown right under an event row: why a registration didn't go through, or what happened.
   const [eventNotes, setEventNotes] = useState({});
+  // First time a participant sees their dashboard in this browser: a short spotlight tour of it.
+  const tourTried = useRef(false);
+  useEffect(() => {
+    if (!user || !config || doors || tourTried.current || dashTourDone()) return undefined;
+    tourTried.current = true;
+    const t = setTimeout(() => { if (document.querySelector('.gv-dash .gv-badge')) startDashTour(String(user.name || '').trim().split(/\s+/)[0]); }, 1200);
+    return () => clearTimeout(t);
+  }, [user, config, doors]);
   const noteEvent = (eventId, text, ok = false) => setEventNotes(notes => ({ ...notes, [eventId]: text ? { text, ok } : null }));
   const setEventForm = (eventId, patch) => {
     setEventForms(forms => ({ ...forms, [eventId]: { ...forms[eventId], ...patch } }));
@@ -464,6 +473,7 @@ function Portal({ onClose }) {
                   <div className="gv-journey">
                     <div className="gv-journey-head">
                       <h3>Hi {String(user.name || '').trim().split(/\s+/)[0]}, here's your journey</h3>
+                      <button type="button" className="gv-dash-tour" onClick={() => startDashTour(String(user.name || '').trim().split(/\s+/)[0])}>Take the tour</button>
                       <button type="button" className="gv-dash-logout" onClick={logout}>Log out</button>
                     </div>
                     <ol className="gv-journey-line">

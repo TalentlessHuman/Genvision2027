@@ -587,3 +587,34 @@ html:has(.gv-portal-login) {
 #root .gv-portal-page:has(.gv-dash)::before{opacity:0 !important}
 /* short description on events that take an application (e.g. Poster Presentation – Phase 2) */
 #root .gv-dash .gv-portal-event>.gv-event-desc{grid-column:2 / -1;margin:0;padding:8px 12px;border-radius:4px;background:#eef8f9;color:#14454d;font:500 .88rem/1.5 'Overpass',sans-serif;box-shadow:inset 3px 0 0 #00879a}
+
+/* ---- dashboard tour (dashTour.js): page dims, a glowing spotlight moves over each part, a caption card follows ---- */
+.gv-tour{position:fixed;inset:0;z-index:2147483000;pointer-events:none;opacity:0;transition:opacity .3s ease}
+.gv-tour.is-on{opacity:1}
+.gv-tour-block{position:absolute;inset:0;pointer-events:auto}
+.gv-tour-hole{position:fixed;border-radius:8px;pointer-events:none;box-shadow:0 0 0 200vmax rgba(2,6,15,.74),0 0 0 2px #5ce1e6,0 0 26px rgba(92,225,230,.55),inset 0 0 18px rgba(92,225,230,.18);transition:left .45s cubic-bezier(.2,.8,.2,1),top .45s cubic-bezier(.2,.8,.2,1),width .45s cubic-bezier(.2,.8,.2,1),height .45s cubic-bezier(.2,.8,.2,1),box-shadow .3s}
+.gv-tour-hole.is-center{box-shadow:0 0 0 200vmax rgba(2,6,15,.78)}
+.gv-tour-card{position:fixed;width:min(340px,calc(100vw - 24px));padding:18px 18px 14px;border-radius:6px;pointer-events:auto;color:#eef4fb;background:linear-gradient(160deg,rgba(14,26,52,.98),rgba(5,10,24,.98));box-shadow:0 18px 50px rgba(0,0,0,.6),0 0 34px rgba(92,225,230,.22);transition:left .45s cubic-bezier(.2,.8,.2,1),top .45s cubic-bezier(.2,.8,.2,1);text-align:left}
+.gv-tour-card.is-in{animation:gvTourIn .35s ease both}
+@keyframes gvTourIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.gv-tour-card .gv-tour-count{margin:0 0 6px;font:600 10.5px 'DM Sans',sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#5ce1e6}
+.gv-tour-card h2{margin:0 0 6px;font:700 19px/1.25 'DM Sans',sans-serif;color:#fff;text-align:left;letter-spacing:0;text-transform:none}
+.gv-tour-card .gv-tour-text{margin:0 0 14px;font:400 14px/1.5 'DM Sans',sans-serif;color:rgba(238,244,251,.82)}
+.gv-tour-acts{display:flex;align-items:center;gap:8px}
+.gv-tour-acts span{flex:1}
+.gv-tour-acts button{cursor:pointer;border:0;border-radius:3px;font:600 13px 'DM Sans',sans-serif;padding:9px 14px}
+.gv-tour-next{background:#5ce1e6;color:#02060f;box-shadow:0 0 18px rgba(92,225,230,.35)}
+.gv-tour-next:hover,.gv-tour-next:focus-visible{box-shadow:0 0 26px rgba(92,225,230,.6);outline:none}
+.gv-tour-back{background:rgba(255,255,255,.08);color:#eef4fb}
+.gv-tour-back:hover,.gv-tour-back:focus-visible{background:rgba(255,255,255,.16);outline:none}
+.gv-tour-skip{background:none!important;padding-left:0!important;color:rgba(238,244,251,.6)}
+.gv-tour-skip:hover,.gv-tour-skip:focus-visible{color:#fff;outline:none;text-decoration:underline}
+.gv-tour-acts button[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){.gv-tour-hole,.gv-tour-card{transition:none}.gv-tour-card.is-in{animation:none}}
+/* "Take the tour" next to Log out */
+#root .gv-dash .gv-dash-tour{flex:none;margin-left:auto;padding:8px 14px;border:0;border-radius:3px;background:rgba(92,225,230,.14);color:#5ce1e6;cursor:pointer;font:600 .85rem 'DM Sans',sans-serif}
+#root .gv-dash .gv-dash-tour:hover{background:rgba(92,225,230,.24)}
+#root .gv-dash .gv-dash-tour + .gv-dash-logout{margin-left:8px}
+#root .gv-dash .gv-journey .gv-dash-tour{background:rgba(15,118,110,.12);color:var(--teal,#0f766e)}
+#root .gv-dash .gv-journey .gv-dash-tour:hover{background:rgba(15,118,110,.2)}
+@media (max-width:560px){#root .gv-journey-head{flex-wrap:wrap}#root .gv-journey-head h3{flex:1 1 100%}#root .gv-dash .gv-dash-tour{margin-left:0}}
