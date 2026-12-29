@@ -1,7 +1,7 @@
 /*
  * Team page as a night sky: every member is a star, every team a constellation.
  * Overall Coordinators are the golden guiding stars; Managers shine brighter than Coordinators.
- * Hover or tap a star to see the person's portrait (face-centred crop), name and role.
+ * Every star carries a small label with the person's photo and name; hover or tap it for the full portrait and role.
  */
 (function () {
     'use strict';
@@ -39,15 +39,20 @@
     const roleLine = person => String(person.role || '').split(' · ').map(p => p.trim()).filter(Boolean).join(' · ');
 
     // Star positions (in % of the constellation's box) and the lines joining them (a minimum spanning tree).
-    function layout(group) {
-        const R = rng(group.key), n = group.people.length, pts = [];
-        const minD = Math.max(9, 30 - n * 1.2);
+    // Each star has a name label under it, so stars keep a label's width apart sideways or a label's height apart
+    // up and down (measured on a constellation about 360 px wide; wider screens only add room).
+    // Big teams also get a second, wider layout (about 760 px) for when they span two columns.
+    const GAP_X = 100, GAP_Y = 78;
+    function layout(group, fieldH, boxW = 360, salt = '') {
+        const R = rng(group.key + salt), n = group.people.length, pts = [];
+        const room = (p, q) => Math.max(Math.abs(p[0] - q[0]) * boxW / 100 / GAP_X, Math.abs(p[1] - q[1]) * fieldH / 100 / GAP_Y);
         for (let i = 0; i < n; i++) {
-            let best = null;
-            for (let tries = 0; tries < 300; tries++) {
-                const p = i === 0 ? [50 + (R() - .5) * 10, 40 + (R() - .5) * 10] : [8 + R() * 84, 8 + R() * 80];
-                if (pts.every(q => Math.hypot(q[0] - p[0], (q[1] - p[1]) * .8) >= minD)) { best = p; break; }
-                if (!best) best = p;
+            let best = null, bestRoom = -1;
+            for (let tries = 0; tries < 600; tries++) {
+                const side = 48 / boxW * 100 + 1, p = i === 0 ? [50 + (R() - .5) * 16, 12 + R() * 20] : [side + R() * (100 - 2 * side), 4 + R() * 78];
+                const r = pts.length ? Math.min(...pts.map(q => room(p, q))) : 9;
+                if (r >= 1) { best = p; break; }
+                if (r > bestRoom) { bestRoom = r; best = p; }
             }
             pts.push(best);
         }
@@ -67,20 +72,25 @@
         const groups = teamGroups(data);
         const total = new Set(groups.flatMap(g => g.people)).size;
         const face = person => person.img ? (cloudImg(img(person.img), 'c_fill,g_face,w_260,h_260') || img(person.img)) : '';
+        const thumb = person => person.img ? (cloudImg(img(person.img), 'c_fill,g_face,w_96,h_96') || img(person.img)) : '';
 
         const constellation = (g, gi) => {
-            const { pts, edges } = layout(g), tint = gi === 0 ? '#ffd27a' : TINTS[gi % TINTS.length];
-            const h = g.key === 'oc' ? 300 : Math.round(260 + g.people.length * 12);
+            const n = g.people.length, h = g.key === 'oc' ? 320 : Math.round(Math.max(300, 130 + n * 46));
+            const { pts, edges } = layout(g, h - 52), tint = gi === 0 ? '#ffd27a' : TINTS[gi % TINTS.length];
+            const wide = g.key !== 'oc' && n >= 10, hw = Math.round(Math.max(300, 150 + n * 24));
+            const W = wide ? layout(g, hw - 52, 760, ':wide') : null;
+            const lines = (L, cls) => `<svg class="gv-const-lines${cls}" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${L.edges.map(([a, b]) => `<line x1="${L.pts[a][0].toFixed(1)}" y1="${L.pts[a][1].toFixed(1)}" x2="${L.pts[b][0].toFixed(1)}" y2="${L.pts[b][1].toFixed(1)}"/>`).join('')}</svg>`;
             return `
-            <figure class="gv-const${g.key === 'oc' ? ' is-guiding' : ''}" style="--tint:${tint};--h:${h}px">
+            <figure class="gv-const${g.key === 'oc' ? ' is-guiding' : ''}${wide ? ' is-wide' : ''}" style="--tint:${tint};--h:${h}px${wide ? `;--hw:${hw}px` : ''}">
                 <div class="gv-const-field">
-                <svg class="gv-const-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${edges.map(([a, b]) => `<line x1="${pts[a][0].toFixed(1)}" y1="${pts[a][1].toFixed(1)}" x2="${pts[b][0].toFixed(1)}" y2="${pts[b][1].toFixed(1)}"/>`).join('')}</svg>
+                ${lines({ pts, edges }, wide ? ' for-narrow' : '')}${wide ? lines(W, ' for-wide') : ''}
                 ${g.people.map((p, i) => {
                     const rank = D.teamRank(p.role), size = [28, 22, 10, 10][rank];
                     const below = pts[i][1] < 38; // near the top: open the portrait downwards
                     return `
-                    <button type="button" class="gv-star r${rank}${below ? ' is-below' : ''}${pts[i][0] > 70 ? ' is-left' : pts[i][0] < 30 ? ' is-right' : ''}" style="left:${pts[i][0].toFixed(1)}%;top:${pts[i][1].toFixed(1)}%;--s:${size}px;--d:${(i * .53 % 3).toFixed(2)}s" aria-label="${esc(p.name.trim())}, ${esc(roleLine(p))}">
+                    <button type="button" class="gv-star r${rank}${below ? ' is-below' : ''}${pts[i][0] > 70 ? ' is-left' : pts[i][0] < 30 ? ' is-right' : ''}" style="--x:${pts[i][0].toFixed(1)}%;--y:${pts[i][1].toFixed(1)}%;${wide ? `--xw:${W.pts[i][0].toFixed(1)}%;--yw:${W.pts[i][1].toFixed(1)}%;` : ''}--s:${size}px;--d:${(i * .53 % 3).toFixed(2)}s" aria-label="${esc(p.name.trim())}, ${esc(roleLine(p))}">
                         ${rank <= 1 ? '<i class="gv-star-halo" aria-hidden="true"></i>' : ''}<i class="gv-star-core" aria-hidden="true"></i>${rank <= 1 ? '<i class="gv-star-diag" aria-hidden="true"></i>' : ''}
+                        <span class="gv-star-tag" aria-hidden="true">${thumb(p) ? `<img src="${esc(thumb(p))}" alt="" loading="lazy">` : `<em>${esc(D.initials(p.name))}</em>`}<span>${esc(p.name.trim())}</span></span>
                         <span class="gv-star-card" aria-hidden="true">
                             ${face(p) ? `<img src="${esc(face(p))}" alt="" loading="lazy">` : `<em>${esc(D.initials(p.name))}</em>`}
                             <b>${esc(p.name.trim())}</b><small>${esc(roleLine(p) || g.title)}</small>
@@ -97,7 +107,7 @@
                 <canvas class="gv-sky-stars" aria-hidden="true"></canvas>
                 <header class="gv-sky-head">
                     <h1>${esc(data.team.title || 'Our Team')}</h1>
-                    <p>Hover or tap a star</p>
+                    <p>Hover or tap a star for more</p>
                     <ul class="gv-sky-key" aria-label="Star key"><li class="k0"><i></i>Overall Coordinators</li><li class="k1"><i></i>Managers</li><li class="k2"><i></i>Coordinators</li></ul>
                 </header>
                 ${total ? `<div class="gv-sky-map">${groups.map(constellation).join('')}</div>`
