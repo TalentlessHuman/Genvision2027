@@ -3091,3 +3091,35 @@ html.gv-warping main { will-change: transform; }
 .gv-fx-el small { font-size: .6rem; color: rgba(246, 241, 227, .7); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gv-fx-pthead { position: absolute; left: 50%; transform: translate(-50%, 0); white-space: nowrap; font: 700 clamp(1.6rem, 4vw, 2.8rem)/1 'Poppins', system-ui, sans-serif; color: #f6f1e3; opacity: 0; }
 .gv-fx-pthead em { font-style: normal; color: #5ce1e6; text-shadow: 0 0 24px rgba(92, 225, 230, .45); }
+
+/* ---- first-visit tour (js/tour.js): the page dims, a glowing spotlight moves to each spot, a caption card follows ---- */
+.gv-tour { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; opacity: 0; transition: opacity .3s ease; }
+.gv-tour.is-on { opacity: 1; }
+.gv-tour-block { position: absolute; inset: 0; pointer-events: auto; }
+.gv-tour-hole { position: fixed; border-radius: 8px; pointer-events: none;
+    box-shadow: 0 0 0 200vmax rgba(2, 6, 15, .74), 0 0 0 2px #5ce1e6, 0 0 26px rgba(92, 225, 230, .55), inset 0 0 18px rgba(92, 225, 230, .18);
+    transition: left .45s cubic-bezier(.2, .8, .2, 1), top .45s cubic-bezier(.2, .8, .2, 1), width .45s cubic-bezier(.2, .8, .2, 1), height .45s cubic-bezier(.2, .8, .2, 1), box-shadow .3s; }
+.gv-tour-hole.is-center { box-shadow: 0 0 0 200vmax rgba(2, 6, 15, .78); }
+.gv-tour-card { position: fixed; width: min(340px, calc(100vw - 24px)); padding: 18px 18px 14px; border-radius: 6px; pointer-events: auto; color: #eef4fb;
+    background: linear-gradient(160deg, rgba(14, 26, 52, .98), rgba(5, 10, 24, .98));
+    box-shadow: 0 18px 50px rgba(0, 0, 0, .6), 0 0 34px rgba(92, 225, 230, .22);
+    transition: left .45s cubic-bezier(.2, .8, .2, 1), top .45s cubic-bezier(.2, .8, .2, 1); }
+.gv-tour-card.is-in { animation: gvTourIn .35s ease both; }
+@keyframes gvTourIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.gv-tour-count { margin: 0 0 6px; font: 600 10.5px 'Poppins', sans-serif; letter-spacing: .2em; text-transform: uppercase; color: #5ce1e6; }
+#root .gv-tour-card h2, .gv-tour-card h2 { margin: 0 0 6px; font: 700 19px/1.25 'Poppins', sans-serif; color: #fff; text-align: left; }
+.gv-tour-text { margin: 0 0 14px; font: 400 14px/1.5 'Poppins', sans-serif; color: rgba(238, 244, 251, .82); }
+.gv-tour-acts { display: flex; align-items: center; gap: 8px; }
+.gv-tour-acts span { flex: 1; }
+.gv-tour-acts button { cursor: pointer; border: 0; border-radius: 3px; font: 600 13px 'Poppins', sans-serif; padding: 9px 14px; }
+.gv-tour-next { background: #5ce1e6; color: #02060f; box-shadow: 0 0 18px rgba(92, 225, 230, .35); }
+.gv-tour-next:hover, .gv-tour-next:focus-visible { box-shadow: 0 0 26px rgba(92, 225, 230, .6); outline: none; }
+.gv-tour-back { background: rgba(255, 255, 255, .08); color: #eef4fb; }
+.gv-tour-back:hover, .gv-tour-back:focus-visible { background: rgba(255, 255, 255, .16); outline: none; }
+.gv-tour-skip { background: none !important; padding-left: 0 !important; color: rgba(238, 244, 251, .6); }
+.gv-tour-skip:hover, .gv-tour-skip:focus-visible { color: #fff; outline: none; text-decoration: underline; }
+.gv-tour-acts button[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .gv-tour-hole, .gv-tour-card { transition: none; } .gv-tour-card.is-in { animation: none; } }
+/* "Take the tour" link in the footer */
+.gv-tour-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; font: 600 13px 'Poppins', sans-serif; color: #5ce1e6 !important; text-decoration: none; }
+.gv-tour-link:hover { text-decoration: underline; }
