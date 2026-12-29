@@ -15,7 +15,7 @@ import uploadRoutes from './routes/uploads.js';
 import portalRoutes from './routes/portal.js';
 import announcementsRoutes from './routes/announcements.js';
 import chatRoutes from './routes/chat.js';
-import { gzipJson, gzipStatic, staticCacheHeaders } from './bandwidth.js';
+import { gzipJson, gzipStatic, siteStatic, staticCacheHeaders } from './bandwidth.js';
 const app=express(); const __dirname=path.dirname(fileURLToPath(import.meta.url));
 // Always load the server-local .env, regardless of the directory used to start npm.
 dotenv.config({path:path.resolve(__dirname,'../.env')});
@@ -49,10 +49,30 @@ app.get('/api/site-data', async (_req, res, next) => {
     next(error);
   }
 });
+// The public website is the plain HTML site in iitb-site/ (also deployed on iitb.ac.in, which now only links here).
+// It is served from / ; the React app keeps only the participant dashboard, the admin and Bio-Arcade.
+const siteRoot=path.resolve(__dirname,'../../iitb-site');
 const clientDist=path.resolve(__dirname,'../../client/dist');
+const APP_PAGES=['/participant','/admin','/game'];
+// Old addresses of the React public pages (links in emails, posters, search results) open the same page here.
+const OLD_PAGES={'/about':'about.html','/events':'events.html','/schedule':'schedule.html','/team':'team.html','/speakers':'speakers.html',
+  '/gallery':'gallery.html','/feedback':'feedback.html','/testimonials':'feedback.html','/nearby':'stay-food.html','/stay-food':'stay-food.html',
+  '/contact':'contact.html','/faq':''};
+app.get(/^\/(events|speakers)\/([^/]+)\/?$/,(req,res)=>{
+  const [,kind,slug]=req.path.match(/^\/(events|speakers)\/([^/]+)/);
+  let name=slug; try{name=decodeURIComponent(slug)}catch{/* keep as is */}
+  res.redirect(301,`/${kind==='events'?'event.html?e=':'speaker.html?s='}${encodeURIComponent(name)}`);
+});
+app.get(Object.keys(OLD_PAGES).flatMap(p=>[p,p+'/']),(req,res)=>{
+  const q=req.originalUrl.indexOf('?');
+  res.redirect(301,'/'+OLD_PAGES[req.path.replace(/\/$/,'')]+(q>=0?req.originalUrl.slice(q):''));
+});
+app.use(siteStatic(siteRoot));
 app.use(gzipStatic(clientDist));
 app.use(express.static(clientDist,{setHeaders:staticCacheHeaders}));
-app.get('*',(req,res,next)=>{if(req.path.startsWith('/api/'))return next();res.sendFile(path.join(clientDist,'index.html'),err=>{if(err)next()})});
+app.get(APP_PAGES.flatMap(p=>[p,p+'/']),(_req,res,next)=>res.sendFile(path.join(clientDist,'index.html'),err=>{if(err)next()}));
+// Any other address that isn't a file: the home page.
+app.get('*',(req,res,next)=>{if(req.path.startsWith('/api/'))return next();res.redirect(302,'/')});
 app.use((err,_req,res,_next)=>{console.error(err);res.status(500).json({message:'Something went wrong on the server.'})});
 // const port=process.env.PORT||5000;
 // mongoose.connect(process.env.MONGO_URI||'mongodb://127.0.0.1:27017/genvision27').then(()=>{console.log('MongoDB connected');app.listen(port,()=>console.log(`API running on ${port}`));}).catch(err=>{console.error('MongoDB connection failed:',err.message);process.exit(1)});
