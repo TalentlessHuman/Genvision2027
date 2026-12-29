@@ -13,22 +13,26 @@
         const rankOf = person => { const n = parseFloat(person.order); return Number.isFinite(n) ? n : Infinity; };
         const byTeam = (a, b) => (D.teamRank(a.role) - D.teamRank(b.role)) || (rankOf(a) - rankOf(b) || 0) || b.name.trim().localeCompare(a.name.trim(), undefined, { sensitivity: 'base' });
         const groups = new Map([['oc', { key: 'oc', title: 'Overall Coordinators', people: [] }]]);
-        const add = (title, person) => {
-            const key = title.toLowerCase();
-            if (!groups.has(key)) groups.set(key, { key, title, people: [] });
+        const add = (title, person, sub = '') => {
+            const key = (sub ? 'event:' : '') + title.toLowerCase();
+            if (!groups.has(key)) groups.set(key, { key, title, sub, people: [] });
             if (!groups.get(key).people.includes(person)) groups.get(key).people.push(person);
         };
         const teamName = person => D.teamOf(person.role).split(' · ')[0].trim();
         const singleTeams = new Set(people.map(teamName).filter(name => name && !name.includes('/')).map(name => name.toLowerCase()));
+        // each event's team is its own constellation: "Manager · Events · Quiz" joins "Quiz"
+        const eventOf = person => { const parts = D.teamOf(person.role).split(' · ').map(x => x.trim()); return /^events?$/i.test(parts[0]) && parts[1] ? parts[1] : ''; };
         for (const person of people) {
             if (D.teamRank(person.role) === 0) { groups.get('oc').people.push(person); continue; }
+            const ev = eventOf(person);
+            if (ev) { add(ev, person, 'Event'); continue; }
             const team = teamName(person);
             const parts = team ? team.split('/').map(name => name.trim()).filter(Boolean) : [];
             const names = parts.length > 1 && parts.every(name => singleTeams.has(name.toLowerCase())) ? parts : team ? [team] : [];
             if (!names.length) add('Team', person);
             names.forEach(name => add(name, person));
         }
-        // after the Overall Coordinators: Technical team, then Events, then Finance, then the rest as listed
+        // after the Overall Coordinators: Technical team, then the event teams, then Finance, then the rest as listed
         const lead = key => key === 'oc' ? 0 : /tech/.test(key) ? 1 : /^event/.test(key) ? 2 : /financ/.test(key) ? 3 : 4;
         return [...groups.values()].filter(group => group.people.length).map((group, i) => ({ ...group, i, people: group.people.sort(byTeam) }))
             .sort((a, b) => lead(a.key) - lead(b.key) || a.i - b.i);
@@ -101,7 +105,7 @@
                     </button>`;
                 }).join('')}
                 </div>
-                <figcaption><b>${esc(g.title)}</b></figcaption>
+                <figcaption><b>${esc(g.title)}</b>${g.sub ? `<small>${esc(g.sub)}</small>` : ''}</figcaption>
             </figure>`;
         };
 
