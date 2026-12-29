@@ -80,13 +80,24 @@
         const thumb = person => person.img ? (cloudImg(img(person.img), 'c_fill,g_face,w_120,h_120') || img(person.img)) : '';
 
         const constellation = (g, gi) => {
-            const n = g.people.length, h = g.key === 'oc' ? 320 : Math.round(Math.max(300, 130 + n * 66));
-            const { pts, edges } = layout(g, h - 52), tint = gi === 0 ? '#ffd27a' : TINTS[gi % TINTS.length];
-            const wide = g.key !== 'oc' && n >= 10, hw = Math.round(Math.max(300, 150 + n * 34));
-            const W = wide ? layout(g, hw - 52, 640, ':wide') : null;
+            const n = g.people.length, tint = gi === 0 ? '#ffd27a' : TINTS[gi % TINTS.length];
+            // lay the stars out in a generous box, then shrink the box to end just under the lowest name label,
+            // so the constellation's title sits close to its stars
+            const CAP = g.sub ? 52 : 34, GAP = 18;
+            // how far each star's lit label reaches below its centre: photo, one or two lines of name, title line
+            const reach = g.people.map(p => { const r = D.teamRank(p.role), lines = p.name.trim().length > 15 ? 2 : 1;
+                return (r === 0 ? 34 : r === 1 ? 31 : 24) + lines * 13.5 + (r <= 1 ? 11 : 0); });
+            const fit = (L, fieldH) => {
+                const low = Math.max(...L.pts.map((q, i) => q[1] * fieldH / 100 + reach[i])), newH = Math.max(110, Math.ceil(low + GAP));
+                return { edges: L.edges, pts: L.pts.map(q => [q[0], q[1] * fieldH / newH]), h: newH + CAP };
+            };
+            const n0 = g.key === 'oc' ? 320 : Math.round(Math.max(300, 130 + n * 66));
+            const N = fit(layout(g, n0 - CAP), n0 - CAP), pts = N.pts, edges = N.edges, h = N.h;
+            const wide = g.key !== 'oc' && n >= 10, hw0 = Math.round(Math.max(300, 150 + n * 34));
+            const W = wide ? fit(layout(g, hw0 - CAP, 640, ':wide'), hw0 - CAP) : null, hw = W ? W.h : 0;
             const lines = (L, cls) => `<svg class="gv-const-lines${cls}" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${L.edges.map(([a, b]) => `<line x1="${L.pts[a][0].toFixed(1)}" y1="${L.pts[a][1].toFixed(1)}" x2="${L.pts[b][0].toFixed(1)}" y2="${L.pts[b][1].toFixed(1)}"/>`).join('')}</svg>`;
             return `
-            <figure class="gv-const${g.key === 'oc' ? ' is-guiding' : ''}${wide ? ' is-wide' : ''}" style="--tint:${tint};--h:${h}px${wide ? `;--hw:${hw}px` : ''}">
+            <figure class="gv-const${g.key === 'oc' ? ' is-guiding' : ''}${wide ? ' is-wide' : ''}" style="--tint:${tint};--h:${h}px;--cap:${CAP}px${wide ? `;--hw:${hw}px` : ''}">
                 <div class="gv-const-field">
                 ${lines({ pts, edges }, wide ? ' for-narrow' : '')}${wide ? lines(W, ' for-wide') : ''}
                 ${g.people.map((p, i) => {
