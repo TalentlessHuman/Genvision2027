@@ -3,17 +3,17 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <script>/* load this page's styles and scripts from the Genvision IITB site: the one that opened the chat (?from=), if it is
-       a Genvision IITB address, else the preview copy; only these hosts are allowed, so no other site can supply code here */
+    <script>/* load this page's styles and scripts from the website on this server, or from the preview copy that opened the
+       chat (?from=); only these addresses are allowed, so no other site can supply code here */
     (function () {
-        var ok = function (u) { try { var x = new URL(u); return (x.protocol === 'https:' && (/(^|\.)iitb\.ac\.in$/.test(x.hostname) || x.hostname === 'genvision-iitb-preview.onrender.com'))
+        var ok = function (u) { try { var x = new URL(u); return x.origin === location.origin || (x.protocol === 'https:' && /^genvision-iitb-(preview|sandbox)\.onrender\.com$/.test(x.hostname))
             || (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /^(localhost|127\.0\.0\.1)$/.test(x.hostname)); } catch (e) { return false; } }; // local addresses only when testing locally
         var b = null, p = null;
         try { p = new URLSearchParams(location.search).get('from'); } catch (e) { /* ignore */ }
         if (p && ok(p)) { b = p; try { sessionStorage.setItem('gvIitbBase', p); } catch (e) { /* ignore */ } }
         if (!b) try { var s = sessionStorage.getItem('gvIitbBase'); if (s && ok(s)) b = s; } catch (e) { /* ignore */ }
         if (!b && document.referrer) try { var r = new URL('.', document.referrer).href; if (ok(r)) b = r; } catch (e) { /* ignore */ }
-        if (!b) b = 'https://genvision-iitb-preview.onrender.com/';
+        if (!b) b = location.origin + '/';
         b = new URL(b).href.replace(/[^/]*$/, '');
         document.write('<base href="' + b.replace(/[<>"]/g, '') + '">');
     })();</script>
@@ -34,42 +34,9 @@
                 + '<p class="gv-fx-hello" style="opacity:1">Hi there! Welcome to Genvision 2027.</p></div>';
             sessionStorage.setItem('gvNavFx', 'chat');
             sessionStorage.setItem('gvNavLast', JSON.stringify({ kind: 'chat', html: html, bg: '', at: Date.now() }));
-            q.delete('fx'); q.delete('box'); // (a full address: the <base> above points at the IITB site)
+            q.delete('fx'); q.delete('box'); // (a full address: the <base> above may point at another copy of the site)
             history.replaceState(history.state, '', location.origin + location.pathname + (q.toString() ? '?' + q.toString() : '') + location.hash);
         } catch (e) { /* no arrival frame */ }
-    })();</script>
-    <script>/* The IITB server runs these pages sandboxed (no cookies or storage). The transitions pass what the next page
-       should show through sessionStorage, so when storage is blocked, keep it in window.name instead: it stays with the tab
-       from page to page. Nothing private is kept there: transition state, the site's public content and the home page's
-       painted pictures (kept in a separate part, so other writes don't copy them each time). */
-    (function () {
-        try { sessionStorage.getItem('gv'); localStorage.getItem('gv'); return; } catch (e) { /* blocked: use window.name */ }
-        var P = 'gvstore:', SEP = '\u0002', all = { s: {}, l: {} }, bigStr = '{}', big = null;
-        try {
-            var n = String(window.name);
-            if (n.indexOf(P) === 0) { var i = n.indexOf(SEP); all = JSON.parse(i < 0 ? n.slice(P.length) : n.slice(P.length, i)) || all; if (i >= 0) bigStr = n.slice(i + 1); }
-        } catch (e) { /* start empty */ }
-        all.s = all.s || {}; all.l = all.l || {};
-        var isBig = function (n) { return /^gvArtData-/.test(n); };
-        var bigObj = function () { if (!big) { try { big = JSON.parse(bigStr) || {}; } catch (e) { big = {}; } } return big; };
-        var save = function () { try { window.name = P + JSON.stringify(all) + SEP + bigStr; } catch (e) { /* too large */ } };
-        var make = function (k) {
-            var api = {
-                getItem: function (n) { n = String(n); var o = isBig(n) ? bigObj() : all[k]; return Object.prototype.hasOwnProperty.call(o, n) ? o[n] : null; },
-                setItem: function (n, v) { n = String(n); if (isBig(n)) { bigObj()[n] = String(v); bigStr = JSON.stringify(big); } else all[k][n] = String(v); save(); },
-                removeItem: function (n) { n = String(n); if (isBig(n)) { delete bigObj()[n]; bigStr = JSON.stringify(big); } else delete all[k][n]; save(); },
-                clear: function () { all[k] = {}; save(); },
-                key: function (i) { return Object.keys(all[k])[i] || null; }
-            };
-            Object.defineProperty(api, 'length', { get: function () { return Object.keys(all[k]).length; } });
-            return api;
-        };
-        var ss = make('s'), ls = make('l');
-        try {
-            Object.defineProperty(window, 'sessionStorage', { configurable: true, get: function () { return ss; } });
-            Object.defineProperty(window, 'localStorage', { configurable: true, get: function () { return ls; } });
-            window.__gvStorageShim = true;
-        } catch (e) { /* leave as is */ }
     })();</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#030912">
