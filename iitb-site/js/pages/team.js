@@ -43,13 +43,13 @@
     // Each star has a name label under it, so stars keep a label's width apart sideways or a label's height apart
     // up and down (planned for a constellation 300 px wide, the narrowest the page makes one; wider screens only add room).
     // Big teams also get a second, wider layout (at least 640 px) for when they span two columns.
-    const GAP_X = 100, GAP_Y = 90;
+    const GAP_X = 114, GAP_Y = 96;
     function layout(group, fieldH, boxW = 300, salt = '') {
         const R = rng(group.key + salt), n = group.people.length, pts = [];
         const room = (p, q) => Math.max(Math.abs(p[0] - q[0]) * boxW / 100 / GAP_X, Math.abs(p[1] - q[1]) * fieldH / 100 / GAP_Y);
         for (let i = 0; i < n; i++) {
             let best = null, bestRoom = -1;
-            for (let tries = 0; tries < 600; tries++) {
+            for (let tries = 0; tries < 2500; tries++) {
                 const side = 48 / boxW * 100 + 1, p = i === 0 ? [50 + (R() - .5) * 16, 12 + R() * 20] : [side + R() * (100 - 2 * side), 4 + R() * 78];
                 const r = pts.length ? Math.min(...pts.map(q => room(p, q))) : 9;
                 if (r >= 1) { best = p; break; }
@@ -76,9 +76,9 @@
         const thumb = person => person.img ? (cloudImg(img(person.img), 'c_fill,g_face,w_120,h_120') || img(person.img)) : '';
 
         const constellation = (g, gi) => {
-            const n = g.people.length, h = g.key === 'oc' ? 320 : Math.round(Math.max(300, 130 + n * 60));
+            const n = g.people.length, h = g.key === 'oc' ? 320 : Math.round(Math.max(300, 130 + n * 66));
             const { pts, edges } = layout(g, h - 52), tint = gi === 0 ? '#ffd27a' : TINTS[gi % TINTS.length];
-            const wide = g.key !== 'oc' && n >= 10, hw = Math.round(Math.max(300, 150 + n * 31));
+            const wide = g.key !== 'oc' && n >= 10, hw = Math.round(Math.max(300, 150 + n * 34));
             const W = wide ? layout(g, hw - 52, 640, ':wide') : null;
             const lines = (L, cls) => `<svg class="gv-const-lines${cls}" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${L.edges.map(([a, b]) => `<line x1="${L.pts[a][0].toFixed(1)}" y1="${L.pts[a][1].toFixed(1)}" x2="${L.pts[b][0].toFixed(1)}" y2="${L.pts[b][1].toFixed(1)}"/>`).join('')}</svg>`;
             return `
@@ -91,8 +91,9 @@
                     return `
                     <button type="button" class="gv-star r${rank}${below ? ' is-below' : ''}${pts[i][0] > 70 ? ' is-left' : pts[i][0] < 30 ? ' is-right' : ''}" style="--x:${pts[i][0].toFixed(1)}%;--y:${pts[i][1].toFixed(1)}%;${wide ? `--xw:${W.pts[i][0].toFixed(1)}%;--yw:${W.pts[i][1].toFixed(1)}%;` : ''}--s:${size}px;--d:${(i * .53 % 3).toFixed(2)}s" aria-label="${esc(p.name.trim())}, ${esc(roleLine(p))}">
                         <span class="gv-star-glyph" aria-hidden="true">${rank <= 1 ? '<i class="gv-star-halo"></i>' : ''}<i class="gv-star-core"></i>${rank <= 1 ? '<i class="gv-star-diag"></i>' : ''}</span>
+                        ${rank <= 1 ? '<span class="gv-star-rays" aria-hidden="true"></span>' : ''}
                         <span class="gv-star-face" aria-hidden="true">${thumb(p) ? `<img src="${esc(thumb(p))}" alt="" loading="lazy">` : `<em>${esc(D.initials(p.name))}</em>`}</span>
-                        <span class="gv-star-name" aria-hidden="true">${esc(p.name.trim())}</span>
+                        <span class="gv-star-label" aria-hidden="true"><span class="gv-star-name">${esc(p.name.trim())}</span>${rank === 0 ? '<span class="gv-star-rank">Overall Coordinator</span>' : rank === 1 ? '<span class="gv-star-rank">Manager</span>' : ''}</span>
                         <span class="gv-star-card" aria-hidden="true">
                             ${face(p) ? `<img src="${esc(face(p))}" alt="" loading="lazy">` : `<em>${esc(D.initials(p.name))}</em>`}
                             <b>${esc(p.name.trim())}</b><small>${esc(roleLine(p) || g.title)}</small>
