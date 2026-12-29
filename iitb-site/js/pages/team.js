@@ -1,7 +1,8 @@
 /*
  * Team page as a night sky: every member is a star, every team a constellation.
  * Overall Coordinators are the golden guiding stars; Managers shine brighter than Coordinators.
- * Every star carries a small label with the person's photo and name; hover or tap it for the full portrait and role.
+ * Stars near the pointer (or, on touch screens, near the middle of the screen) turn into glowing photos with the
+ * person's name; further away they are plain stars again. Hover or tap one for the full portrait and role.
  */
 (function () {
     'use strict';
@@ -72,7 +73,7 @@
         const groups = teamGroups(data);
         const total = new Set(groups.flatMap(g => g.people)).size;
         const face = person => person.img ? (cloudImg(img(person.img), 'c_fill,g_face,w_260,h_260') || img(person.img)) : '';
-        const thumb = person => person.img ? (cloudImg(img(person.img), 'c_fill,g_face,w_96,h_96') || img(person.img)) : '';
+        const thumb = person => person.img ? (cloudImg(img(person.img), 'c_fill,g_face,w_120,h_120') || img(person.img)) : '';
 
         const constellation = (g, gi) => {
             const n = g.people.length, h = g.key === 'oc' ? 320 : Math.round(Math.max(300, 130 + n * 60));
@@ -89,8 +90,9 @@
                     const below = pts[i][1] < 38; // near the top: open the portrait downwards
                     return `
                     <button type="button" class="gv-star r${rank}${below ? ' is-below' : ''}${pts[i][0] > 70 ? ' is-left' : pts[i][0] < 30 ? ' is-right' : ''}" style="--x:${pts[i][0].toFixed(1)}%;--y:${pts[i][1].toFixed(1)}%;${wide ? `--xw:${W.pts[i][0].toFixed(1)}%;--yw:${W.pts[i][1].toFixed(1)}%;` : ''}--s:${size}px;--d:${(i * .53 % 3).toFixed(2)}s" aria-label="${esc(p.name.trim())}, ${esc(roleLine(p))}">
-                        ${rank <= 1 ? '<i class="gv-star-halo" aria-hidden="true"></i>' : ''}<i class="gv-star-core" aria-hidden="true"></i>${rank <= 1 ? '<i class="gv-star-diag" aria-hidden="true"></i>' : ''}
-                        <span class="gv-star-tag" aria-hidden="true">${thumb(p) ? `<img src="${esc(thumb(p))}" alt="" loading="lazy">` : `<em>${esc(D.initials(p.name))}</em>`}<span>${esc(p.name.trim())}</span></span>
+                        <span class="gv-star-glyph" aria-hidden="true">${rank <= 1 ? '<i class="gv-star-halo"></i>' : ''}<i class="gv-star-core"></i>${rank <= 1 ? '<i class="gv-star-diag"></i>' : ''}</span>
+                        <span class="gv-star-face" aria-hidden="true">${thumb(p) ? `<img src="${esc(thumb(p))}" alt="" loading="lazy">` : `<em>${esc(D.initials(p.name))}</em>`}</span>
+                        <span class="gv-star-name" aria-hidden="true">${esc(p.name.trim())}</span>
                         <span class="gv-star-card" aria-hidden="true">
                             ${face(p) ? `<img src="${esc(face(p))}" alt="" loading="lazy">` : `<em>${esc(D.initials(p.name))}</em>`}
                             <b>${esc(p.name.trim())}</b><small>${esc(roleLine(p) || g.title)}</small>
@@ -107,7 +109,7 @@
                 <canvas class="gv-sky-stars" aria-hidden="true"></canvas>
                 <header class="gv-sky-head">
                     <h1>${esc(data.team.title || 'Our Team')}</h1>
-                    <p>Hover or tap a star for more</p>
+                    <p class="gv-sky-hint">Move across the sky to light up the team</p>
                     <ul class="gv-sky-key" aria-label="Star key"><li class="k0"><i></i>Overall Coordinators</li><li class="k1"><i></i>Managers</li><li class="k2"><i></i>Coordinators</li></ul>
                 </header>
                 ${total ? `<div class="gv-sky-map">${groups.map(constellation).join('')}</div>`
@@ -136,6 +138,35 @@
                 };
                 paint();
                 let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(paint, 200); });
+                // the light: stars within reach of the pointer (mouse) or of the middle of the screen (touch, or before
+                // the mouse moves) show their photo and name; the effect fades smoothly towards the edge of the reach
+                const stars = [...main.querySelectorAll('.gv-star')];
+                const fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+                const hint = main.querySelector('.gv-sky-hint');
+                if (hint && !fine) hint.textContent = 'Scroll to light up the team · tap a photo for more';
+                let spots = [], mouse = null, queued = false;
+                const measure = () => { spots = stars.map(s => { const r = s.getBoundingClientRect(); return [r.left + r.width / 2 + scrollX, r.top + r.height / 2 + scrollY]; }); queue(); };
+                const light = () => {
+                    queued = false;
+                    const band = !mouse, R = band ? Math.max(160, innerHeight * .3) : 290, mid = innerHeight * .5;
+                    stars.forEach((s, i) => {
+                        if (!spots[i]) return;
+                        const x = spots[i][0] - scrollX, y = spots[i][1] - scrollY;
+                        const d = band ? Math.abs(y - mid) : Math.hypot(x - mouse[0], y - mouse[1]);
+                        const p = Math.max(0, Math.min(1, (R - d) / (R * .35)));
+                        const v = p.toFixed(2);
+                        if (s.style.getPropertyValue('--p') !== v) s.style.setProperty('--p', v);
+                    });
+                };
+                const queue = () => { if (!queued) { queued = true; requestAnimationFrame(light); } };
+                if (fine) {
+                    window.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { mouse = [e.clientX, e.clientY]; queue(); } }, { passive: true });
+                    document.documentElement.addEventListener('mouseleave', () => { mouse = null; queue(); });
+                }
+                window.addEventListener('scroll', queue, { passive: true });
+                window.addEventListener('resize', () => setTimeout(measure, 120));
+                measure(); setTimeout(measure, 400);
+                if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
                 // touch: tapping a star shows its portrait; tapping elsewhere hides it
                 main.querySelectorAll('.gv-star').forEach(s => s.addEventListener('click', e => {
                     e.stopPropagation();
