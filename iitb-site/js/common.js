@@ -1808,6 +1808,7 @@
                                     <h3>${esc(f.institution)}</h3>
                                     <p>${esc(f.address)}</p>
                                     <small>${esc(f.text)}</small>
+                                    <a class="gv-tour-link" href="${PAGES.home}?tour=1">Take the tour →</a>
                                 </div>
                             </div>
                             <div class="footer-map">
