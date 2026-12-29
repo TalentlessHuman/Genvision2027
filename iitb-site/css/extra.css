@@ -1444,7 +1444,7 @@ button.gv-lightbox-frame { border: 0; font: inherit; color: inherit; cursor: zoo
 #root .gv-sky-head p { margin: 10px auto 12px; font: 600 12.5px 'Poppins', sans-serif; letter-spacing: .26em; text-transform: uppercase; color: rgba(238, 244, 251, .65); text-align: center !important; }
 .gv-sky-switch { font: 600 13px 'Poppins', sans-serif; color: #9ff3ff !important; text-decoration: none; }
 .gv-sky-switch:hover { text-decoration: underline; }
-.gv-sky-map { max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px 34px; }
+.gv-sky-map { max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-flow: row dense; gap: 20px 34px; }
 .gv-const { position: relative; height: var(--h); margin: 0; }
 .gv-const.is-guiding { grid-column: 1 / -1; width: min(560px, 100%); justify-self: center; }
 .gv-const-field { position: absolute; inset: 0 0 52px; }
@@ -1457,7 +1457,7 @@ button.gv-lightbox-frame { border: 0; font: inherit; color: inherit; cursor: zoo
 .gv-const.is-guiding figcaption b { font-size: clamp(28px, 3vw, 38px); }
 
 /* stars (positioned inside the box above the caption) */
-.gv-star { position: absolute; width: calc(var(--s) * 2.4); height: calc(var(--s) * 2.4); margin: calc(var(--s) * -1.2) 0 0 calc(var(--s) * -1.2); padding: 0; border: 0; background: none; cursor: pointer; z-index: 1; }
+.gv-star { position: absolute; left: var(--x); top: var(--y); width: calc(var(--s) * 2.4); height: calc(var(--s) * 2.4); margin: calc(var(--s) * -1.2) 0 0 calc(var(--s) * -1.2); padding: 0; border: 0; background: none; cursor: pointer; z-index: 1; }
 .gv-star-core { position: absolute; left: 50%; top: 50%; width: var(--s); height: var(--s); transform: translate(-50%, -50%); border-radius: 50%;
     background: radial-gradient(circle, #fff 0 22%, color-mix(in srgb, var(--tint) 80%, #fff) 40%, transparent 72%); box-shadow: 0 0 calc(var(--s) * .9) color-mix(in srgb, var(--tint) 70%, transparent), 0 0 calc(var(--s) * 2) color-mix(in srgb, var(--tint) 35%, transparent);
     animation: gvTwinkle 3.2s ease-in-out infinite; animation-delay: calc(-1 * var(--d)); }
@@ -1485,6 +1485,26 @@ button.gv-lightbox-frame { border: 0; font: inherit; color: inherit; cursor: zoo
 .gv-star-card b { font: 600 14px/1.25 'Poppins', sans-serif; color: #fff; }
 .gv-star-card small { font: 500 11.5px/1.35 'Poppins', sans-serif; color: color-mix(in srgb, var(--tint) 80%, #fff); }
 
+/* big teams span two columns on wider screens, with their own wider star layout */
+.gv-const-lines.for-wide { display: none; }
+@media (min-width: 601px) {
+    .gv-const.is-wide { grid-column: span 2; height: var(--hw); }
+    .gv-const.is-wide .gv-star { left: var(--xw); top: var(--yw); }
+    .gv-const.is-wide .gv-const-lines.for-narrow { display: none; }
+    .gv-const.is-wide .gv-const-lines.for-wide { display: block; }
+}
+/* every star's name label: a small photo and the name, just under the star */
+.gv-star-tag { position: absolute; left: 50%; top: calc(50% + var(--s) * .55 + 6px); width: 96px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; transition: opacity .2s; }
+.gv-star-tag img, .gv-star-tag em { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; flex: none;
+    box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--tint) 75%, transparent), 0 0 10px color-mix(in srgb, var(--tint) 40%, transparent); background: #1b1f45; }
+.gv-star-tag em { display: grid; place-items: center; font: 400 10px 'Anton', sans-serif; font-style: normal; color: #fff; }
+.gv-star-tag span { font: 500 10.5px/1.25 'Poppins', sans-serif; color: rgba(238, 244, 251, .86); text-align: center; overflow-wrap: anywhere;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-shadow: 0 1px 3px #02040f, 0 0 8px #02040f; }
+.gv-star.r0 .gv-star-tag img, .gv-star.r0 .gv-star-tag em { width: 34px; height: 34px; }
+.gv-star.r1 .gv-star-tag img, .gv-star.r1 .gv-star-tag em { width: 30px; height: 30px; }
+.gv-star.r0 .gv-star-tag span, .gv-star.r1 .gv-star-tag span { font-weight: 600; color: #fff; }
+.gv-star.is-below:hover .gv-star-tag, .gv-star.is-below:focus-visible .gv-star-tag, .gv-star.is-below.is-on .gv-star-tag { opacity: 0; }
+.gv-star:hover .gv-star-tag span, .gv-star:focus-visible .gv-star-tag span, .gv-star.is-on .gv-star-tag span { color: color-mix(in srgb, var(--tint) 70%, #fff); }
 @media (max-width: 980px) { .gv-sky-map { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 600px) {
     .gv-sky-map { grid-template-columns: 1fr; gap: 26px; }
