@@ -1,4 +1,4 @@
 Website (iitb-site/) version served by this server: 2026-12-29 Team page light-up stars.
 
-Render's build filter for this service still ignores iitb-site/**, so a change to the website alone
-does not redeploy it. Updating this file (outside iitb-site/) triggers the deploy until that filter is removed.
+This service now redeploys on changes to iitb-site/ (the Render build filter no longer ignores it),
+so this file is only a record and needs no update for deploys.
