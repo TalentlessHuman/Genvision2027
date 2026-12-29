@@ -2,39 +2,6 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <script>/* The IITB server runs these pages sandboxed (no cookies or storage). The transitions pass what the next page
-       should show through sessionStorage, so when storage is blocked, keep it in window.name instead: it stays with the tab
-       from page to page. Nothing private is kept there: transition state, the site's public content and the home page's
-       painted pictures (kept in a separate part, so other writes don't copy them each time). */
-    (function () {
-        try { sessionStorage.getItem('gv'); localStorage.getItem('gv'); return; } catch (e) { /* blocked: use window.name */ }
-        var P = 'gvstore:', SEP = '\u0002', all = { s: {}, l: {} }, bigStr = '{}', big = null;
-        try {
-            var n = String(window.name);
-            if (n.indexOf(P) === 0) { var i = n.indexOf(SEP); all = JSON.parse(i < 0 ? n.slice(P.length) : n.slice(P.length, i)) || all; if (i >= 0) bigStr = n.slice(i + 1); }
-        } catch (e) { /* start empty */ }
-        all.s = all.s || {}; all.l = all.l || {};
-        var isBig = function (n) { return /^gvArtData-/.test(n); };
-        var bigObj = function () { if (!big) { try { big = JSON.parse(bigStr) || {}; } catch (e) { big = {}; } } return big; };
-        var save = function () { try { window.name = P + JSON.stringify(all) + SEP + bigStr; } catch (e) { /* too large */ } };
-        var make = function (k) {
-            var api = {
-                getItem: function (n) { n = String(n); var o = isBig(n) ? bigObj() : all[k]; return Object.prototype.hasOwnProperty.call(o, n) ? o[n] : null; },
-                setItem: function (n, v) { n = String(n); if (isBig(n)) { bigObj()[n] = String(v); bigStr = JSON.stringify(big); } else all[k][n] = String(v); save(); },
-                removeItem: function (n) { n = String(n); if (isBig(n)) { delete bigObj()[n]; bigStr = JSON.stringify(big); } else delete all[k][n]; save(); },
-                clear: function () { all[k] = {}; save(); },
-                key: function (i) { return Object.keys(all[k])[i] || null; }
-            };
-            Object.defineProperty(api, 'length', { get: function () { return Object.keys(all[k]).length; } });
-            return api;
-        };
-        var ss = make('s'), ls = make('l');
-        try {
-            Object.defineProperty(window, 'sessionStorage', { configurable: true, get: function () { return ss; } });
-            Object.defineProperty(window, 'localStorage', { configurable: true, get: function () { return ls; } });
-            window.__gvStorageShim = true;
-        } catch (e) { /* leave as is */ }
-    })();</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#030912">
     <title>Stay & Food · Genvision 2027</title>
