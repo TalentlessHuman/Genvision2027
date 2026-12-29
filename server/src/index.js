@@ -51,6 +51,7 @@ app.get('/api/site-data', async (_req, res, next) => {
 });
 // The public website is the plain HTML site in iitb-site/ (also deployed on iitb.ac.in, which now only links here).
 // It is served from / ; the React app keeps only the participant dashboard, the admin and Bio-Arcade.
+// This service must redeploy when iitb-site/ changes: its Render build filter should not ignore iitb-site/**.
 const siteRoot=path.resolve(__dirname,'../../iitb-site');
 const clientDist=path.resolve(__dirname,'../../client/dist');
 const APP_PAGES=['/participant','/admin','/game'];
