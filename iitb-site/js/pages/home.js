@@ -616,7 +616,7 @@
                 <div class="gv-lb-panel" style="--cols:${Math.min(list.length, 4) === 4 ? 2 : Math.min(list.length, 3)}">${list.slice(0, 4).map((e, i) => {
                     const pic = text(e.poster) ? cloudImg(e.poster, 'w_420') : window.GV.cardImage(e);
                     const info = seats?.[e.portalId || e.name];
-                    return `<a class="gv-lb-film" href="${esc(eventHref(e))}" style="--r:${[-1.2, .8, -.5, 1.1][i % 4]}deg">${CLIP}<span class="gv-lb-sheet">${pic ? `<img src="${esc(pic)}" alt="${esc(text(e.name))}" loading="lazy">` : `<b>${esc(text(e.name))}</b>`}</span><em>${esc(text(e.name))}<small>${info ? (info.full ? 'Seats full' : `${esc(String(info.seatsLeft))} seats left`) : esc(text(e.eligibility))}</small></em></a>`;
+                    return `<a class="gv-lb-film" href="${esc(eventHref(e))}" style="--r:${[-1.2, .8, -.5, 1.1][i % 4]}deg">${CLIP}<span class="gv-lb-sheet">${pic ? `<img src="${esc(pic)}" alt="${esc(text(e.name))}" loading="lazy">` : `<b>${esc(text(e.name))}</b>`}</span><em>${esc(text(e.name))}<small>${e.registrationClosed === true ? 'Registration closed' : info ? (info.full ? 'Seats full' : `${esc(String(info.seatsLeft))} seats left`) : esc(text(e.eligibility))}</small></em></a>`;
                 }).join('')}</div>
                 <i class="gv-lb-screw s1" aria-hidden="true"></i><i class="gv-lb-screw s2" aria-hidden="true"></i><i class="gv-lb-screw s3" aria-hidden="true"></i><i class="gv-lb-screw s4" aria-hidden="true"></i>
                 <span class="gv-lb-plate" aria-hidden="true">LB-4 · 5000 K</span>

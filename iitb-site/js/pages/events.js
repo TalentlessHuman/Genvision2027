@@ -16,7 +16,8 @@
     const plaque = (data, e, seats) => {
         const rows = [];
         const info = seats?.[e.portalId || e.name];
-        if (info) rows.push(info.full
+        if (e.registrationClosed === true) rows.push('<p class="is-full"><span>Registration</span><b>Closed</b></p>');
+        else if (info) rows.push(info.full
             ? '<p class="is-full"><span>Seats</span><b>Full</b></p>'
             : `<p class="is-seats"><span>Seats left</span><b>${esc(String(info.seatsLeft))}</b></p>`);
         if (text(e.eligibility)) rows.push(`<p><span>Eligibility</span>${esc(text(e.eligibility))}</p>`);

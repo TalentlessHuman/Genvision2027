@@ -28,7 +28,8 @@
         const description = event.details || '';
         const sponsor = eventSponsor(data, event);
         const info = seats?.[event.portalId || event.name];
-        const stubTop = info ? (info.full ? '<p class="gv-stub-seats is-full"><span>Seats</span><b>Full</b></p>'
+        const closed = event.registrationClosed === true;
+        const stubTop = closed ? '<p class="gv-stub-seats is-full"><span>Registration</span><b>Closed</b></p>' : info ? (info.full ? '<p class="gv-stub-seats is-full"><span>Seats</span><b>Full</b></p>'
             : `<p class="gv-stub-seats"><span>Seats left</span><b>${esc(String(info.seatsLeft))}</b></p>`) : '';
         const posterFace = poster
             ? `<img src="${esc(cloudImg(poster, 'w_760'))}" alt="${esc(event.name)} poster">`
@@ -63,7 +64,7 @@
                                     <div class="gv-ticket-stub">
                                         ${stubTop}
                                         <p class="gv-stub-admit">Admit one</p>
-                                        <a class="gv-stub-cta" href="${esc(register)}">${esc(label)} ${icon('ArrowUpRight', 17)}</a>
+                                        ${closed ? '<span class="gv-stub-cta is-closed" aria-disabled="true">Registration closed</span>' : `<a class="gv-stub-cta" href="${esc(register)}">${esc(label)} ${icon('ArrowUpRight', 17)}</a>`}
                                     </div>
                                 </div>
                                 ${event.documentUrl ? `<a class="gv-pm-link" href="${esc(img(event.documentUrl))}" target="_blank" rel="noreferrer">${icon('FileText', 17)} Event brochure (PDF)</a>` : ''}
