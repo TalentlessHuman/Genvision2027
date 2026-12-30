@@ -651,7 +651,7 @@ function Portal({ onClose }) {
                       return <>
                         {(pic ? <img className="gv-event-thumb" src={pic} alt="" loading="lazy" /> : <span className="gv-event-thumb gv-event-thumb-empty" aria-hidden="true">{event.name.trim().charAt(0)}</span>)}
                         <span className="gv-event-name">
-                          {<span className="gv-event-tags"><em>{format}</em>{registered && <em className="in">You're in</em>}{event.full && !registered && <em className="full">Full</em>}</span>}
+                          {<span className="gv-event-tags"><em>{format}</em>{registered && <em className="in">You're in</em>}{event.closed && !registered ? <em className="full">Registration closed</em> : event.full && !registered && <em className="full">Full</em>}</span>}
                           {event.name}
                           {registered
                             ? <small className="gv-event-team">{team
@@ -666,7 +666,9 @@ function Portal({ onClose }) {
                         {event.questionnaire?.length > 0 && (eventDescs[event.id] || eventDescs[event.name]) && (
                           <p className="gv-event-desc">{eventDescs[event.id] || eventDescs[event.name]}</p>
                         )}
-                        {!registered && team?.status !== 'pending' && !isEligible(event.eligibility, user.degree) ? (
+                        {!registered && team?.status !== 'pending' && event.closed ? (
+                          <p className="gv-event-note">Registration for this event is closed.</p>
+                        ) : !registered && team?.status !== 'pending' && !isEligible(event.eligibility, user.degree) ? (
                           <p className="gv-event-note">Not open to you: this event is for {event.eligibility} students.</p>
                         ) : !registered && team?.status !== 'pending' && event.full && !joinOnly ? (
                           <p className="gv-event-note">This event is full. All seats have been taken.</p>

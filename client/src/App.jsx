@@ -566,7 +566,7 @@ const initial = {
 
 
 const contentItemTemplates = {
-    'events.items': { name: '', category: '', desc: '', details: '', date: '', time: '', venue: '', duration: '', eligibility: '', capacity: '', minGroupSize: 1, maxGroupSize: 1, fee: '', img: '', img2: '', img3: '', img4: '', videoUrl: '', documentUrl: '', poster: '', sponsor: '', active: true, featured: true, questionnaire: [] },
+    'events.items': { name: '', category: '', desc: '', details: '', date: '', time: '', venue: '', duration: '', eligibility: '', capacity: '', minGroupSize: 1, maxGroupSize: 1, fee: '', img: '', img2: '', img3: '', img4: '', videoUrl: '', documentUrl: '', poster: '', sponsor: '', active: true, registrationClosed: false, featured: true, questionnaire: [] },
     'team.items': { name: '', role: '', contact: '', bio: '', img: '', order: '' },
     'speakers.items': { name: '', role: '', organisation: '', img: '', talkTitle: '', talkDate: '', talkTime: '', talkVenue: '', talkAbstract: '', bio: '', topics: '', linkedin: '', website: '', contact: '', img2: '', img3: '', img4: '', videoUrl: '', documentUrl: '' },
     'gallery.items': { img: '', caption: '' },
@@ -4112,6 +4112,7 @@ const ADMIN_HIDDEN = {
 };
 // Clearer names for fields, by "section.field" (or just "field").
 const ADMIN_LABELS = {
+    'events.items.registrationClosed': 'Registration closed (the event stays on the website; nobody new can sign up)',
     'home.presenter': 'Line above the title', 'home.heroLogo': 'BioVinci logo in the hero', 'home.title': 'Event name', 'home.year': 'Year',
     'home.tagline': 'Tagline', 'home.location': 'Venue line in the hero', 'home.countdownDate': 'Countdown date',
     'home.joinButton': 'Dashboard button (for logged-in students)', 'home.announcementsTitle': 'Announcements heading',
