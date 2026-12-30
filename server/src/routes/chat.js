@@ -57,7 +57,8 @@ async function statusData() {
     fee: Number(c.fee) || null, baseFee: Number(c.baseFee) || null, platformCharge: Number(c.platformCharge) || 0,
     stay: c.accommodationClosed ? 'closed' : full.male && full.female ? 'full' : full.male ? 'full-men' : full.female ? 'full-women' : 'available',
     stayMessage: c.accommodationClosed ? clean(c.accommodationClosedMessage) : '',
-    fullEvents: (c.events || []).filter(e => e.full).map(e => clean(e.name)),
+    fullEvents: (c.events || []).filter(e => e.full && !e.closed).map(e => clean(e.name)),
+    closedEvents: (c.events || []).filter(e => e.closed).map(e => clean(e.name)),
     at: new Date().toISOString()
   };
   statusCache = { at: Date.now(), data };
@@ -76,7 +77,8 @@ async function liveStatus() {
     d.fee ? `- Registration fee: ₹${d.fee}${d.platformCharge ? ` (₹${d.baseFee} + ₹${d.platformCharge} platform charge)` : ''}, paid online on the registration form.` : '',
     d.paymentsPaused ? `- Payments: PAUSED right now. ${d.paymentsMessage}` : '',
     `- On-campus accommodation: ${stay} Students without a room can use the nearby stay options listed on the Stay & Food page.`,
-    d.fullEvents.length ? `- Events that are FULL: ${d.fullEvents.join(', ')}.` : ''
+    d.fullEvents.length ? `- Events that are FULL: ${d.fullEvents.join(', ')}.` : '',
+    d.closedEvents?.length ? `- Events whose registration is CLOSED (no new sign-ups; already registered students stay in): ${d.closedEvents.join(', ')}.` : ''
   ].filter(Boolean).join('\n');
 }
 

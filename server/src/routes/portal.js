@@ -256,6 +256,8 @@ async function siteEvents(portalConfig, doc) {
     events.set(id, {
       id, name: event.name,
       active: event.active !== false,
+      // registration closed: the event stays on the website, but nobody new can sign up for it
+      closed: event.registrationClosed === true,
       minGroupSize: Math.min(groupSize(event.minGroupSize), groupSize(event.maxGroupSize)),
       maxGroupSize: groupSize(event.maxGroupSize),
       eligibility: String(event.eligibility || '').trim(),
@@ -818,6 +820,7 @@ router.post('/events/register', requireParticipant, async (req, res, next) => {
         const event = (await siteEvents(c, website)).find(e => e.active && (e.id === req.body?.eventId || e.name === req.body?.eventName));
         if (!event) return { status: 400, message: 'This event is not open for registration right now.' };
         const applicant = await Registration.findOne({ _id: req.participantId, ...activeAccounts }).select('degree events').session(session).lean();
+        if (event.closed && !applicant?.events?.includes(event.id)) return { status: 403, message: `Registration for ${event.name} is closed.` };
         if (!isEligible(event.eligibility, applicant?.degree)) return { status: 403, message: notEligibleMessage(event, applicant?.degree) };
         // Joining an existing team uses no new place when the event counts entries (the team already holds one).
         const joiningTeam = event.seatMode === 'entries' && req.body?.mode === 'join';
