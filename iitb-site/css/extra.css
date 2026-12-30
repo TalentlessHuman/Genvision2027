@@ -3123,3 +3123,6 @@ html.gv-warping main { will-change: transform; }
 /* "Take the tour" link in the footer */
 .gv-tour-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; font: 600 13px 'Poppins', sans-serif; color: #5ce1e6 !important; text-decoration: none; }
 .gv-tour-link:hover { text-decoration: underline; }
+
+/* an event whose registration is closed: the ticket's button becomes a plain, dimmed label */
+.gv-stub-cta.is-closed { opacity: .55; cursor: default; pointer-events: none; filter: grayscale(.6); }
