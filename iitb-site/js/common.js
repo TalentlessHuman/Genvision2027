@@ -1980,7 +1980,7 @@
         event.active !== false &&
         (!D.starterEventDescriptions.has(event.name) || event.img || event.img2 || event.img3 || event.img4 || event.videoUrl ||
             D.starterEventDescriptions.get(event.name) !== event.desc));
-    const eventFacts = (event, seats) => [D.teamSizeLabel(event), D.seatsLabel(seats?.[event.portalId || event.name]), event.eligibility?.trim()].filter(Boolean);
+    const eventFacts = (event, seats) => [D.teamSizeLabel(event), event.registrationClosed === true ? 'Registration closed' : D.seatsLabel(seats?.[event.portalId || event.name]), event.eligibility?.trim()].filter(Boolean);
     async function loadSeats() {
         const seats = await getJSON('/portal/event-seats', 'seats');
         return Object.fromEntries((seats?.events || []).map(item => [item.id, item]));
@@ -2077,7 +2077,8 @@
     const eventStats = (event, seats) => {
         const info = seats?.[event.portalId || event.name];
         const stats = [];
-        if (info) stats.push(info.full ? ['Seats', 'Full'] : ['Seats left', String(info.seatsLeft)]);
+        if (event.registrationClosed === true) stats.push(['Registration', 'Closed']);
+        else if (info) stats.push(info.full ? ['Seats', 'Full'] : ['Seats left', String(info.seatsLeft)]);
         if (event.eligibility?.trim()) stats.push(['Eligibility', event.eligibility.trim()]);
         return stats;
     };
