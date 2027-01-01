@@ -49,7 +49,6 @@ const savedRanking = (saved, names) => {
   const list = text.split(' | ').map(x => x.replace(/^\d+\)\s*/, '').trim()).filter(x => names.includes(x));
   return [...new Set(list)];
 };
-const floorLabel = f => { const n = String(f || '').trim(); return !n ? '' : /^\d+$/.test(n) ? `Floor ${n}` : n; };
 
 function LabRanker({ event, saved, auth, onSaved }) {
   const labs = event.labChoices;
@@ -57,6 +56,7 @@ function LabRanker({ event, saved, auth, onSaved }) {
   const byName = Object.fromEntries(labs.map(l => [l.name, l]));
   const fromSaved = savedRanking(saved, names);
   const [ranking, setRanking] = useState(fromSaved);
+  const [open, setOpen] = useState(fromSaved.length !== names.length);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState(null);
   const closesAt = deadlineAt(event.preferenceDeadline);
@@ -64,69 +64,78 @@ function LabRanker({ event, saved, auth, onSaved }) {
   const done = fromSaved.length === names.length;
   const changed = ranking.join('|') !== fromSaved.join('|');
   const left = labs.filter(l => !ranking.includes(l.name));
-  const floors = [...new Set(left.map(l => l.floor))].sort((a, b) => String(a).localeCompare(String(b), undefined, { numeric: true }));
   const move = (i, d) => setRanking(r => { const n = [...r]; const j = i + d; if (j < 0 || j >= n.length) return r; [n[i], n[j]] = [n[j], n[i]]; return n; });
   const when = closesAt?.toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
-  const meta = l => [l.pi && `Prof. ${l.pi.replace(/^prof\.?\s*/i, '')}`, floorLabel(l.floor), l.room && `Room ${l.room}`].filter(Boolean).join(' · ');
+  // Students see the lab and its professor only; floors and rooms stay with the organisers.
+  const prof = l => (l?.pi ? `Prof. ${l.pi.replace(/^prof\.?\s*/i, '')}` : '');
 
   const save = async () => {
     setBusy(true); setNote(null);
     try {
       const { data } = await api.post('/portal/events/lab-preferences', { eventId: event.id, ranking }, auth);
       onSaved(data.eventAnswers);
+      setOpen(false);
       setNote({ ok: true, text: 'Saved. You can change it until preferences close.' });
     } catch (err) {
       setNote({ ok: false, text: err.response?.data?.message || 'Could not save. Check your internet connection and try again.' });
     } finally { setBusy(false); }
   };
 
+  // Saved (or closed): a short summary; the full list opens on request.
+  if (!open && (done || closed)) {
+    return (
+      <section className="gv-labrank is-short" aria-label="Lab preferences">
+        <header>
+          <b>{closed ? 'Lab preferences are closed' : 'Lab preferences saved'}</b>
+          {!closed && when && <small>You can change them until {when}.</small>}
+        </header>
+        {fromSaved.length > 0 && <p className="gv-labrank-top">Your top 4: {fromSaved.slice(0, 4).map((n, i) => <span key={n}><em>{i + 1}</em>{n}</span>)}</p>}
+        {!fromSaved.length && closed && <p className="gv-labrank-top">You did not rank the labs.</p>}
+        {fromSaved.length > 0 && <button type="button" className="gv-labrank-reset" onClick={() => setOpen(true)}>{closed ? 'See my full ranking' : 'See or change my ranking'}</button>}
+        {note && <p className={`gv-event-note${note.ok ? ' ok' : ''}`} role="status">{note.text}</p>}
+      </section>
+    );
+  }
+
   return (
     <section className="gv-labrank" aria-label="Lab preferences">
       <header>
-        <b>{closed ? 'Your lab preferences' : done && !changed ? 'Your lab preferences are saved' : 'Rank the labs you want to visit'}</b>
-        <small>{closed ? 'Preferences are closed.' : `You will visit 4 labs. We use your ranking to choose them, as far as lab space allows.${when ? ` Closes ${when}.` : ''}`}</small>
+        <b>{closed ? 'Your lab preferences' : 'Rank the labs you want to visit'}</b>
+        <small>{closed ? 'Preferences are closed.' : `You will visit 4 labs, chosen from your ranking as far as lab space allows. Tap labs in order of preference.${when ? ` Closes ${when}.` : ''}`}</small>
       </header>
-      {ranking.length > 0 && (
-        <ol className="gv-labrank-list">
-          {ranking.map((name, i) => (
-            <li key={name}>
-              <span className="gv-labrank-n">{i + 1}</span>
-              <span className="gv-labrank-lab"><b>{name}</b><small>{meta(byName[name] || {})}</small></span>
-              {!closed && (
-                <span className="gv-labrank-tools">
-                  <button type="button" aria-label={`Move ${name} up`} disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
-                  <button type="button" aria-label={`Move ${name} down`} disabled={i === ranking.length - 1} onClick={() => move(i, 1)}>↓</button>
-                  <button type="button" aria-label={`Remove ${name}`} onClick={() => setRanking(r => r.filter(x => x !== name))}>✕</button>
-                </span>
-              )}
-            </li>
-          ))}
-        </ol>
-      )}
-      {!closed && left.length > 0 && (
-        <div className="gv-labrank-pool">
-          <p>{ranking.length ? `Tap your next choice (${left.length} left):` : `Tap the lab you want most, then the next, until all ${names.length} are ranked.`}</p>
-          {floors.map(f => (
-            <div key={f || 'x'} className="gv-labrank-floor">
-              {floorLabel(f) && <small>{floorLabel(f)}</small>}
-              {left.filter(l => l.floor === f).map(l => (
-                <button type="button" key={l.name} onClick={() => setRanking(r => [...r, l.name])}>
-                  <b>{l.name}</b><small>{meta({ ...l, floor: '' })}</small>
-                </button>
-              ))}
-            </div>
-          ))}
-        </div>
-      )}
-      {!closed && (
-        <div className="gv-labrank-acts">
+      <ol className="gv-labrank-list">
+        {ranking.map((name, i) => (
+          <li key={name} className="is-ranked">
+            <span className="gv-labrank-n">{i + 1}</span>
+            <span className="gv-labrank-lab"><b>{name}</b></span>
+            {!closed && (
+              <span className="gv-labrank-tools">
+                <button type="button" aria-label={`Move ${name} up`} disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
+                <button type="button" className="gv-labrank-down" aria-label={`Move ${name} down`} disabled={i === ranking.length - 1} onClick={() => move(i, 1)}>↓</button>
+                <button type="button" aria-label={`Remove ${name}`} onClick={() => setRanking(r => r.filter(x => x !== name))}>✕</button>
+              </span>
+            )}
+          </li>
+        ))}
+        {!closed && left.length > 0 && <li className="gv-labrank-sep" aria-hidden="true">{ranking.length ? `Tap your next choice · ${left.length} left` : `Tap the lab you want most first · ${left.length} labs`}</li>}
+        {!closed && left.map(l => (
+          <li key={l.name} className="is-left">
+            <button type="button" onClick={() => setRanking(r => [...r, l.name])}>
+              <span className="gv-labrank-n">+</span>
+              <span className="gv-labrank-lab"><b>{l.name}</b>{prof(l) && <small>{prof(l)}</small>}</span>
+            </button>
+          </li>
+        ))}
+      </ol>
+      <div className="gv-labrank-acts">
+        {!closed && (
           <button type="button" className="gv-labrank-save" disabled={busy || ranking.length !== names.length || !changed} onClick={save}>
             {busy ? 'Saving…' : ranking.length !== names.length ? `Rank all ${names.length} to save` : changed ? 'Save my ranking' : 'Saved'}
           </button>
-          {ranking.length > 0 && <button type="button" className="gv-labrank-reset" disabled={busy} onClick={() => setRanking([])}>Start again</button>}
-          {changed && fromSaved.length > 0 && <button type="button" className="gv-labrank-reset" disabled={busy} onClick={() => setRanking(fromSaved)}>Undo changes</button>}
-        </div>
-      )}
+        )}
+        {!closed && ranking.length > 0 && <button type="button" className="gv-labrank-reset" disabled={busy} onClick={() => setRanking([])}>Start again</button>}
+        {(done || closed) && <button type="button" className="gv-labrank-reset" disabled={busy} onClick={() => { setRanking(fromSaved); setOpen(false); }}>{changed ? 'Cancel changes' : 'Close'}</button>}
+      </div>
       {note && <p className={`gv-event-note${note.ok ? ' ok' : ''}`} role={note.ok ? 'status' : 'alert'}>{note.text}</p>}
     </section>
   );

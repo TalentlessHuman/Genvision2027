@@ -619,32 +619,41 @@ html:has(.gv-portal-login) {
 #root .gv-dash .gv-journey .gv-dash-tour:hover{background:rgba(15,118,110,.2)}
 @media (max-width:560px){#root .gv-journey-head{flex-wrap:wrap}#root .gv-journey-head h3{flex:1 1 100%}#root .gv-dash .gv-dash-tour{margin-left:0}}
 
-/* Lab visit: rank the labs (square corners, no container borders) */
-.gv-labrank { flex-basis: 100%; min-width: 0; margin-top: 14px; padding: 16px; background: rgba(92, 225, 230, .07); border-radius: 3px; text-align: left; }
-.gv-labrank header b { display: block; font-size: 1.02rem; }
-.gv-labrank header small { display: block; margin-top: 4px; opacity: .8; line-height: 1.45; }
-.gv-labrank-list { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 6px; }
-.gv-labrank-list li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: rgba(127, 127, 127, .12); border-radius: 3px; }
-.gv-labrank-n { flex: none; width: 28px; height: 28px; display: grid; place-items: center; background: #5ce1e6; color: #06162a; font-weight: 700; border-radius: 3px; font-size: .9rem; }
-.gv-labrank-list li:nth-child(-n+4) .gv-labrank-n { background: #f2c14e; }
+/* Lab visit: rank the labs (square corners, no container borders; compact rows to keep the page short) */
+.gv-labrank { flex-basis: 100%; min-width: 0; margin-top: 12px; padding: 14px; background: rgba(92, 225, 230, .07); border-radius: 3px; text-align: left; }
+.gv-labrank header b { display: block; font-size: 1rem; }
+.gv-labrank header small { display: block; margin-top: 3px; opacity: .8; line-height: 1.4; font-size: .82rem; }
+.gv-labrank-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 6px; }
+.gv-labrank-list li { min-width: 0; }
+.gv-labrank-list li.is-ranked, .gv-labrank-list li.is-left button { display: flex; align-items: center; gap: 8px; padding: 5px 6px; border-radius: 3px; min-height: 36px; }
+.gv-labrank-list li.is-ranked { background: rgba(127, 127, 127, .14); }
+.gv-labrank-list li.is-left button { width: 100%; border: 0; text-align: left; background: rgba(127, 127, 127, .07); color: inherit; cursor: pointer; font: inherit; transition: background .15s; }
+.gv-labrank-list li.is-left button:hover { background: rgba(92, 225, 230, .2); }
+.gv-labrank-sep { grid-column: 1 / -1; margin: 6px 0 2px; font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; opacity: .7; }
+.gv-labrank-n { flex: none; width: 24px; height: 24px; display: grid; place-items: center; background: #5ce1e6; color: #06162a; font-weight: 700; border-radius: 3px; font-size: .8rem; }
+.gv-labrank-list li.is-ranked:nth-child(-n+4) .gv-labrank-n { background: #f2c14e; }
+.gv-labrank-list li.is-left .gv-labrank-n { background: transparent; color: inherit; opacity: .55; font-size: 1rem; }
 .gv-labrank-lab { flex: 1; min-width: 0; }
-.gv-labrank-lab b, .gv-labrank-pool button b { display: block; font-size: .92rem; line-height: 1.3; }
-.gv-labrank-lab small, .gv-labrank-pool button small { display: block; opacity: .72; font-size: .78rem; margin-top: 2px; }
-.gv-labrank-tools { flex: none; display: flex; gap: 4px; }
-.gv-labrank-tools button { width: 30px; height: 30px; padding: 0; border: 0; border-radius: 3px; background: rgba(127, 127, 127, .18); color: inherit; cursor: pointer; font-size: .9rem; }
+.gv-labrank-lab b { display: block; font-size: .84rem; line-height: 1.25; font-weight: 600; }
+.gv-labrank-lab small { display: block; opacity: .65; font-size: .72rem; line-height: 1.2; }
+.gv-labrank-tools { flex: none; display: flex; gap: 2px; }
+.gv-labrank-tools button { width: 26px; height: 26px; padding: 0; border: 0; border-radius: 3px; background: rgba(127, 127, 127, .18); color: inherit; cursor: pointer; font-size: .8rem; }
 .gv-labrank-tools button:disabled { opacity: .3; cursor: default; }
-.gv-labrank-pool { margin-top: 16px; }
-.gv-labrank-pool > p { margin: 0 0 8px; font-size: .88rem; }
-.gv-labrank-floor { display: grid; gap: 6px; margin-bottom: 10px; }
-.gv-labrank-floor > small { font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; color: #5ce1e6; font-weight: 700; }
-.gv-labrank-pool button { text-align: left; padding: 9px 12px; border: 0; border-radius: 3px; background: rgba(127, 127, 127, .12); color: inherit; cursor: pointer; transition: background .15s; }
-.gv-labrank-pool button:hover { background: rgba(92, 225, 230, .22); }
-.gv-labrank-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-.gv-labrank-acts button { border: 0; border-radius: 3px; padding: 10px 16px; cursor: pointer; font-weight: 600; }
+.gv-labrank-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 10px; }
+.gv-labrank-acts button, .gv-labrank.is-short > button { border: 0; border-radius: 3px; padding: 9px 14px; cursor: pointer; font-weight: 600; font-size: .88rem; }
 .gv-labrank-save { background: #5ce1e6; color: #06162a; }
 .gv-labrank-save:disabled { opacity: .55; cursor: default; }
-.gv-labrank-reset { background: transparent; color: inherit; text-decoration: underline; }
-@media (max-width: 560px) { .gv-labrank { padding: 12px; } .gv-labrank-tools button { width: 28px; height: 28px; } }
+.gv-labrank-reset { background: transparent !important; color: inherit; text-decoration: underline; padding: 6px 2px !important; }
+.gv-labrank-top { margin: 8px 0 4px; font-size: .84rem; line-height: 1.7; }
+.gv-labrank-top span { display: inline-flex; align-items: center; gap: 5px; margin-right: 12px; }
+.gv-labrank-top em { font-style: normal; display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 3px; background: #f2c14e; color: #06162a; font-weight: 700; font-size: .72rem; }
 #root .gv-dash .gv-portal-event>.gv-labrank { grid-column: 1 / -1; }
-#root .gv-dash .gv-labrank-floor > small { color: #0f8f95; }
-@media (max-width: 560px) { .gv-labrank-list li { gap: 8px; padding: 8px; } .gv-labrank-tools { gap: 3px; } }
+@media (max-width: 700px) {
+  .gv-labrank-list { grid-template-columns: 1fr; gap: 3px; }
+  .gv-labrank { padding: 10px 8px; }
+  .gv-labrank-list li.is-ranked, .gv-labrank-list li.is-left button { min-height: 32px; padding: 4px 5px; gap: 7px; }
+  .gv-labrank-lab b { font-size: .8rem; }
+  .gv-labrank-lab small { display: none; }
+  .gv-labrank-tools .gv-labrank-down { display: none; }
+  .gv-labrank-tools button { width: 28px; height: 26px; }
+}
