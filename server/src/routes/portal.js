@@ -1329,15 +1329,35 @@ router.post('/external/broadcast', requireBridge, async (req, res, next) => {
     res.status(202).json({ job: publicJob(job) });
     const signature = emailSignature(cleanName, cleanRole);
     (async () => {
-      for (let i = 0; i < rows.length; i += 10) {
-        const batch = rows.slice(i, i + 10);
-        const outcomes = await Promise.allSettled(batch.map(p => sendMail(renderEmail({
-          row: p, values: mergeValues(p, eventNames), subject: cleanSubject, message: cleanMessage, signature, attachments
-        }))));
-        outcomes.forEach((outcome, index) => {
-          if (outcome.status === 'fulfilled') job.sent += 1;
-          else { job.failed += 1; job.failedEmails.push(batch[index].email); if (job.errors.length < 10) job.errors.push(`${batch[index].email}: ${String(outcome.reason?.message || 'Unknown error').slice(0, 200)}`); console.error('Email failed:', batch[index].email, outcome.reason?.message); }
-        });
+      // One email at a time with a short gap (Brevo refuses bursts). When Brevo says "too many requests" (429),
+      // wait and retry; if it still refuses, its sending limit is used up, so stop and list everyone not sent.
+      const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+      const rateLimited = error => /\(429\)/.test(String(error?.message || ''));
+      let stopped = false;
+      for (const p of rows) {
+        if (stopped) { job.failed += 1; job.failedEmails.push(p.email); continue; }
+        let error = null;
+        for (const wait of [5000, 20000, 60000, null]) {
+          try {
+            await sendMail(renderEmail({ row: p, values: mergeValues(p, eventNames), subject: cleanSubject, message: cleanMessage, signature, attachments }));
+            error = null;
+            break;
+          } catch (err) {
+            error = err;
+            if (!rateLimited(err) || wait === null) break;
+            await pause(wait);
+          }
+        }
+        if (!error) job.sent += 1;
+        else {
+          job.failed += 1; job.failedEmails.push(p.email);
+          console.error('Email failed:', p.email, error.message);
+          if (rateLimited(error)) {
+            stopped = true;
+            job.errors.unshift('Brevo refused more emails: the sending limit is used up (it resets daily). The rest were not sent; send again to them later.');
+          } else if (job.errors.length < 10) job.errors.push(`${p.email}: ${String(error.message || 'Unknown error').slice(0, 200)}`);
+        }
+        await pause(300);
       }
       job.status = 'done';
     })().catch(error => { console.error('Broadcast failed:', error.message); job.status = 'failed'; }).finally(() => { job.finishedAt = new Date(); });
