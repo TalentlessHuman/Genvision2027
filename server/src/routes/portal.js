@@ -237,6 +237,28 @@ function checkAnswers(event, raw) {
   return { answers };
 }
 
+// Labs a Lab visit student ranks (edited in the admin Content tab, on the event). Untick "use" to hide one.
+function cleanLabChoices(list) {
+  const seen = new Set();
+  return (Array.isArray(list) ? list : []).map(l => ({
+    name: String(l?.name || '').trim().slice(0, 120),
+    pi: String(l?.pi || '').trim().slice(0, 80),
+    floor: String(l?.floor || '').trim().slice(0, 20),
+    room: String(l?.room || '').trim().slice(0, 20),
+    use: l?.use !== false
+  })).filter(l => l.name && l.use && !seen.has(l.name.toLowerCase()) && seen.add(l.name.toLowerCase()))
+    .map(({ use, ...l }) => l);
+}
+// A date alone means the whole of that day in India; a date with a time is taken as written (India time).
+function preferenceDeadlineAt(value) {
+  const v = String(value || '').trim();
+  if (!v) return null;
+  const at = /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(`${v}T23:59:59+05:30`)
+    : new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(v) ? v : `${v.replace(' ', 'T')}+05:30`);
+  return Number.isNaN(at.getTime()) ? null : at;
+}
+const LAB_PREFS_QUESTION = 'Lab preferences (1 = most wanted)';
+
 async function siteEvents(portalConfig, doc) {
   const c = portalConfig || await config();
   doc ??= await SiteContent.findOne({ key: 'main' }).lean();
@@ -261,7 +283,10 @@ async function siteEvents(portalConfig, doc) {
       minGroupSize: Math.min(groupSize(event.minGroupSize), groupSize(event.maxGroupSize)),
       maxGroupSize: groupSize(event.maxGroupSize),
       eligibility: String(event.eligibility || '').trim(),
-      questionnaire: cleanQuestionnaire(event.questionnaire)
+      questionnaire: cleanQuestionnaire(event.questionnaire),
+      // lab visit: the labs students rank in their dashboard, and the last day to change the ranking
+      labChoices: cleanLabChoices(event.labChoices),
+      preferenceDeadline: String(event.preferenceDeadline || '').trim()
     });
   }
   // Seat limit per event (students, not teams), set in the registration admin; 0 means no limit.
@@ -891,6 +916,33 @@ router.post('/events/register', requireParticipant, async (req, res, next) => {
 });
 
 // The team creator accepts or declines a pending join request.
+// Lab visit: a registered student ranks every lab (saved with their sign-up answers, so admin exports show it).
+router.post('/events/lab-preferences', requireParticipant, async (req, res, next) => {
+  try {
+    const event = (await siteEvents()).find(e => e.id === req.body?.eventId);
+    if (!event?.labChoices?.length) return res.status(400).json({ message: 'This event has no labs to choose from.' });
+    const user = await Registration.findOne({ _id: req.participantId, ...activeAccounts }).select('events eventAnswers').lean();
+    if (!user) return res.status(404).json({ message: 'Account not found.' });
+    if (!user.events?.includes(event.id)) return res.status(403).json({ message: `Register for ${event.name} first.` });
+    const closesAt = preferenceDeadlineAt(event.preferenceDeadline);
+    if (closesAt && Date.now() > closesAt.getTime()) return res.status(403).json({ message: 'Lab preferences are closed.' });
+    const names = event.labChoices.map(l => l.name);
+    const ranking = Array.isArray(req.body?.ranking) ? req.body.ranking.map(x => String(x || '').trim()) : [];
+    if (ranking.length !== names.length || new Set(ranking).size !== names.length || ranking.some(x => !names.includes(x))) {
+      return res.status(400).json({ message: `Please rank all ${names.length} labs, each once.` });
+    }
+    const answer = ranking.map((name, i) => `${i + 1}) ${name}`).join(' | ');
+    const prev = (user.eventAnswers || []).find(a => a.eventId === event.id);
+    const answers = [...(prev?.answers || []).filter(a => a.question !== LAB_PREFS_QUESTION), { question: LAB_PREFS_QUESTION, answer }];
+    const updated = prev
+      ? await Registration.findOneAndUpdate({ _id: req.participantId, 'eventAnswers.eventId': event.id }, { $set: { 'eventAnswers.$.answers': answers, 'eventAnswers.$.submittedAt': new Date() } }, { new: true })
+      : await Registration.findByIdAndUpdate(req.participantId, { $push: { eventAnswers: { eventId: event.id, answers, submittedAt: new Date() } } }, { new: true });
+    res.json({ eventAnswers: (updated.eventAnswers || []).map(({ eventId, answers, submittedAt }) => ({ eventId, answers, submittedAt })) });
+  } catch (error) {
+    next(error);
+  }
+});
+
 router.post('/events/team-requests', requireParticipant, async (req, res, next) => {
   try {
     const { eventId, participantId, action } = req.body || {};
