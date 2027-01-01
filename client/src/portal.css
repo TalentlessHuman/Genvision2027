@@ -657,3 +657,4 @@ html:has(.gv-portal-login) {
   .gv-labrank-tools .gv-labrank-down { display: none; }
   .gv-labrank-tools button { width: 28px; height: 26px; }
 }
+.gv-labrank-warn { margin: 8px 0 0; padding: 7px 10px; border-radius: 3px; background: rgba(242, 193, 78, .2); font-size: .8rem; line-height: 1.4; }

@@ -89,6 +89,7 @@ function LabRanker({ event, saved, auth, onSaved }) {
           <b>{closed ? 'Lab preferences are closed' : 'Lab preferences saved'}</b>
           {!closed && when && <small>You can change them until {when}.</small>}
         </header>
+        {fromSaved.length > 0 && <p className="gv-labrank-warn">Not guaranteed: labs have limited space, so you may be given labs lower down your list.</p>}
         {fromSaved.length > 0 && <p className="gv-labrank-top">Your top 4: {fromSaved.slice(0, 4).map((n, i) => <span key={n}><em>{i + 1}</em>{n}</span>)}</p>}
         {!fromSaved.length && closed && <p className="gv-labrank-top">You did not rank the labs.</p>}
         {fromSaved.length > 0 && <button type="button" className="gv-labrank-reset" onClick={() => setOpen(true)}>{closed ? 'See my full ranking' : 'See or change my ranking'}</button>}
@@ -101,8 +102,9 @@ function LabRanker({ event, saved, auth, onSaved }) {
     <section className="gv-labrank" aria-label="Lab preferences">
       <header>
         <b>{closed ? 'Your lab preferences' : 'Rank the labs you want to visit'}</b>
-        <small>{closed ? 'Preferences are closed.' : `You will visit 4 labs, chosen from your ranking as far as lab space allows. Tap labs in order of preference.${when ? ` Closes ${when}.` : ''}`}</small>
+        <small>{closed ? 'Preferences are closed.' : `Tap labs in order of preference. You will visit 4 labs.${when ? ` Closes ${when}.` : ''}`}</small>
       </header>
+      <p className="gv-labrank-warn">Your top 4 are not guaranteed. Labs have limited space, so you may be given labs lower down your list.</p>
       <ol className="gv-labrank-list">
         {ranking.map((name, i) => (
           <li key={name} className="is-ranked">
