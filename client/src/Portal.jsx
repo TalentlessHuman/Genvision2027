@@ -489,6 +489,67 @@ function Portal({ onClose }) {
     setUser(null);
   };
 
+  // Extra room (₹650 + charges): pay to confirm a room, or say no.
+  const [roomMsg, setRoomMsg] = useState(null);
+  const payExtraRoom = async () => {
+    setBusy(true); setRoomMsg(null);
+    try {
+      const order = await api.post('/portal/accommodation/extra-room/order', {}, auth);
+      if (!window.Razorpay) {
+        await new Promise((resolve, reject) => {
+          const script = document.createElement('script');
+          script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+          script.onload = resolve; script.onerror = reject;
+          document.body.appendChild(script);
+        });
+      }
+      const checkout = new window.Razorpay({
+        key: order.data.keyId, amount: order.data.amount, currency: order.data.currency,
+        name: 'Genvision 2027', description: 'Accommodation (extra room)', order_id: order.data.orderId,
+        prefill: { name: user.name, email: user.email, contact: user.phone }, theme: { color: '#2457d6' },
+        handler: async response => {
+          try {
+            const { data } = await api.post('/portal/accommodation/extra-room/verify', response, auth);
+            setUser(data.user);
+            setRoomMsg({ ok: true, text: 'Payment received. Your room is confirmed.' });
+          } catch (err) {
+            setRoomMsg({ ok: false, text: err.response?.data?.message || 'We could not confirm the payment. Refresh the page, or contact the event team.' });
+          }
+        }
+      });
+      checkout.on('payment.failed', result => setRoomMsg({ ok: false, text: result.error?.description || 'Payment failed. You can try again.' }));
+      checkout.open();
+    } catch (err) {
+      if (err.response?.data?.user) setUser(err.response.data.user);
+      setRoomMsg({ ok: !!err.response?.data?.user, text: err.response?.data?.message || 'Could not start the payment. Please try again.' });
+    } finally {
+      setBusy(false);
+    }
+  };
+  const declineExtraRoom = async () => {
+    if (!window.confirm("Give up your accommodation request? You won't get a room from Genvision, and this can't be undone.")) return;
+    setBusy(true); setRoomMsg(null);
+    try {
+      const { data } = await api.post('/portal/accommodation/extra-room/decline', {}, auth);
+      setUser(data.user);
+    } catch (err) {
+      setRoomMsg({ ok: false, text: err.response?.data?.message || 'Could not save your choice. Please try again.' });
+    } finally {
+      setBusy(false);
+    }
+  };
+  const downloadRoomReceipt = async () => {
+    try {
+      const r = await api.get('/portal/receipt/room', { ...auth, responseType: 'blob' });
+      const url = URL.createObjectURL(r.data);
+      const a = document.createElement('a');
+      a.href = url; a.download = `${user.extraRoom?.receiptNumber || 'Genvision-room-receipt'}.pdf`; a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      setRoomMsg({ ok: false, text: 'The room receipt is not available yet.' });
+    }
+  };
+
   const downloadReceipt = async () => {
     try {
       const r = await api.get('/portal/receipt', { ...auth, responseType: 'blob' });
@@ -624,7 +685,7 @@ function Portal({ onClose }) {
                 ) : (
                   user.paymentDetailsComplete ? (<>
                     {user.accommodationStatus === 'awaiting_payment' && config.accommodationFull?.[String(user.gender || '').trim().toLowerCase()] && (
-                      <p className="gv-payment-notice" role="status"><strong>Accommodation is currently full.</strong> If you pay now, your accommodation request will be put on the waitlist. Accommodation is not guaranteed for waitlisted students.</p>
+                      <p className="gv-payment-notice" role="status">{user.extraRoomAfterFee ? <><strong>The free rooms are full.</strong> After paying this fee, you can confirm a room for ₹{user.extraRoomAfterFee.fee} in the Accommodation section, by {new Date(user.extraRoomAfterFee.deadline).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })}.</> : <><strong>Accommodation is currently full.</strong> If you pay now, your accommodation request will be put on the waitlist. Accommodation is not guaranteed for waitlisted students.</>}</p>
                     )}
                     {config.paymentsPaused ? (
                       <p className="gv-payment-notice" role="status"><strong>Payments are paused.</strong> {config.paymentsPausedMessage}</p>
@@ -677,19 +738,45 @@ function Portal({ onClose }) {
                   <p>Sorry, all rooms are taken, so we couldn't offer you accommodation.</p>
                 </> : user.accommodationStatus === 'waitlisted' ? <>
                   <b>Waitlisted</b>
-                  <p>Accommodation is currently full. You're on the waitlist, and we'll email you if a room becomes available. Accommodation is not guaranteed for waitlisted students.</p>
+                  <p>{user.extraRoomOffer ? "The free rooms are full. You can still confirm a paid room below." : "Accommodation is currently full. You're on the waitlist, and we'll email you if a room becomes available. Accommodation is not guaranteed for waitlisted students."}</p>
                 </> : <>
                 <b>{user.accommodationStatus === 'awaiting_payment' || (user.accommodationRequested && user.accommodationStatus === 'pending' && user.paymentStatus !== 'paid')
                   ? 'Awaiting payment'
                   : user.accommodationStatus?.replace('_', ' ')}</b>
                 <p>{user.accommodationLocation || (user.accommodationStatus === 'awaiting_payment' && config.accommodationFull?.[String(user.gender || '').trim().toLowerCase()]
-                  ? <><strong>Accommodation is currently full.</strong> If you pay now, your accommodation request will be put on the waitlist. Accommodation is not guaranteed for waitlisted students.</>
+                  ? (user.extraRoomAfterFee ? 'Your request is waiting for your payments. See below.' : <><strong>Accommodation is currently full.</strong> If you pay now, your accommodation request will be put on the waitlist. Accommodation is not guaranteed for waitlisted students.</>)
                   : user.accommodationStatus === 'awaiting_payment'
                   ? 'Your accommodation request is considered only after you pay the registration fee. Rooms are given only to outstation students, subject to availability.'
                   : user.accommodationRequested && user.accommodationStatus === 'pending'
                   ? 'Rooms are given only to outstation students, subject to availability.' : '')}</p>
                 </>}
                 </>}
+                {user.extraRoomAfterFee && (
+                  <div className="gv-extra-room">
+                    <b>Rooms now cost ₹{user.extraRoomAfterFee.fee}</b>
+                    <p>The free rooms are full. First pay the registration fee. Then a button here will let you confirm a room by paying ₹{user.extraRoomAfterFee.base} + ₹{user.extraRoomAfterFee.charge} payment charges (non-refundable).</p>
+                    <p><strong>Both payments must be done by {new Date(user.extraRoomAfterFee.deadline).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })}.</strong> If not, you will not get a room.</p>
+                  </div>
+                )}
+                {user.extraRoomOffer && (
+                  <div className="gv-extra-room">
+                    <b>Confirm a room for ₹{user.extraRoomOffer.fee}</b>
+                    <p>The institute is charging for extra rooms, so you can confirm a room by paying ₹{user.extraRoomOffer.base} + ₹{user.extraRoomOffer.charge} payment charges. This payment is non-refundable.</p>
+                    <p><strong>Pay by {new Date(user.extraRoomOffer.deadline).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })}.</strong> If you don't pay by then, you will not get a room.</p>
+                    <div className="gv-extra-room-acts">
+                      <button type="button" className="gv-portal-primary" disabled={busy} onClick={payExtraRoom}>{busy ? 'Please wait…' : `Pay ₹${user.extraRoomOffer.fee} and confirm my room`}</button>
+                      <button type="button" className="gv-extra-room-no" disabled={busy} onClick={declineExtraRoom}>I don't need accommodation</button>
+                    </div>
+                  </div>
+                )}
+                {user.extraRoom?.status === 'paid' && (
+                  <div className="gv-extra-room is-paid">
+                    <b>Room confirmed · ₹{user.extraRoom.amount} paid</b>
+                    <p>{user.accommodationLocation ? 'Your hostel and room are shown above.' : 'Your hostel and room will be shown here once Hospitality allots them.'}</p>
+                    <button type="button" className="gv-extra-room-no" onClick={downloadRoomReceipt}>Download room receipt (PDF)</button>
+                  </div>
+                )}
+                {roomMsg && <p className={`gv-event-note${roomMsg.ok ? ' ok' : ''}`} role={roomMsg.ok ? 'status' : 'alert'}>{roomMsg.text}</p>}
                 {(user.paymentStatus !== 'paid' || ['awaiting_payment', 'waitlisted', 'cancelled'].includes(user.accommodationStatus)) && (
                   <p className="gv-nearby-link"><a href="/nearby">See places to stay near IIT Bombay</a></p>
                 )}

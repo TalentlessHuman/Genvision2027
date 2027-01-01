@@ -658,3 +658,12 @@ html:has(.gv-portal-login) {
   .gv-labrank-tools button { width: 28px; height: 26px; }
 }
 .gv-labrank-warn { margin: 8px 0 0; padding: 7px 10px; border-radius: 3px; background: rgba(242, 193, 78, .2); font-size: .8rem; line-height: 1.4; }
+
+/* Extra room offer (₹650 + charges) */
+.gv-extra-room { margin-top: 10px; padding: 12px 14px; border-radius: 3px; background: rgba(242, 193, 78, .18); text-align: left; }
+.gv-extra-room.is-paid { background: rgba(92, 225, 230, .14); }
+.gv-extra-room b { display: block; font-size: 1rem; margin-bottom: 4px; }
+.gv-extra-room p { margin: 4px 0; font-size: .86rem; line-height: 1.45; }
+.gv-extra-room-acts { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-top: 10px; }
+.gv-extra-room .gv-portal-primary { border-radius: 3px; }
+.gv-extra-room-no { border: 0; background: transparent; color: inherit; text-decoration: underline; cursor: pointer; padding: 6px 0; font: inherit; font-size: .86rem; }
