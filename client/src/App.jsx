@@ -4112,6 +4112,13 @@ const ADMIN_HIDDEN = {
 };
 // Clearer names for fields, by "section.field" (or just "field").
 const ADMIN_LABELS = {
+    'events.items.labChoices': 'Labs students rank (Lab visit): students registered for this event rank every lab in their dashboard',
+    'events.items.labChoices.name': 'Lab name',
+    'events.items.labChoices.pi': 'Professor (PI)',
+    'events.items.labChoices.floor': 'Floor',
+    'events.items.labChoices.room': 'Room',
+    'events.items.labChoices.use': 'Show this lab to students',
+    'events.items.preferenceDeadline': 'Last day to rank labs (YYYY-MM-DD, or YYYY-MM-DD HH:MM, India time; empty = no deadline)',
     'events.items.registrationClosed': 'Registration closed (the event stays on the website; nobody new can sign up)',
     'home.presenter': 'Line above the title', 'home.heroLogo': 'BioVinci logo in the hero', 'home.title': 'Event name', 'home.year': 'Year',
     'home.tagline': 'Tagline', 'home.location': 'Venue line in the hero', 'home.countdownDate': 'Countdown date',
@@ -4350,6 +4357,10 @@ function AdminEditor({
                                             details: ''
 
                                         }
+
+                                        : pathKey.endsWith('.labChoices')
+
+                                            ? { name: '', pi: '', floor: '', room: '', use: true }
 
                                         : pathKey.endsWith('.questionnaire')
 

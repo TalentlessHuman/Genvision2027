@@ -618,3 +618,33 @@ html:has(.gv-portal-login) {
 #root .gv-dash .gv-journey .gv-dash-tour{background:rgba(15,118,110,.12);color:var(--teal,#0f766e)}
 #root .gv-dash .gv-journey .gv-dash-tour:hover{background:rgba(15,118,110,.2)}
 @media (max-width:560px){#root .gv-journey-head{flex-wrap:wrap}#root .gv-journey-head h3{flex:1 1 100%}#root .gv-dash .gv-dash-tour{margin-left:0}}
+
+/* Lab visit: rank the labs (square corners, no container borders) */
+.gv-labrank { flex-basis: 100%; min-width: 0; margin-top: 14px; padding: 16px; background: rgba(92, 225, 230, .07); border-radius: 3px; text-align: left; }
+.gv-labrank header b { display: block; font-size: 1.02rem; }
+.gv-labrank header small { display: block; margin-top: 4px; opacity: .8; line-height: 1.45; }
+.gv-labrank-list { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 6px; }
+.gv-labrank-list li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: rgba(127, 127, 127, .12); border-radius: 3px; }
+.gv-labrank-n { flex: none; width: 28px; height: 28px; display: grid; place-items: center; background: #5ce1e6; color: #06162a; font-weight: 700; border-radius: 3px; font-size: .9rem; }
+.gv-labrank-list li:nth-child(-n+4) .gv-labrank-n { background: #f2c14e; }
+.gv-labrank-lab { flex: 1; min-width: 0; }
+.gv-labrank-lab b, .gv-labrank-pool button b { display: block; font-size: .92rem; line-height: 1.3; }
+.gv-labrank-lab small, .gv-labrank-pool button small { display: block; opacity: .72; font-size: .78rem; margin-top: 2px; }
+.gv-labrank-tools { flex: none; display: flex; gap: 4px; }
+.gv-labrank-tools button { width: 30px; height: 30px; padding: 0; border: 0; border-radius: 3px; background: rgba(127, 127, 127, .18); color: inherit; cursor: pointer; font-size: .9rem; }
+.gv-labrank-tools button:disabled { opacity: .3; cursor: default; }
+.gv-labrank-pool { margin-top: 16px; }
+.gv-labrank-pool > p { margin: 0 0 8px; font-size: .88rem; }
+.gv-labrank-floor { display: grid; gap: 6px; margin-bottom: 10px; }
+.gv-labrank-floor > small { font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; color: #5ce1e6; font-weight: 700; }
+.gv-labrank-pool button { text-align: left; padding: 9px 12px; border: 0; border-radius: 3px; background: rgba(127, 127, 127, .12); color: inherit; cursor: pointer; transition: background .15s; }
+.gv-labrank-pool button:hover { background: rgba(92, 225, 230, .22); }
+.gv-labrank-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.gv-labrank-acts button { border: 0; border-radius: 3px; padding: 10px 16px; cursor: pointer; font-weight: 600; }
+.gv-labrank-save { background: #5ce1e6; color: #06162a; }
+.gv-labrank-save:disabled { opacity: .55; cursor: default; }
+.gv-labrank-reset { background: transparent; color: inherit; text-decoration: underline; }
+@media (max-width: 560px) { .gv-labrank { padding: 12px; } .gv-labrank-tools button { width: 28px; height: 28px; } }
+#root .gv-dash .gv-portal-event>.gv-labrank { grid-column: 1 / -1; }
+#root .gv-dash .gv-labrank-floor > small { color: #0f8f95; }
+@media (max-width: 560px) { .gv-labrank-list li { gap: 8px; padding: 8px; } .gv-labrank-tools { gap: 3px; } }
