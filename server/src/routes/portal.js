@@ -26,6 +26,29 @@ const defaultRegistrationFee = REGISTRATION_BASE_FEE + PLATFORM_CHARGE;
 function registrationFee() {
   return REGISTRATION_BASE_FEE + PLATFORM_CHARGE;
 }
+// Extra rooms (Jan 2027): the institute charges for rooms beyond the free ones, so paid students still Pending or
+// Waitlisted can confirm a room for ₹650 + ₹13 payment charges (2%, as on the registration fee). Non-refundable.
+const EXTRA_ROOM_BASE = 650;
+const EXTRA_ROOM_CHARGE = 13;
+const EXTRA_ROOM_FEE = EXTRA_ROOM_BASE + EXTRA_ROOM_CHARGE;
+const EXTRA_ROOM_DEADLINE = new Date('2027-01-03T23:59:59+05:30');
+const extraRoomOpen = () => Date.now() <= EXTRA_ROOM_DEADLINE.getTime();
+const canBuyExtraRoom = r => !!r && r.paymentStatus === 'paid' && r.accommodationRequested && ['pending', 'waitlisted'].includes(r.accommodationStatus)
+  && r.extraRoom?.status !== 'paid' && r.extraRoom?.status !== 'declined' && !isSchoolStudent(r);
+// After the deadline, paid students still Pending or Waitlisted who did not pay for a room don't get one:
+// their request is cancelled once (on the first request after the deadline), with the reason shown in their dashboard.
+const EXTRA_ROOM_LAPSED = 'You did not pay for a room by 3 Jan 2027, 11:59 pm, so no room was kept for you.';
+let extraRoomLapseDone = false;
+async function lapseUnpaidRoomRequests() {
+  if (extraRoomLapseDone || extraRoomOpen()) return;
+  extraRoomLapseDone = true;
+  try {
+    await Registration.updateMany(
+      { ...activeAccounts, paymentStatus: 'paid', accommodationRequested: true, accommodationStatus: { $in: ['pending', 'waitlisted'] }, 'extraRoom.status': { $nin: ['paid'] } },
+      { $set: { accommodationStatus: 'cancelled', accommodationCancelReason: EXTRA_ROOM_LAPSED } }
+    );
+  } catch (error) { extraRoomLapseDone = false; console.error('Could not close unpaid room requests:', error.message); }
+}
 const feeDetails = () => ({ fee: registrationFee(), baseFee: REGISTRATION_BASE_FEE, platformCharge: PLATFORM_CHARGE });
 
 function fetchOrderWithPayments(razorpay, orderId) {
@@ -43,7 +66,7 @@ const upload=multer({storage:multer.memoryStorage(),limits:{fileSize:1024*1024},
 const defaults=[
  {key:'name',label:'Full Name',type:'text',required:true},{key:'email',label:'Email ID',type:'email',required:true},{key:'phone',label:'Mobile Number',type:'tel',required:true},{key:'whatsapp',label:'WhatsApp Number',type:'tel',required:true},{key:'gender',label:'Gender',type:'radio',required:true,options:['Male','Female','Other']},{key:'studyingInMumbai',label:'Are you studying in college present in Mumbai?',type:'radio',required:true,options:['Yes','No']},{key:'collegeId',label:'College ID',type:'file',required:true,accept:'image/*,.pdf'},{key:'governmentId',label:'Aadhaar ID or Valid Government ID Card',type:'file',required:true,accept:'image/*,.pdf'},{key:'institute',label:'College name (as written on student ID)',type:'college',required:true},{key:'instituteAddress',label:'Institute Address',type:'textarea',required:true},{key:'district',label:'District',type:'text',required:true},{key:'degree',label:'Degree',type:'radio',required:true,options:['B.Sc.','BTech','M.Sc','MTech','PhD','Other']},{key:'branch',label:'Branch/Specialization',type:'text',required:true},{key:'teamName',label:'For Group Registration: common team name',type:'text',required:false}
 ];
-async function config(){let c=await PortalConfig.findOne({key:'main'});if(!c)c=await PortalConfig.create({key:'main',fee:defaultRegistrationFee,overallAccommodationCap:500,otherCap:0,colleges:[],formFields:defaults,events:[]});if(!c.formFields?.length){c.formFields=defaults;await c.save()} await CapacityCounter.updateOne({key:'overall'},{$setOnInsert:{cap:c.overallAccommodationCap,reserved:0}},{upsert:true}); await CapacityCounter.updateOne({key:'other'},{$setOnInsert:{cap:c.otherCap,reserved:0}},{upsert:true}); for(const x of c.colleges) await CapacityCounter.updateOne({key:`college:${x.key}`},{$setOnInsert:{cap:x.cap,reserved:0}},{upsert:true}); await ensureGenderCounters(c); await releaseUnallottedHolds(); if(!waitlistChecked){waitlistChecked=true;void markUnpaidRequests().then(promoteWaitlisted);} c.fee=registrationFee(); return c;}
+async function config(){let c=await PortalConfig.findOne({key:'main'});if(!c)c=await PortalConfig.create({key:'main',fee:defaultRegistrationFee,overallAccommodationCap:500,otherCap:0,colleges:[],formFields:defaults,events:[]});if(!c.formFields?.length){c.formFields=defaults;await c.save()} await CapacityCounter.updateOne({key:'overall'},{$setOnInsert:{cap:c.overallAccommodationCap,reserved:0}},{upsert:true}); await CapacityCounter.updateOne({key:'other'},{$setOnInsert:{cap:c.otherCap,reserved:0}},{upsert:true}); for(const x of c.colleges) await CapacityCounter.updateOne({key:`college:${x.key}`},{$setOnInsert:{cap:x.cap,reserved:0}},{upsert:true}); await ensureGenderCounters(c); await releaseUnallottedHolds(); await lapseUnpaidRoomRequests(); if(!waitlistChecked){waitlistChecked=true;void markUnpaidRequests().then(promoteWaitlisted);} c.fee=registrationFee(); return c;}
 const participantToken = r => jwt.sign({ role: 'participant', sub: String(r._id) }, process.env.JWT_SECRET);
 const activeAccounts = { status: { $ne: 'deleted' } };
 // Class 11 and Class 12 (school) students are not offered accommodation.
@@ -80,7 +103,7 @@ function releaseUnallottedHolds() {
 const genderMatch = key => new RegExp(`^${key.slice(7)}$`, 'i');
 const paidHeldFor = (key, excludeId) => Registration.countDocuments({
   ...activeAccounts, accommodationRequested: true, paymentStatus: 'paid', accommodationStatus: { $in: ['pending', 'allotted'] },
-  gender: genderMatch(key), ...(excludeId && { _id: { $ne: excludeId } })
+  'extraRoom.status': { $ne: 'paid' }, gender: genderMatch(key), ...(excludeId && { _id: { $ne: excludeId } })
 });
 async function accommodationFullFor(gender) {
   const key = genderCapacityKey({ gender });
@@ -106,6 +129,7 @@ async function settleAccommodationOnPayment(id) {
 let promoting = Promise.resolve();
 function promoteWaitlisted() {
   promoting = promoting.then(async () => {
+    if (!extraRoomOpen()) return;
     for (const key of ['gender:male', 'gender:female']) {
       const counter = await CapacityCounter.findOne({ key }).lean();
       if (!counter) continue;
@@ -297,7 +321,7 @@ async function siteEvents(portalConfig, doc) {
   return [...events.values()];
 }
 
-const publicUser=r=>({registrationId:r.registrationId,name:r.name,email:r.email,phone:r.phone,whatsapp:r.whatsapp,gender:r.gender,institute:r.institute,collegeCategory:r.collegeCategory,degree:r.degree,branch:r.branch,paymentStatus:r.paymentStatus,paymentMethod:r.paymentMethod,amount:r.amount,paidAt:r.paidAt,receiptNumber:r.receiptNumber,accommodationRequested:r.accommodationRequested,accommodationStatus:r.accommodationStatus,accommodationLocation:r.accommodationLocation,accommodationCancelReason:r.accommodationStatus==='cancelled'?(r.accommodationCancelReason||''):'',paymentDetailsComplete:Boolean(r.collegeIdMime),events:r.events||[],eventTeams:r.eventTeams||[],eventAnswers:(r.eventAnswers||[]).map(({eventId,answers,submittedAt})=>({eventId,answers,submittedAt})),createdAt:r.createdAt});
+const publicUser=r=>({registrationId:r.registrationId,name:r.name,email:r.email,phone:r.phone,whatsapp:r.whatsapp,gender:r.gender,institute:r.institute,collegeCategory:r.collegeCategory,degree:r.degree,branch:r.branch,paymentStatus:r.paymentStatus,paymentMethod:r.paymentMethod,amount:r.amount,paidAt:r.paidAt,receiptNumber:r.receiptNumber,accommodationRequested:r.accommodationRequested,accommodationStatus:r.accommodationStatus,accommodationLocation:r.accommodationLocation,accommodationCancelReason:r.accommodationStatus==='cancelled'?(r.accommodationCancelReason||''):'',paymentDetailsComplete:Boolean(r.collegeIdMime),extraRoom:r.extraRoom?.status?{status:r.extraRoom.status,amount:r.extraRoom.amount,paidAt:r.extraRoom.paidAt,receiptNumber:r.extraRoom.receiptNumber}:null,extraRoomOffer:canBuyExtraRoom(r)&&extraRoomOpen()?{fee:EXTRA_ROOM_FEE,base:EXTRA_ROOM_BASE,charge:EXTRA_ROOM_CHARGE,deadline:EXTRA_ROOM_DEADLINE}:null,extraRoomAfterFee:r.paymentStatus!=='paid'&&r.accommodationRequested&&!isSchoolStudent(r)&&extraRoomOpen()?{fee:EXTRA_ROOM_FEE,base:EXTRA_ROOM_BASE,charge:EXTRA_ROOM_CHARGE,deadline:EXTRA_ROOM_DEADLINE}:null,events:r.events||[],eventTeams:r.eventTeams||[],eventAnswers:(r.eventAnswers||[]).map(({eventId,answers,submittedAt})=>({eventId,answers,submittedAt})),createdAt:r.createdAt});
 // Admins can close accommodation requests: nobody can newly ask for a room. Students who already asked keep their place
 // in line (unpaid requests are still checked when they pay; paid ones stay Pending or Waitlisted).
 const accommodationClosedText = c => String(c?.accommodationClosedMessage || '').trim() || 'Accommodation requests are closed. We are not accepting new accommodation requests.';
@@ -828,6 +852,106 @@ router.post('/payment/verify', requireParticipant, async (req, res, next) => {
     next(error);
   }
 });
+router.get('/receipt/room', requireParticipant, async (req, res) => {
+  const r = await Registration.findById(req.participantId);
+  if (!r || r.extraRoom?.status !== 'paid') return res.status(404).json({ message: 'A room receipt is available after the room payment.' });
+  const doc = new PDFDocument({ size: 'A4', margin: 54 });
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', `attachment; filename="${r.extraRoom.receiptNumber}.pdf"`);
+  doc.pipe(res);
+  doc.fontSize(22).fillColor('#17365d').text('Genvision 2027', { align: 'center' });
+  doc.moveDown(.4); doc.fontSize(12).fillColor('#333').text('ACCOMMODATION PAYMENT RECEIPT', { align: 'center' }); doc.moveDown(2);
+  [['Receipt No.', r.extraRoom.receiptNumber], ['Registration ID', r.registrationId], ['Participant', r.name], ['Email', r.email], ['College', r.institute],
+   ['For', 'Accommodation (extra room)'], ['Amount', `INR ${r.extraRoom.amount} (INR ${EXTRA_ROOM_BASE} + INR ${r.extraRoom.amount - EXTRA_ROOM_BASE} payment charges)`],
+   ['Payment method', 'Razorpay'], ['Payment ID', r.extraRoom.paymentId], ['Paid on', r.extraRoom.paidAt?.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) || '']]
+    .forEach(([k, v]) => { doc.font('Helvetica-Bold').text(k, { continued: true, width: 150 }); doc.font('Helvetica').text(String(v || '')); doc.moveDown(.7); });
+  doc.moveDown(2); doc.fontSize(10).text('The accommodation payment is non-refundable.'); doc.moveDown(.4);
+  doc.text('This is a computer-generated receipt for Genvision 2027, IIT Bombay.'); doc.end();
+});
+// ---- Extra room: pay ₹663 to confirm a room, or say no ----
+const razorpayClient = () => new Razorpay({ key_id: process.env.RAZORPAY_KEY_ID, key_secret: process.env.RAZORPAY_KEY_SECRET });
+const roomReceipt = () => `GV27-A-${Date.now().toString().slice(-8)}`;
+// Marks the room paid and confirmed (status Allotted; Hospitality adds the hostel and room later). Only once.
+async function confirmExtraRoom(id, orderId, paymentId, signature) {
+  return Registration.findOneAndUpdate(
+    { _id: id, ...activeAccounts, 'extraRoom.orderId': orderId, 'extraRoom.status': 'created' },
+    { $set: { 'extraRoom.status': 'paid', 'extraRoom.paymentId': paymentId, 'extraRoom.signature': signature || '', 'extraRoom.paidAt': new Date(),
+      'extraRoom.receiptNumber': roomReceipt(), accommodationStatus: 'allotted', accommodationRequested: true }, $unset: { accommodationCancelReason: '' } },
+    { new: true }
+  );
+}
+router.post('/accommodation/extra-room/order', requireParticipant, async (req, res) => {
+  try {
+    if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) return res.status(503).json({ message: 'Razorpay is not configured.' });
+    let r = await Registration.findOne({ _id: req.participantId, ...activeAccounts });
+    if (!r) return res.status(404).json({ message: 'Account not found.' });
+    if (r.extraRoom?.status === 'paid') return res.status(409).json({ message: 'Your room is already paid for.' });
+    if (!canBuyExtraRoom(r)) return res.status(403).json({ message: 'This offer is not available for your account.' });
+    if (!extraRoomOpen()) return res.status(403).json({ message: 'The last date to pay for a room has passed.' });
+    const razorpay = razorpayClient();
+    // An earlier order may already have been paid (for example, the window closed before we heard back).
+    if (r.extraRoom?.orderId) {
+      const [order, payments] = await fetchOrderWithPayments(razorpay, r.extraRoom.orderId);
+      const captured = payments.items?.find(p => p.status === 'captured');
+      if (captured) {
+        const done = await confirmExtraRoom(r._id, r.extraRoom.orderId, captured.id, '');
+        return res.status(409).json({ message: 'Your earlier payment has been received and your room is confirmed.', user: publicUser(done || r) });
+      }
+      if (order.amount === EXTRA_ROOM_FEE * 100 && order.status !== 'paid' && !payments.items?.some(p => ['authorized', 'created'].includes(p.status))) {
+        return res.json({ orderId: order.id, amount: order.amount, currency: 'INR', keyId: process.env.RAZORPAY_KEY_ID });
+      }
+      if (payments.items?.some(p => p.status === 'authorized')) return res.status(409).json({ message: 'An earlier room payment is still being processed. Please try again in a few minutes.' });
+    }
+    const order = await razorpay.orders.create({
+      amount: EXTRA_ROOM_FEE * 100, currency: 'INR',
+      receipt: `${r.registrationId}-room-${crypto.randomBytes(4).toString('hex')}`,
+      notes: { registrationId: r.registrationId, purpose: 'extra-room' }
+    });
+    r = await Registration.findOneAndUpdate({ _id: r._id, 'extraRoom.status': { $ne: 'paid' } },
+      { $set: { 'extraRoom.status': 'created', 'extraRoom.amount': EXTRA_ROOM_FEE, 'extraRoom.orderId': order.id } }, { new: true });
+    if (!r) return res.status(409).json({ message: 'Your room is already paid for.' });
+    res.json({ orderId: order.id, amount: order.amount, currency: 'INR', keyId: process.env.RAZORPAY_KEY_ID });
+  } catch (error) {
+    console.error('Could not create room payment order:', error.message);
+    res.status(502).json({ message: 'Could not start the room payment. Please try again.' });
+  }
+});
+router.post('/accommodation/extra-room/verify', requireParticipant, async (req, res, next) => {
+  try {
+    const { razorpay_order_id: orderId, razorpay_payment_id: paymentId, razorpay_signature: signature } = req.body || {};
+    if (!orderId || !paymentId || !signature || !process.env.RAZORPAY_KEY_SECRET) return res.status(400).json({ message: 'Payment details are incomplete.' });
+    const expected = crypto.createHmac('sha256', process.env.RAZORPAY_KEY_SECRET).update(`${orderId}|${paymentId}`).digest('hex');
+    const received = Buffer.from(String(signature));
+    if (Buffer.byteLength(expected) !== received.length || !crypto.timingSafeEqual(Buffer.from(expected), received)) {
+      return res.status(400).json({ message: 'Payment signature verification failed.' });
+    }
+    const done = await confirmExtraRoom(req.participantId, orderId, paymentId, signature);
+    if (done) return res.json({ message: 'Room confirmed.', user: publicUser(done) });
+    const r = await Registration.findById(req.participantId);
+    if (r?.extraRoom?.paymentId === paymentId) return res.json({ user: publicUser(r) });
+    res.status(400).json({ message: 'Payment order mismatch. Contact the event team.' });
+  } catch (error) {
+    next(error);
+  }
+});
+router.post('/accommodation/extra-room/decline', requireParticipant, async (req, res, next) => {
+  try {
+    const r = await Registration.findOne({ _id: req.participantId, ...activeAccounts });
+    if (!canBuyExtraRoom(r)) return res.status(403).json({ message: 'This offer is not available for your account.' });
+    if (r.extraRoom?.status === 'created') {
+      const [, payments] = await fetchOrderWithPayments(razorpayClient(), r.extraRoom.orderId);
+      if (payments.items?.some(p => ['captured', 'authorized'].includes(p.status))) return res.status(409).json({ message: 'A room payment was already made. Refresh the page.' });
+    }
+    const done = await Registration.findOneAndUpdate({ _id: r._id, 'extraRoom.status': { $ne: 'paid' } },
+      { $set: { 'extraRoom.status': 'declined', 'extraRoom.declinedAt': new Date(), accommodationStatus: 'cancelled',
+        accommodationCancelReason: 'You chose not to take a paid room.' } }, { new: true });
+    if (!done) return res.status(409).json({ message: 'Your room is already paid for.' });
+    void promoteWaitlisted();
+    res.json({ user: publicUser(done) });
+  } catch (error) {
+    next(error);
+  }
+});
 router.get('/receipt',requireParticipant,async(req,res)=>{const r=await Registration.findById(req.participantId);if(!r||r.paymentStatus!=='paid')return res.status(404).json({message:'A receipt is available after successful payment.'});const doc=new PDFDocument({size:'A4',margin:54});res.setHeader('Content-Type','application/pdf');res.setHeader('Content-Disposition',`attachment; filename="${r.receiptNumber}.pdf"`);doc.pipe(res);doc.fontSize(22).fillColor('#17365d').text('Genvision 2027',{align:'center'});doc.moveDown(.4);doc.fontSize(12).fillColor('#333').text('PAYMENT RECEIPT',{align:'center'});doc.moveDown(2);[['Receipt No.',r.receiptNumber],['Registration ID',r.registrationId],['Participant',r.name],['Email',r.email],['College',r.institute],['Amount',`INR ${r.amount}`],['Payment method',r.paymentMethod==='cash'?'Cash (confirmed by admin)':'Razorpay'],['Payment ID',r.razorpayPaymentId],['Paid on',r.paidAt?.toLocaleString('en-IN')||'']].forEach(([k,v])=>{doc.font('Helvetica-Bold').text(k,{continued:true,width:150});doc.font('Helvetica').text(String(v||''));doc.moveDown(.7)});doc.moveDown(2);doc.fontSize(10).text('The registration fee is non-refundable.');doc.moveDown(.4);doc.text('This is a computer-generated receipt for Genvision 2027, IIT Bombay.');doc.end();});
 router.post('/events/register', requireParticipant, async (req, res, next) => {
   try {
@@ -1138,7 +1262,7 @@ router.get('/external/participants', requireBridge, async (_req, res, next) => {
   try {
     const [rows, events] = await Promise.all([
       Registration.find(activeAccounts)
-        .select('registrationId name email phone whatsapp gender institute degree branch teamName teamNameKey customAnswers.participationType createdAt emailDeliveryStatus events eventTeams paymentStatus paymentMethod amount paidAt receiptNumber razorpayOrderId razorpayPaymentId accommodationRequested accommodationStatus accommodationLocation accommodationCancelReason collegeIdMime eventAnswers')
+        .select('registrationId name email phone whatsapp gender institute degree branch teamName teamNameKey customAnswers.participationType createdAt emailDeliveryStatus events eventTeams paymentStatus paymentMethod amount paidAt receiptNumber razorpayOrderId razorpayPaymentId accommodationRequested accommodationStatus accommodationLocation accommodationCancelReason collegeIdMime eventAnswers extraRoom.status extraRoom.amount extraRoom.paymentId extraRoom.paidAt extraRoom.receiptNumber extraRoom.declinedAt')
         .sort({ createdAt: -1 }).lean(),
       siteEvents()
     ]);
@@ -1156,6 +1280,7 @@ router.get('/external/participants', requireBridge, async (_req, res, next) => {
       participants: rows.map(row => ({
         _id: row._id, registrationId: row.registrationId, paymentStatus: row.paymentStatus,
         accommodation: { requested: !!row.accommodationRequested, status: row.accommodationStatus || 'not_requested', location: row.accommodationLocation || '', cancelReason: row.accommodationStatus === 'cancelled' ? (row.accommodationCancelReason || '') : '' },
+        extraRoom: row.extraRoom?.status ? { status: row.extraRoom.status, amount: row.extraRoom.amount || null, paymentId: row.extraRoom.paymentId || '', paidAt: row.extraRoom.paidAt || null, receipt: row.extraRoom.receiptNumber || '', declinedAt: row.extraRoom.declinedAt || null } : null,
         collegeId: row.collegeIdMime ? { type: row.collegeIdMime } : null,
         payment: { method: row.paymentMethod || '', transactionId: row.razorpayPaymentId || '', orderId: row.razorpayOrderId || '', amount: row.amount || null, paidAt: row.paidAt || null, receipt: row.receiptNumber || '' },
         eventTeams: (row.eventTeams || []).map(({ eventId, teamName, teamKey, teamSize, role, status }) => ({ eventId, teamName, teamKey, teamSize, role, status })),
@@ -1188,7 +1313,7 @@ const sendCollegeId = async (req, res, next) => {
 };
 router.get('/admin/participants/:id/college-id', requireAdmin, sendCollegeId);
 router.get('/external/participants/:id/college-id', requireBridge, sendCollegeId);
-const updateAccommodation = async(req,res)=>{const {status,location,reason}=req.body||{};if(!['pending','waitlisted','allotted','cancelled'].includes(status))return res.status(400).json({message:'Invalid accommodation status.'});const r=await Registration.findOne({ _id: req.params.id, ...activeAccounts });if(!r)return res.status(404).json({message:'Participant not found.'});if(['pending','waitlisted','allotted'].includes(status)&&isSchoolStudent(r))return res.status(400).json({message:schoolAccommodationMessage});if(['pending','allotted'].includes(status)&&r.paymentStatus!=='paid')return res.status(403).json({message:'Confirm payment before assigning accommodation.'});if(!r.accommodationRequested&&status!=='allotted')return res.status(400).json({message:'Participant did not request accommodation.'});if(status==='allotted'&&!String(location||'').trim())return res.status(400).json({message:'Enter hostel name and room number.'});const wasActive=['pending','allotted'].includes(r.accommodationStatus);const willActive=['pending','allotted'].includes(status);if(status!=='allotted'&&r.accommodationCapacityReserved){await releaseAccommodation(r);r.accommodationCapacityReserved=false;r.accommodationCapacityKeys=undefined;}if(status==='allotted'&&!r.accommodationCapacityReserved){await config();if(!await reserveAccommodation(r)){const g=genderCapacityKey(r);return res.status(409).json({message:g?`All ${g.slice(7)} rooms are taken. Raise the ${g.slice(7)} capacity to allot more.`:'No accommodation capacity is available.'});}}if(status==='allotted')r.accommodationRequested=true;r.accommodationStatus=status;r.accommodationLocation=status==='allotted'?String(location).trim().slice(0,160):'';r.accommodationCancelReason=status==='cancelled'?String(reason||'').trim().slice(0,300):undefined;await r.save();if(status==='cancelled')await promoteWaitlisted();res.json({message:'Accommodation updated.',accommodation:{requested:r.accommodationRequested,status:r.accommodationStatus,location:r.accommodationLocation||'',cancelReason:r.accommodationCancelReason||''}});};
+const updateAccommodation = async(req,res)=>{const {status,location,reason}=req.body||{};if(!['pending','waitlisted','allotted','cancelled'].includes(status))return res.status(400).json({message:'Invalid accommodation status.'});const r=await Registration.findOne({ _id: req.params.id, ...activeAccounts });if(!r)return res.status(404).json({message:'Participant not found.'});if(['pending','waitlisted','allotted'].includes(status)&&isSchoolStudent(r))return res.status(400).json({message:schoolAccommodationMessage});if(['pending','allotted'].includes(status)&&r.paymentStatus!=='paid')return res.status(403).json({message:'Confirm payment before assigning accommodation.'});if(!r.accommodationRequested&&status!=='allotted')return res.status(400).json({message:'Participant did not request accommodation.'});if(status==='allotted'&&!String(location||'').trim())return res.status(400).json({message:'Enter hostel name and room number.'});const wasActive=['pending','allotted'].includes(r.accommodationStatus);const willActive=['pending','allotted'].includes(status);if(status!=='allotted'&&r.accommodationCapacityReserved){await releaseAccommodation(r);r.accommodationCapacityReserved=false;r.accommodationCapacityKeys=undefined;}if(status==='allotted'&&!r.accommodationCapacityReserved&&r.extraRoom?.status!=='paid'){await config();if(!await reserveAccommodation(r)){const g=genderCapacityKey(r);return res.status(409).json({message:g?`All ${g.slice(7)} rooms are taken. Raise the ${g.slice(7)} capacity to allot more.`:'No accommodation capacity is available.'});}}if(status==='allotted')r.accommodationRequested=true;r.accommodationStatus=status;r.accommodationLocation=status==='allotted'?String(location).trim().slice(0,160):'';r.accommodationCancelReason=status==='cancelled'?String(reason||'').trim().slice(0,300):undefined;await r.save();if(status==='cancelled')await promoteWaitlisted();res.json({message:'Accommodation updated.',accommodation:{requested:r.accommodationRequested,status:r.accommodationStatus,location:r.accommodationLocation||'',cancelReason:r.accommodationCancelReason||''}});};
 router.patch('/admin/participants/:id/accommodation',requireAdmin,updateAccommodation);
 router.patch('/external/participants/:id/accommodation',requireBridge,updateAccommodation);
 async function setGenderCaps(c, body) {
