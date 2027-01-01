@@ -862,7 +862,7 @@ router.get('/receipt/room', requireParticipant, async (req, res) => {
   doc.fontSize(22).fillColor('#17365d').text('Genvision 2027', { align: 'center' });
   doc.moveDown(.4); doc.fontSize(12).fillColor('#333').text('ACCOMMODATION PAYMENT RECEIPT', { align: 'center' }); doc.moveDown(2);
   [['Receipt No.', r.extraRoom.receiptNumber], ['Registration ID', r.registrationId], ['Participant', r.name], ['Email', r.email], ['College', r.institute],
-   ['For', 'Accommodation (extra room)'], ['Amount', `INR ${r.extraRoom.amount} (INR ${EXTRA_ROOM_BASE} + INR ${r.extraRoom.amount - EXTRA_ROOM_BASE} payment charges)`],
+   ['For', 'Accommodation (extra room), 8 Jan 2027 evening to 11 Jan 2027 morning'], ['Amount', `INR ${r.extraRoom.amount} (INR ${EXTRA_ROOM_BASE} + INR ${r.extraRoom.amount - EXTRA_ROOM_BASE} payment charges)`],
    ['Payment method', 'Razorpay'], ['Payment ID', r.extraRoom.paymentId], ['Paid on', r.extraRoom.paidAt?.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) || '']]
     .forEach(([k, v]) => { doc.font('Helvetica-Bold').text(k, { continued: true, width: 150 }); doc.font('Helvetica').text(String(v || '')); doc.moveDown(.7); });
   doc.moveDown(2); doc.fontSize(10).text('The accommodation payment is non-refundable.'); doc.moveDown(.4);
