@@ -744,7 +744,7 @@ function Portal({ onClose }) {
                   ? 'Awaiting payment'
                   : user.accommodationStatus?.replace('_', ' ')}</b>
                 <p>{user.accommodationLocation || (user.accommodationStatus === 'awaiting_payment' && config.accommodationFull?.[String(user.gender || '').trim().toLowerCase()]
-                  ? (user.extraRoomAfterFee ? 'Your request is waiting for your payments. See below.' : <><strong>Accommodation is currently full.</strong> If you pay now, your accommodation request will be put on the waitlist. Accommodation is not guaranteed for waitlisted students.</>)
+                  ? (user.extraRoomAfterFee ? 'Pay the registration fee first. Details are in the box below.' : <><strong>Accommodation is currently full.</strong> If you pay now, your accommodation request will be put on the waitlist. Accommodation is not guaranteed for waitlisted students.</>)
                   : user.accommodationStatus === 'awaiting_payment'
                   ? 'Your accommodation request is considered only after you pay the registration fee. Rooms are given only to outstation students, subject to availability.'
                   : user.accommodationRequested && user.accommodationStatus === 'pending'
