@@ -754,6 +754,7 @@ function Portal({ onClose }) {
                 {user.extraRoomAfterFee && (
                   <div className="gv-extra-room">
                     <b>Rooms now cost ₹{user.extraRoomAfterFee.fee}</b>
+                    <p>Stay: <strong>8 Jan (evening) to 11 Jan (morning)</strong>.</p>
                     <p>The free rooms are full. First pay the registration fee. Then a button here will let you confirm a room by paying ₹{user.extraRoomAfterFee.base} + ₹{user.extraRoomAfterFee.charge} payment charges (non-refundable).</p>
                     <p><strong>Both payments must be done by {new Date(user.extraRoomAfterFee.deadline).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })}.</strong> If not, you will not get a room.</p>
                   </div>
@@ -761,6 +762,7 @@ function Portal({ onClose }) {
                 {user.extraRoomOffer && (
                   <div className="gv-extra-room">
                     <b>Confirm a room for ₹{user.extraRoomOffer.fee}</b>
+                    <p>Stay: <strong>8 Jan (evening) to 11 Jan (morning)</strong>.</p>
                     <p>The institute is charging for extra rooms, so you can confirm a room by paying ₹{user.extraRoomOffer.base} + ₹{user.extraRoomOffer.charge} payment charges. This payment is non-refundable.</p>
                     <p><strong>Pay by {new Date(user.extraRoomOffer.deadline).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })}.</strong> If you don't pay by then, you will not get a room.</p>
                     <div className="gv-extra-room-acts">
@@ -772,6 +774,7 @@ function Portal({ onClose }) {
                 {user.extraRoom?.status === 'paid' && (
                   <div className="gv-extra-room is-paid">
                     <b>Room confirmed · ₹{user.extraRoom.amount} paid</b>
+                    <p>Stay: 8 Jan (evening) to 11 Jan (morning).</p>
                     <p>{user.accommodationLocation ? 'Your hostel and room are shown above.' : 'Your hostel and room will be shown here once Hospitality allots them.'}</p>
                     <button type="button" className="gv-extra-room-no" onClick={downloadRoomReceipt}>Download room receipt (PDF)</button>
                   </div>
