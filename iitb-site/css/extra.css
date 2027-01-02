@@ -3126,3 +3126,12 @@ html.gv-warping main { will-change: transform; }
 
 /* an event whose registration is closed: the ticket's button becomes a plain, dimmed label */
 .gv-stub-cta.is-closed { opacity: .55; cursor: default; pointer-events: none; filter: grayscale(.6); }
+
+/* sponsor categories: 1 biggest, 2 as before, 3 smaller (the category itself is never shown) */
+.gv-b3.is-sponsor.is-cat1 { --w: clamp(200px, 26vw, 290px); }
+.gv-b3.is-sponsor.is-cat3 { --w: clamp(125px, 16vw, 175px); }
+.gv-b3.is-sponsor.is-cat1::before { background: radial-gradient(ellipse, rgba(92, 225, 230, .34), transparent 68%); }
+@media (max-width: 860px) {
+    .gv-b3.is-sponsor.is-cat1 { --w: 165px; }
+    .gv-b3.is-sponsor.is-cat3 { --w: 112px; }
+}
