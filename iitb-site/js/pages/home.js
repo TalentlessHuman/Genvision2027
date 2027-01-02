@@ -680,10 +680,15 @@
         // sponsors as labelled reagent bottles on a lab shelf, between everyday reagents
         const fillers = [['PBS 1×', 'pH 7.4', 'clear', '#7fc8ff'], ['AGAR', 'Bacto · 500 g', 'amber', '#d9a441'], ['ETHANOL', '70% v/v', 'clear', '#bfe6ff'], ['TRIS-HCl', '1 M · pH 8.0', 'amber', '#c98a2f']];
         const fillerBottle = ([name, sub, glass, liquid], i) => bottle3d({ label: `<b>${name}</b><small>${sub}</small>`, glass, liquid, cls: `is-filler f${i}`, hidden: true, data: { kind: 'filler', name, sub } });
-        const sponsorBottles = sponsors.map(item => {
+        // sponsor category (1, 2 or 3; never shown): 1 is the biggest bottle, in the middle; 2 and 3 get smaller toward the ends
+        const sponsorCat = item => { const n = parseInt(String(item.category ?? '').replace(/[^0-9]/g, ''), 10) || ({ i: 1, ii: 2, iii: 3 })[String(item.category || '').trim().toLowerCase()]; return n >= 1 && n <= 3 ? n : 3; };
+        const byCat = sponsors.map((item, i) => ({ item, i, cat: sponsorCat(item) })).sort((a, b) => a.cat - b.cat || a.i - b.i);
+        const arranged = [];
+        byCat.forEach((s, k) => (k % 2 ? arranged.unshift(s) : arranged.push(s)));
+        const sponsorBottles = arranged.map(({ item, cat }) => {
             const logo = D.siteImage(item.logo);
             const label = `${logo ? `<img src="${esc(img(logo))}" alt="" loading="lazy">` : `<b>${esc(item.name)}</b>`}${item.tier?.trim() ? `<small>${esc(item.tier.trim())}</small>` : ''}`;
-            return bottle3d({ label, glass: 'clear', liquid: '#5ce1e6', cls: 'is-sponsor', name: item.name || 'Sponsor', data: { kind: 'sponsor', name: item.name || '', tier: item.tier?.trim() || '', logo: logo ? img(logo) : '' }, url: /^https?:\/\//.test(item.url || '') ? item.url : '' });
+            return bottle3d({ label, glass: 'clear', liquid: '#5ce1e6', cls: `is-sponsor is-cat${cat}`, name: item.name || 'Sponsor', data: { kind: 'sponsor', name: item.name || '', tier: item.tier?.trim() || '', logo: logo ? img(logo) : '' }, url: /^https?:\/\//.test(item.url || '') ? item.url : '' });
         });
         const sponsorTiles = [fillerBottle(fillers[0], 0), fillerBottle(fillers[1], 1), ...sponsorBottles, fillerBottle(fillers[2], 2), fillerBottle(fillers[3], 3)].join('');
         const sponsorSection = `
