@@ -1221,6 +1221,32 @@ router.post('/external/participants/:id/confirm-razorpay', requireBridge, (req, 
   req.body = { status: 'paid', method: 'razorpay' };
   return updatePayment(req, res, next);
 });
+// Registration admin: confirm a room (₹663) payment when the student paid but the site never heard back
+// (for example, they closed the window). It is marked paid only if Razorpay shows a captured payment of the full fee.
+router.post('/external/participants/:id/confirm-room-payment', requireBridge, async (req, res, next) => {
+  if (!/^[a-f0-9]{24}$/i.test(req.params.id)) return res.status(400).json({ message: 'Invalid participant ID.' });
+  try {
+    const r = await Registration.findOne({ _id: req.params.id, ...activeAccounts });
+    if (!r) return res.status(404).json({ message: 'Participant not found.' });
+    if (r.extraRoom?.status === 'paid') return res.status(409).json({ message: 'This room is already paid for.' });
+    if (r.extraRoom?.status !== 'created' || !r.extraRoom?.orderId) return res.status(400).json({ message: 'This student has not started a room payment.' });
+    if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) return res.status(503).json({ message: 'Razorpay is not configured.' });
+    let order, payments;
+    try { [order, payments] = await fetchOrderWithPayments(razorpayClient(), r.extraRoom.orderId); }
+    catch (error) { console.error('Could not check room payment:', error.message); return res.status(502).json({ message: 'Could not reach Razorpay. Try again in a minute.' }); }
+    const full = EXTRA_ROOM_FEE * 100;
+    const captured = order.amount === full ? payments.items?.find(x => x.status === 'captured' && x.amount === full) : null;
+    if (!captured) {
+      if (payments.items?.some(x => x.status === 'authorized')) return res.status(409).json({ message: 'Razorpay is still processing this payment. Check again in a few minutes.' });
+      return res.status(409).json({ message: 'Razorpay shows no completed room payment for this student, so nothing was changed.' });
+    }
+    const done = await confirmExtraRoom(r._id, r.extraRoom.orderId, captured.id, '');
+    if (!done) return res.status(409).json({ message: 'This room payment was already confirmed.' });
+    res.json({ message: 'Room payment confirmed.', paymentId: captured.id, receipt: done.extraRoom?.receiptNumber || '' });
+  } catch (error) {
+    next(error);
+  }
+});
 async function deleteParticipant(req, res, next) {
   if (!/^[a-f0-9]{24}$/i.test(req.params.id)) return res.status(400).json({ message: 'Invalid participant ID.' });
   try {
