@@ -521,7 +521,7 @@ const contentItemTemplates = {
     'gallery.items': { img: '', caption: '' },
     'faq.items': { q: '', a: '' },
     'testimonials.items': { quote: '', name: '', institute: '', event: '' },
-    'sponsors.items': { name: '', tier: '', logo: '', url: '' },
+    'sponsors.items': { name: '', category: '', tier: '', logo: '', url: '' },
     'about.facts': { label: '', value: '' },
     'about.themeItems': { title: '', text: '' },
     'home.dates': { label: '', day: '', month: '', year: '', description: '' }
