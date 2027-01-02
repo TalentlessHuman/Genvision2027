@@ -9,7 +9,7 @@ const adminUserSchema = new mongoose.Schema(
     {
         email: { type: String, required: true, unique: true, lowercase: true, trim: true },
         name: { type: String, trim: true, default: '' },
-        role: { type: String, enum: ['oc', 'hospitality', 'event', 'tech'], required: true },
+        role: { type: String, enum: ['oc', 'hospitality', 'event', 'tech', 'labvisit'], required: true },
         eventId: { type: String, trim: true, default: '' },
         passwordHash: { type: String, required: true },
         active: { type: Boolean, default: true },
