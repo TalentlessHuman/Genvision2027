@@ -15,6 +15,7 @@ import TeamEnrollment from '../models/TeamEnrollment.js';
 import CapacityCounter from '../models/CapacityCounter.js';
 import AdminUser from '../models/AdminUser.js';
 import EventAttendance from '../models/EventAttendance.js';
+import LabVisitPlan from '../models/LabVisitPlan.js';
 import requireAdmin from '../middleware/auth.js';
 import requireParticipant from '../middleware/participant.js';
 import {sendMail,uploadMedia,uploadPrivateDocument,readPrivateDocument,deletePrivateDocument} from '../services.js';
@@ -1247,6 +1248,35 @@ router.post('/external/participants/:id/confirm-room-payment', requireBridge, as
     next(error);
   }
 });
+// Lab visit planner (registration admin, Lab Visit role): the saved plan plus the lab list with floors.
+// Internal only; nothing here is shown to students.
+router.get('/external/lab-visit-plan', requireBridge, async (_req, res, next) => {
+  try {
+    const [doc, events] = await Promise.all([LabVisitPlan.findOne({ key: 'main' }).lean(), siteEvents()]);
+    const lab = [...events.values()].find(e => Array.isArray(e.labChoices) && e.labChoices.length);
+    res.json({ plan: doc?.plan || null, updatedAt: doc?.updatedAt || null, updatedBy: doc?.updatedBy || '',
+      eventId: lab?.id || '', labs: lab?.labChoices || [] });
+  } catch (error) {
+    next(error);
+  }
+});
+router.put('/external/lab-visit-plan', requireBridge, async (req, res, next) => {
+  try {
+    const plan = req.body?.plan;
+    if (!plan || typeof plan !== 'object' || Array.isArray(plan)) return res.status(400).json({ message: 'Nothing to save.' });
+    if (JSON.stringify(plan).length > 1_500_000) return res.status(413).json({ message: 'The plan is too large to save.' });
+    const base = req.body?.baseUpdatedAt ? new Date(req.body.baseUpdatedAt) : null;
+    const current = await LabVisitPlan.findOne({ key: 'main' }).lean();
+    if (current?.updatedAt && base && +new Date(current.updatedAt) !== +base) {
+      return res.status(409).json({ message: `Someone else saved the plan after you opened it${current.updatedBy ? ` (${current.updatedBy})` : ''}. Reload to see their changes.` });
+    }
+    const doc = await LabVisitPlan.findOneAndUpdate({ key: 'main' }, { $set: { plan, updatedBy: String(req.body?.by || '').slice(0, 120) } }, { upsert: true, new: true }).lean();
+    res.json({ updatedAt: doc.updatedAt, updatedBy: doc.updatedBy });
+  } catch (error) {
+    next(error);
+  }
+});
+
 async function deleteParticipant(req, res, next) {
   if (!/^[a-f0-9]{24}$/i.test(req.params.id)) return res.status(400).json({ message: 'Invalid participant ID.' });
   try {
@@ -1791,7 +1821,7 @@ router.put('/external/attendance', requireBridge, async (req, res, next) => {
 });
 
 // ---------- Registration admin accounts (each with a role), used only by the registration site ----------
-const ADMIN_ROLES = ['oc', 'hospitality', 'event', 'tech'];
+const ADMIN_ROLES = ['oc', 'hospitality', 'event', 'tech', 'labvisit'];
 const publicAdminUser = u => ({ id: String(u._id), email: u.email, name: u.name || '', role: u.role, eventId: u.eventId || '', active: u.active !== false, lastLoginAt: u.lastLoginAt || null, createdAt: u.createdAt });
 function readAdminUserInput(body, creating) {
   const out = {};
