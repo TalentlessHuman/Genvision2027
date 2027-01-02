@@ -572,7 +572,7 @@ const contentItemTemplates = {
     'gallery.items': { img: '', caption: '' },
     'faq.items': { q: '', a: '' },
     'testimonials.items': { quote: '', name: '', institute: '', event: '' },
-    'sponsors.items': { name: '', tier: '', logo: '', url: '' },
+    'sponsors.items': { name: '', category: '', tier: '', logo: '', url: '' },
     'about.facts': { label: '', value: '' },
     'about.themeItems': { title: '', text: '' },
     'home.dates': { label: '', day: '', month: '', year: '', description: '' }
@@ -4118,6 +4118,8 @@ const ADMIN_LABELS = {
     'events.items.labChoices.floor': 'Floor',
     'events.items.labChoices.room': 'Room',
     'events.items.labChoices.use': 'Show this lab to students',
+    'sponsors.items.category': 'Category: 1, 2 or 3 (1 = biggest and in the middle; not shown on the site)',
+    'sponsors.items.tier': 'Title line under the logo (optional, e.g. Quiz Sponsor)',
     'events.items.preferenceDeadline': 'Last day to rank labs (YYYY-MM-DD, or YYYY-MM-DD HH:MM, India time; empty = no deadline)',
     'events.items.registrationClosed': 'Registration closed (the event stays on the website; nobody new can sign up)',
     'home.presenter': 'Line above the title', 'home.heroLogo': 'BioVinci logo in the hero', 'home.title': 'Event name', 'home.year': 'Year',
