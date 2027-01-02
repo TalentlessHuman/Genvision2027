@@ -31,13 +31,13 @@ function registrationFee() {
 const EXTRA_ROOM_BASE = 650;
 const EXTRA_ROOM_CHARGE = 13;
 const EXTRA_ROOM_FEE = EXTRA_ROOM_BASE + EXTRA_ROOM_CHARGE;
-const EXTRA_ROOM_DEADLINE = new Date('2027-01-03T23:59:59+05:30');
+const EXTRA_ROOM_DEADLINE = new Date('2027-01-04T12:00:00+05:30');
 const extraRoomOpen = () => Date.now() <= EXTRA_ROOM_DEADLINE.getTime();
 const canBuyExtraRoom = r => !!r && r.paymentStatus === 'paid' && r.accommodationRequested && ['pending', 'waitlisted'].includes(r.accommodationStatus)
   && r.extraRoom?.status !== 'paid' && r.extraRoom?.status !== 'declined' && !isSchoolStudent(r);
 // After the deadline, paid students still Pending or Waitlisted who did not pay for a room don't get one:
 // their request is cancelled once (on the first request after the deadline), with the reason shown in their dashboard.
-const EXTRA_ROOM_LAPSED = 'You did not pay for a room by 3 Jan 2027, 11:59 pm, so no room was kept for you.';
+const EXTRA_ROOM_LAPSED = 'You did not pay for a room by 4 Jan 2027, 12 noon, so no room was kept for you.';
 let extraRoomLapseDone = false;
 async function lapseUnpaidRoomRequests() {
   if (extraRoomLapseDone || extraRoomOpen()) return;
